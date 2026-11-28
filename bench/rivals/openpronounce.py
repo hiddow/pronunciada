@@ -186,7 +186,8 @@ def lingolix_tasks() -> dict[str, list[dict]]:
     return out
 
 
-LEARNER_CORPORA = ("saa", "heroico", "leap-de", "leap-en", "leap-de-prepost", "leap-en-prepost")
+LEARNER_CORPORA = ("saa", "heroico", "leap-de", "leap-en", "leap-de-prepost", "leap-en-prepost",
+                   "splloc2", "splloc2-uneq")
 
 
 def learner_tasks() -> dict[str, list[dict]]:
@@ -198,6 +199,9 @@ def learner_tasks() -> dict[str, list[dict]]:
     for c in ("leap-de", "leap-en"):
         if (root(c) / "prepost.jsonl").exists():
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(root(c) / "prepost.jsonl")]
+    from bench.learnerbench import splloc_records
+
+    recs += splloc_records()                      # TalkBank: local open systems only, never a cloud service
     for r in recs:
         c = r["labels"]["corpus"]
         if c in out:

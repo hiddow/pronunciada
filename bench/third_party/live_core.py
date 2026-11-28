@@ -57,7 +57,7 @@ DATASETS = {
     "lingolix_test2": "Lingolix open benchmark v2026.10 test 2 (its 500 speechocean762 clips)",
 }
 # Named here so the refusal message is explicit; anything not in DATASETS is refused anyway.
-NEVER = ("l2arctic", "epadb", "saa", "leap", "common_voice", "cv-real", "fleurs", "fleurs-swap")
+NEVER = ("l2arctic", "epadb", "saa", "leap", "splloc", "common_voice", "cv-real", "fleurs", "fleurs-swap")
 
 
 class Fatal(RuntimeError):

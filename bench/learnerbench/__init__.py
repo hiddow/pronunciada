@@ -69,6 +69,28 @@ def items() -> list[dict]:
         p = root(c) / "prepost.jsonl"
         if p.exists():
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(p)]
+    recs += splloc_records()
     ids = [r["id"] for r in recs]
     assert len(ids) == len(set(ids))
     return recs
+
+
+def splloc_records() -> list[dict]:
+    """SPLLOC2 picture stories (bench/learners/splloc.py; TalkBank, evaluation only, open systems only):
+    corpus "splloc2" = the primary items (learner audio through the natives' MP3 encoding), and
+    "splloc2-uneq" = the same learner items cut from the unequalised audio (secondary analysis)."""
+    import json
+
+    p = cache_root() / "data" / "learners-splloc" / "test.jsonl"
+    if not p.exists():
+        return []
+    out = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        out.append(r)
+        u = r["labels"].get("audio_unequalised")
+        if u and not r["labels"]["native"]:
+            out.append({**r, "id": r["id"] + "-uneq", "audio": u, "labels": {**r["labels"], "corpus": "splloc2-uneq"}})
+    return out

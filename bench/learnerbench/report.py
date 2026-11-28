@@ -304,7 +304,11 @@ def pronunciada_sys(name: str) -> Sys | None:
             a = o["api"]
             d = a["sound"][o["sound_name"]]
             en[rid] = {"phones": a["phones"], "phone": np.asarray(d["reg"], float),
-                       "phone_err": 1 - blend(d["z_len"], d["z_str"], 0.5), "word": np.asarray(a["word_reg"], float),
+                       # error signal = the complement of the system's own sound score, as for every other
+                       # system (results/prereg_2026-11-28.md, section 4); the probability at the default
+                       # strictness (the signal used until November 2026) stays for the F1 rows and for reference
+                       "phone_err": 2.0 - np.asarray(d["reg"], float),
+                       "phone_err_prob": 1 - blend(d["z_len"], d["z_str"], 0.5), "word": np.asarray(a["word_reg"], float),
                        "aspects": {k: a["sentence"][k] for k in ("accuracy", "fluency", "prosodic", "total")}}
         if "zh" in o:
             zh[rid] = o["zh"]
@@ -371,7 +375,8 @@ def openpronounce_sys(student: bool, recs_by_corpus: dict) -> Sys:
     sent, en, failed = {}, {}, Counter()
     sources = {"speechocean762": mode, "l2arctic": "student" if student else "fast",
                "epadb": "student" if student else "fast"}
-    corpora = ["saa", "leap-en", "leap-en-prepost"] + ([] if student else ["heroico", "leap-de", "leap-de-prepost"])
+    corpora = ["saa", "leap-en", "leap-en-prepost"] + ([] if student else ["heroico", "leap-de", "leap-de-prepost",
+                                                                           "splloc2", "splloc2-uneq"])
     for c in corpora:
         sources[c] = mode
     for ds, m in sources.items():
@@ -687,22 +692,28 @@ def errdet_rows(S: dict, recs_by: dict) -> list[Row]:
                 y.append(int(x["label"] != "correct"))
                 spk.append(rec["speaker"])
         y = np.asarray(y)
-        scores = {}
+        scores, prob_scores = {}, {}
         for name, s in S.items():
             if s.cat not in ("A", "R"):
                 continue
             if "en" not in s.langs:
                 scores[name] = "not supported"
                 continue
-            vals, n_ok = [], 0
+            vals, pvals, n_ok = [], [], 0
+            ours = name.startswith("pronunciada")
             for rid, ix in plan:
                 e = s.en.get(rid)
                 if e is None:     # failed: the lowest score = the strongest error signal
-                    vals.append(1.0 if name.startswith("pronunciada") else 60.0 if s.cat == "R" else 100.0)
+                    vals.append(2.0 if ours else 60.0 if s.cat == "R" else 100.0)
+                    pvals.append(1.0)
                     continue
                 vals.append(float(np.mean(e["phone_err"][ix])))
+                if ours:
+                    pvals.append(float(np.mean(e["phone_err_prob"][ix])))
                 n_ok += 1
             scores[name] = np.array(vals) if n_ok else "not run"
+            if ours:
+                prob_scores[name] = np.array(pvals) if n_ok else "not run"
         # Azure: the scoreboard's extraction (same iteration and units)
         api = {r["id"]: {"sound": {"B": {"z_len": np.zeros(len(base.en[r["id"]]["phones"])),
                                          "z_str": np.zeros(len(base.en[r["id"]]["phones"]))}}}
@@ -715,9 +726,11 @@ def errdet_rows(S: dict, recs_by: dict) -> list[Row]:
             scores["azure"] = "not run"
         scores["lingolix"] = "not run (no cached responses)"
         pos, neg = y == 1, y == 0
-        f1 = {k: (v if k.startswith("pronunciada") or isinstance(v, str) else
+        f1 = {k: (prob_scores[k] if k in prob_scores else v if isinstance(v, str) else
                   "not defined (no decision rule in the recipe)" if k == "zipa-alone" else
                   "no sound-level decision in its output") for k, v in scores.items()}
+        if isinstance(prob_scores.get(BASE), np.ndarray):      # the earlier error signal, for reference
+            scores[BASE + " (sound probability)"] = prob_scores[BASE]
         rows.append(Row(label, "en", "marked errors", "F1", "sound, own operating point", spk,
                         (lambda p_: lambda v: F1At(v, p_, 0.5))(pos), f1,
                         note="Pronunciada: a sound is flagged when its calibrated probability of being acceptable "
@@ -931,6 +944,54 @@ def suite_rows(S: dict, recs4: list[dict], recs_by: dict) -> tuple[list[Row], di
     return rows, {"tests": T, "vecs": vecs}
 
 
+NOT_SENT = ("azure", "lingolix", "toneperfect", "chivox")
+
+
+def splloc_rows(S: dict, recs_by: dict) -> list[Row]:
+    """SPLLOC2 picture stories (Spanish; results/prereg_2026-11-28.md): native speakers against English-
+    speaking learners telling the same story, AUC of the sentence score within story, speakers resampled.
+    Open systems only (TalkBank rules). Secondary rows: each learner level, and the unequalised audio."""
+    recs = recs_by.get("splloc2", [])
+    if not recs:
+        return []
+    uneq = {r["id"][:-len("-uneq")]: r for r in recs_by.get("splloc2-uneq", [])}
+
+    def vec(s: Sys, name, rr):
+        if name in NOT_SENT:
+            return "not sent (TalkBank licence)"
+        if "es" not in s.langs:
+            return "not supported"
+        vals = [s.sentence.get(r["id"], "missing") for r in rr]
+        if all(v == "missing" for v in vals):
+            return "not run"
+        if any(v == "missing" for v in vals):
+            return f"incomplete ({sum(v == 'missing' for v in vals)} of {len(vals)} items missing)"
+        return floor_vec(vals, -60.0 if s.cat == "R" else 0.0)
+
+    def block(rr, unit, test, speaker_row=False):
+        h = np.array([1.0 if r["labels"]["native"] else 0.0 for r in rr])
+        spk = [r["speaker"] for r in rr]
+        st = np.array([r["labels"]["task"] for r in rr])
+        sc = {name: vec(s, name, rr) for name, s in S.items()}
+        out = [Row(test, "es", "native vs learner", "AUC", unit, spk,
+                   (lambda hh, ss: lambda v: Concordance(v, hh, ss))(h, st), sc)]
+        if speaker_row:
+            out.append(Row(test, "es", "native vs learner", "speaker_AUC", unit, spk,
+                           (lambda hh, sp: lambda v: SpeakerAUC(v, hh, sp))(h, spk), sc))
+        return out
+
+    name = "SPLLOC2 picture stories: native vs learner, same story"
+    rows = block(recs, "es/splloc2", name, speaker_row=True)
+    nat = [r for r in recs if r["labels"]["native"]]
+    for grp, label in (("10", "Year 10 learners"), ("13", "Year 13 learners"), ("UG", "undergraduate learners")):
+        rr = nat + [r for r in recs if r["labels"].get("group") == grp]
+        rows += block(rr, f"es/splloc2_{grp.lower()}", f"SPLLOC2: native vs {label}")
+    if uneq:
+        rr = nat + [uneq[r["id"]] for r in recs if not r["labels"]["native"] and r["id"] in uneq]
+        rows += block(rr, "es/splloc2_unequalised", "SPLLOC2: native vs learner, learner audio not MP3-equalised")
+    return rows
+
+
 # ============================================================================ summaries
 
 def summary(T: dict, vecs: dict, picks: dict, systems: list[str], n_boot: int, seed: int) -> dict:
@@ -973,51 +1034,68 @@ COMBINED_NOTE = ("Combined score: the unweighted mean over languages of one conc
 
 
 def combined_components(rows: list, srows: list | None = None) -> dict:
-    """lang -> Row of the concordance used by the combined score (built from the tagged rows)."""
+    """lang -> the rows of the concordances used by the combined score (built from the tagged rows).
+    Spanish has two: Heroico and SPLLOC2 (results/prereg_2026-11-28.md); their values are averaged."""
     comp = {}
     for r in rows:
         if getattr(r, "y", None) is not None and r.unit == "sentence accuracy" and r.metric == "Pearson":
             y = np.asarray(r.y, float)
-            comp[r.lang] = Row(r.test, r.lang, r.label_type, "C", "sentence accuracy", r.spk,
-                               (lambda yy: lambda v: Concordance(v, yy))(y), r.scores,
-                               note="combined-score component")
+            comp[r.lang] = [Row(r.test, r.lang, r.label_type, "C", "sentence accuracy", r.spk,
+                                (lambda yy: lambda v: Concordance(v, yy))(y), r.scores,
+                                note="combined-score component")]
     for r in srows or []:
-        if r.metric == "AUC" and r.unit in ("es/heroico", "de/leap"):
-            comp[r.lang] = r
+        if r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap"):
+            comp.setdefault(r.lang, []).append(r)
     return comp
 
 
 def combined(comp: dict, systems: list[str], n_boot: int, seed: int, langs: tuple | None = None) -> dict:
-    """Mean over languages of each component's C, every system against BASE on the languages both have
-    (or on `langs` for every system that has all of them); speakers resampled within language, paired."""
+    """Mean over languages of each language's value (the mean of its components' C), every system against
+    BASE on the languages and components both have (or on `langs` for every system that has all of them);
+    speakers resampled within each component, paired."""
     L = sorted(comp) if langs is None else list(langs)
-    fns = {lg: {s: comp[lg].build(v) for s, v in comp[lg].scores.items() if isinstance(v, np.ndarray)} for lg in L}
-    invs = {lg: np.unique(comp[lg].spk, return_inverse=True)[1] for lg in L}
+    P = [(lg, k) for lg in L for k in range(len(comp[lg]))]
+    fns = {pk: {s: comp[pk[0]][pk[1]].build(v) for s, v in comp[pk[0]][pk[1]].scores.items() if isinstance(v, np.ndarray)}
+           for pk in P}
+    invs = {pk: np.unique(comp[pk[0]][pk[1]].spk, return_inverse=True)[1] for pk in P}
     rng = np.random.default_rng(seed)
-    W = {lg: [] for lg in L}
+    W = {pk: [] for pk in P}
     for _ in range(n_boot):
-        for lg in L:
-            K = invs[lg].max() + 1
-            W[lg].append(np.bincount(rng.integers(0, K, K), minlength=K).astype(float)[invs[lg]])
-    one = {lg: np.ones(len(comp[lg].spk)) for lg in L}
+        for pk in P:
+            K = invs[pk].max() + 1
+            W[pk].append(np.bincount(rng.integers(0, K, K), minlength=K).astype(float)[invs[pk]])
+    one = {pk: np.ones(len(comp[pk[0]][pk[1]].spk)) for pk in P}
     out = {"languages": L, "note": COMBINED_NOTE, "per_language": {}, "systems": {}}
     for lg in L:
-        out["per_language"][lg] = {"test": comp[lg].test, "items": int(len(comp[lg].spk)),
-                                   "speakers": int(invs[lg].max() + 1),
-                                   "values": {s: f(one[lg]) for s, f in fns[lg].items()}}
+        parts = [pk for pk in P if pk[0] == lg]
+        names = sorted({s for pk in parts for s in fns[pk]})
+        out["per_language"][lg] = {
+            "test": " + ".join(comp[lg][k].test for _, k in parts),
+            "items": int(sum(len(comp[lg][k].spk) for _, k in parts)),
+            "speakers": int(sum(invs[pk].max() + 1 for pk in parts)),
+            "values": {s: float(np.mean([fns[pk][s](one[pk]) for pk in parts if s in fns[pk]])) for s in names},
+            "parts": [{"test": comp[lg][k].test, "unit": comp[lg][k].unit, "items": int(len(comp[lg][k].spk)),
+                       "speakers": int(invs[(lg, k)].max() + 1),
+                       "values": {s: f(one[(lg, k)]) for s, f in fns[(lg, k)].items()}} for _, k in parts]}
     for s in systems:
-        shared = [lg for lg in L if s in fns[lg] and BASE in fns[lg]]
+        # per language: the components both systems have; a language with none is left out of the pair
+        use = {lg: [pk for pk in P if pk[0] == lg and s in fns[pk] and BASE in fns[pk]] for lg in L}
+        shared = [lg for lg in L if use[lg]]
         if langs is not None and len(shared) < len(L):
             out["systems"][s] = {"status": "not every language: " + ", ".join(lg for lg in L if lg not in shared)}
             continue
         if not shared:
             out["systems"][s] = {"status": "no shared language"}
             continue
-        val = lambda name, ws: float(np.mean([fns[lg][name](w) for lg, w in zip(shared, ws)]))
-        ps, pb = val(s, [one[lg] for lg in shared]), val(BASE, [one[lg] for lg in shared])
-        bs = np.array([val(s, [W[lg][b] for lg in shared]) for b in range(n_boot)])
-        bb = bs if s == BASE else np.array([val(BASE, [W[lg][b] for lg in shared]) for b in range(n_boot)])
-        e = {"languages": shared, "value": ps, "ci": q(bs), "base_value": pb}
+
+        def val(name, weights):
+            return float(np.mean([np.mean([fns[pk][name](weights(pk)) for pk in use[lg]]) for lg in shared]))
+
+        ps, pb = val(s, lambda pk: one[pk]), val(BASE, lambda pk: one[pk])
+        bs = np.array([val(s, lambda pk, b=b: W[pk][b]) for b in range(n_boot)])
+        bb = bs if s == BASE else np.array([val(BASE, lambda pk, b=b: W[pk][b]) for b in range(n_boot)])
+        e = {"languages": shared, "value": ps, "ci": q(bs), "base_value": pb,
+             "components": {lg: [comp[lg][k].unit for _, k in use[lg]] for lg in shared}}
         if s != BASE:
             d = bb - bs
             e["base_minus"] = {"value": pb - ps, "ci": q(d), "p": p_two(d)}
@@ -1090,8 +1168,9 @@ def main(argv=None) -> dict:
                 f"{s_}={v['value']:.3f}" for s_, v in res["rows"][-1]["systems"].items() if "value" in v), flush=True)
         comp = combined_components(rows, hrows)
         for k, lg in enumerate(sorted(comp)):
-            if comp[lg].metric == "C":            # Heroico's own row is already in the table
-                res["rows"].append(evaluate_row(comp[lg], a.boot, seed=9500 + k))
+            for row in comp[lg]:
+                if row.metric == "C":             # Heroico's own row is already in the table
+                    res["rows"].append(evaluate_row(row, a.boot, seed=9500 + k))
         res["combined"] = combined(comp, order + [vend], a.boot, 23)
         tag = "" if vend == "chivox" else "_toneperfect"
         (TABLES / f"learner_benchmark_sample{tag}.json").write_text(json.dumps(_clean(res), indent=1, ensure_ascii=False))
@@ -1106,6 +1185,7 @@ def main(argv=None) -> dict:
     if "ompal" in groups:
         rows += ompal_rows(S)
     srows, SU = suite_rows(S, recs4, recs_by)
+    srows += splloc_rows(S, recs_by)
     if "suite" in groups:
         rows += srows
     res = {"n_boot": a.boot, "systems": order, "rows": []}
@@ -1128,8 +1208,9 @@ def main(argv=None) -> dict:
     if "summary" in groups and {"so762", "ompal", "suite"} <= groups:
         comp = combined_components(rows, srows)
         for k, lg in enumerate(sorted(comp)):
-            if comp[lg].metric == "C":            # the suite's own rows (es, de) are already in the table
-                res["rows"].append(evaluate_row(comp[lg], a.boot, seed=9000 + k))
+            for row in comp[lg]:
+                if row.metric == "C":             # the suite's own rows (es, de) are already in the table
+                    res["rows"].append(evaluate_row(row, a.boot, seed=9000 + k))
         res["combined"] = combined(comp, order, a.boot, 21)
         res["combined_en_es_de"] = combined(comp, order, a.boot, 22, langs=("de", "en", "es"))
     res["failures"] = {s: dict(S[s].failed) for s in order}
