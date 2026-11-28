@@ -1276,6 +1276,8 @@ def main(argv=None) -> dict:
                     res["rows"].append(evaluate_row(row, a.boot, seed=9000 + k))
         res["combined"] = combined(comp, order, a.boot, 21)
         res["combined_en_es_de"] = combined(comp, order, a.boot, 22, langs=("de", "en", "es"))
+        # the languages OpenPronounce supports (French since the L3HK test), every system on all of them
+        res["combined_de_en_es_fr"] = combined(comp, order, a.boot, 24, langs=("de", "en", "es", "fr"))
     res["failures"] = {s: dict(S[s].failed) for s in order}
     res["provenance"] = {"lingolix": prov.get("lingolix")}
     TABLES.mkdir(parents=True, exist_ok=True)

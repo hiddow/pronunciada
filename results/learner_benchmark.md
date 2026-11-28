@@ -1,4 +1,4 @@
-# Benchmark on real learner speech, four languages
+# Benchmark on real learner speech, five languages
 
 Date of the runs: 23 November 2026; TonePerfect, OpenPronounce 0.4.0 and the combined score added on 25 November; TonePerfect completed on speechocean762 and run on Heroico on 26 November (UTC). Every number on this page was measured on recordings of real
 learners and native speakers; there is no synthetic speech in it. All systems were scored on the same
@@ -18,6 +18,164 @@ with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect).
 `results/tables/learner_benchmark_results.json`, `learner_benchmark_tables.md` (every row, every
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
+
+## Added on 28 November 2026: a new Pronunciada, two more corpora, French
+
+**Read this first.** Everything from "Added on 25 November 2026" down describes the run of 25 November
+(Pronunciada 1.1.0) and keeps its numbers. The current number of every row, with intervals and paired
+differences, is in `tables/learner_benchmark_tables.md` and on https://pronunciada.dev/benchmarks/.
+This section says what changed and gives the new rows.
+
+**How it was run.** The design of the new tests, the Pronunciada version to score and the stopping rule
+were written down before anything was scored: `results/prereg_2026-11-28.md`, with five amendments,
+each committed before the step it describes. Every system was scored once and the report was run once
+(a second run only added one summary and reproduced the first exactly).
+
+**What changed.**
+
+- **Pronunciada**: the main branch at commit 62989b7, after release 1.1.1 (model fingerprint
+  541e564df456cebd).
+  - English: new sound, word and sentence scores (`sound_E2`, `word_reg_r7`, `sentence_r20`), all
+    fitted on speechocean762 train.
+  - German, Spanish, French: the sentence total loses up to one point when a recording sounds clearly
+    non-native (`pronunciada/nativeness.py`). The model behind it was trained on Common Voice
+    train-split speakers who state a native or a non-native accent; none of them is in a test here.
+  - German: silence is added around a recording with short margins. This setting was chosen after its
+    effect on LeaP German had been seen, so LeaP German is not a blind test of it.
+- **Wrong-sound rows (L2-ARCTIC, EpaDB)**: Pronunciada's sounds are ranked by its 0 to 2 sound score,
+  as for every other system. Ranked by its acceptance probability, as before, the same run gives
+  0.712 and 0.723.
+- **SPLLOC2** (Spanish; TalkBank, non-commercial, on the laptop only): 60 English-speaking learners
+  and 15 native speakers telling two picture stories; 4,486 utterances. Open systems only.
+- **L3HK** (French, German, Spanish; CC BY 4.0): Cantonese-speaking learners telling a picture story,
+  each rated for nativeness by native listeners. About a third of the learners were set aside for
+  fitting before any scoring (`bench.learners.l3hk.part`); nothing fitted on them was kept, and the
+  figures are on the other 455 learners. Open systems only in this round.
+- **Overall multilingual score**: French is a fifth language; German is the mean of LeaP and L3HK
+  German; Spanish the mean of Heroico, SPLLOC2 and L3HK Spanish.
+
+**Outcome.**
+
+- The overall multilingual score is higher than every other system's, and the difference is
+  significant against each: OpenPronounce +0.044 (p < 0.001; not significant on 25 November), Azure
+  +0.107, Lingolix +0.119, TonePerfect +0.095, Chivox +0.111. It stays significant in every other
+  construction of the score (`tables/learner_benchmark_combined_variants*.json`).
+- Of the 159 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
+  Chivox, Pronunciada is significantly better in 112 and significantly worse in 3 (25 November: 89
+  and 9). The three: English sounds by rank order against OpenPronounce's distilled model (0.477
+  against 0.496), and two Mandarin character rows against TonePerfect.
+- Where it is behind without significance: the three L3HK tests, where no system is far from chance
+  (Pronunciada 0.553 / 0.534 / 0.493 in French / German / Spanish; OpenPronounce 0.579 / 0.571 /
+  0.489; ZIPA alone 0.594 / 0.594 / 0.539), and English sentence fluency and prosody against
+  OpenPronounce's distilled model.
+- One earlier row went down: LeaP English, natives against learners, 0.829 to 0.804 (still ahead of
+  OpenPronounce, 0.714).
+
+### Spanish: SPLLOC2
+
+| test | metric | speakers | items | Pronunciada | Pronunciada int8 | OpenPronounce 1.1.0 | ZIPA alone |
+|---|---|---|---|---|---|---|---|
+| SPLLOC2 picture stories: native vs learner, same story | AUC | 75 | 4486 | 0.884 [0.835, 0.925] | 0.883 [0.835, 0.924]; Δ +0.001, p 0.398 | 0.742 [0.693, 0.790]; Δ +0.142, p < 0.001 | 0.615 [0.553, 0.672]; Δ +0.269, p < 0.001 |
+| SPLLOC2 picture stories: native vs learner, same story | speaker_AUC | 75 | 4486 | 0.983 [0.953, 1.000] | 0.983 [0.953, 1.000]; Δ +0.000, p 1.000 | 0.936 [0.870, 0.984]; Δ +0.048, p 0.004 | 0.809 [0.685, 0.914]; Δ +0.174, p < 0.001 |
+| SPLLOC2: native vs Year 10 learners | AUC | 35 | 1968 | 0.939 [0.906, 0.966] | 0.939 [0.906, 0.966]; Δ -0.000, p 0.934 | 0.859 [0.815, 0.899]; Δ +0.080, p < 0.001 | 0.755 [0.696, 0.811]; Δ +0.184, p < 0.001 |
+| SPLLOC2: native vs Year 13 learners | AUC | 35 | 2269 | 0.923 [0.885, 0.954] | 0.923 [0.886, 0.953]; Δ +0.000, p 0.996 | 0.783 [0.736, 0.827]; Δ +0.140, p < 0.001 | 0.627 [0.561, 0.691]; Δ +0.295, p < 0.001 |
+| SPLLOC2: native vs undergraduate learners | AUC | 35 | 2343 | 0.810 [0.740, 0.870] | 0.807 [0.738, 0.868]; Δ +0.003, p 0.095 | 0.622 [0.556, 0.683]; Δ +0.188, p < 0.001 | 0.505 [0.438, 0.568]; Δ +0.305, p < 0.001 |
+| SPLLOC2: native vs learner, learner audio not MP3-equalised | AUC | 75 | 4486 | 0.884 [0.835, 0.924] | 0.883 [0.834, 0.923]; Δ +0.001, p 0.305 | 0.747 [0.697, 0.793]; Δ +0.137, p < 0.001 | 0.614 [0.554, 0.670]; Δ +0.270, p < 0.001 |
+
+### French, German, Spanish: L3HK
+
+| test | metric | speakers | items | Pronunciada | Pronunciada int8 | OpenPronounce 1.1.0 | ZIPA alone |
+|---|---|---|---|---|---|---|---|
+| L3HK French: learners' nativeness ratings | speaker_C | 126 | 946 | 0.553 [0.494, 0.611] | 0.546 [0.483, 0.607]; Δ +0.007, p 0.530 | 0.579 [0.513, 0.641]; Δ -0.026, p 0.268 | 0.594 [0.535, 0.652]; Δ -0.041, p 0.144 |
+| L3HK French: learners' nativeness ratings | speaker_Spearman | 126 | 946 | 0.154 [-0.030, 0.328] | 0.141 [-0.047, 0.318]; Δ +0.012, p 0.687 | 0.238 [0.049, 0.412]; Δ -0.084, p 0.206 | 0.277 [0.101, 0.437]; Δ -0.123, p 0.133 |
+| L3HK French without Level-II learners | speaker_C | 58 | 467 | 0.554 [0.470, 0.635] | 0.557 [0.465, 0.645]; Δ -0.003, p 0.874 | 0.578 [0.473, 0.681]; Δ -0.025, p 0.560 | 0.587 [0.497, 0.672]; Δ -0.034, p 0.438 |
+| L3HK French without Level-II learners | speaker_Spearman | 58 | 467 | 0.169 [-0.088, 0.410] | 0.176 [-0.092, 0.420]; Δ -0.007, p 0.870 | 0.206 [-0.081, 0.472]; Δ -0.036, p 0.740 | 0.258 [-0.012, 0.491]; Δ -0.088, p 0.485 |
+| L3HK German: learners' nativeness ratings | speaker_C | 156 | 1625 | 0.534 [0.478, 0.589] | 0.536 [0.482, 0.589]; Δ -0.002, p 0.755 | 0.571 [0.518, 0.625]; Δ -0.037, p 0.107 | 0.594 [0.544, 0.644]; Δ -0.060, p 0.086 |
+| L3HK German: learners' nativeness ratings | speaker_Spearman | 156 | 1625 | 0.100 [-0.062, 0.262] | 0.103 [-0.055, 0.261]; Δ -0.003, p 0.825 | 0.205 [0.047, 0.355]; Δ -0.105, p 0.108 | 0.272 [0.118, 0.413]; Δ -0.172, p 0.091 |
+| L3HK Spanish: learners' nativeness ratings | speaker_C | 173 | 1331 | 0.493 [0.441, 0.545] | 0.487 [0.436, 0.538]; Δ +0.006, p 0.368 | 0.489 [0.437, 0.540]; Δ +0.004, p 0.870 | 0.539 [0.486, 0.592]; Δ -0.046, p 0.098 |
+| L3HK Spanish: learners' nativeness ratings | speaker_Spearman | 173 | 1331 | -0.018 [-0.169, 0.135] | -0.030 [-0.182, 0.121]; Δ +0.013, p 0.432 | -0.022 [-0.173, 0.132]; Δ +0.005, p 0.958 | 0.112 [-0.047, 0.264]; Δ -0.130, p 0.111 |
+
+### Rows of the earlier tests that changed for Pronunciada (before = 1.1.0 as published on 25 November)
+
+| test | metric | unit | before | now |
+|---|---|---|---|---|
+| speechocean762 test | Pearson | sound | 0.700 | 0.705 |
+| speechocean762 test | Spearman | sound | 0.471 | 0.477 |
+| speechocean762 test | Pearson | word | 0.640 | 0.672 |
+| speechocean762 test | Spearman | word | 0.420 | 0.429 |
+| speechocean762 test | Pearson | sentence total | 0.792 | 0.806 |
+| speechocean762 test | Spearman | sentence total | 0.767 | 0.772 |
+| speechocean762 test | Pearson | sentence accuracy | 0.778 | 0.794 |
+| speechocean762 test | Spearman | sentence accuracy | 0.748 | 0.755 |
+| speechocean762 test | Pearson | sentence fluency | 0.814 | 0.821 |
+| speechocean762 test | Pearson | sentence prosodic | 0.805 | 0.810 |
+| speechocean762 test | Spearman | sentence prosodic | 0.795 | 0.797 |
+| L2-ARCTIC test | F1 | sound, own operating point | 0.109 | 0.106 |
+| L2-ARCTIC test | AUC | sound | 0.712 | 0.763 |
+| EpaDB test | F1 | sound, own operating point | 0.083 | 0.080 |
+| EpaDB test | AUC | sound | 0.721 | 0.752 |
+| OMPAL test (Mandarin, French L1) | AUC | word (character): any error | 0.790 | 0.789 |
+| OMPAL test (Mandarin, French L1) | Pearson | sentence accuracy | 0.634 | 0.632 |
+| OMPAL test (Mandarin, French L1) | Spearman | sentence accuracy | 0.638 | 0.637 |
+| speechocean762 test: sentence total (experts) | C | en/speechocean762 | 0.855 | 0.859 |
+| OMPAL test learners: teacher sentence accuracy | C | zh/ompal | 0.639 | 0.638 |
+| Heroico USMA: native vs learner, prompt-matched | AUC | es/heroico | 0.669 | 0.749 |
+| Heroico USMA: native vs learner, prompt-matched | speaker_AUC | es/heroico | 0.850 | 0.912 |
+| Heroico: learners vs USMA + HEROICO natives, prompt-matched | AUC | es/heroico+heroico_natives | 0.618 | 0.692 |
+| Heroico: learners vs USMA + HEROICO natives, prompt-matched | speaker_AUC | es/heroico+heroico_natives | 0.629 | 0.737 |
+| Speech Accent Archive (<= 30 s): native vs learner, same paragraph | AUC | en/saa | 0.851 | 0.868 |
+| Speech Accent Archive (<= 30 s): native vs learner, same paragraph | speaker_AUC | en/saa | 0.851 | 0.868 |
+| Speech Accent Archive, all clips (ours only) | AUC | en/saa_all | 0.881 | 0.889 |
+| Speech Accent Archive, all clips (ours only) | speaker_AUC | en/saa_all | 0.881 | 0.889 |
+| LeaP de read stories: native vs learner, prompt-matched | AUC | de/leap | 0.728 | 0.907 |
+| LeaP de read stories: native vs learner, prompt-matched | speaker_AUC | de/leap | 0.904 | 0.981 |
+| LeaP de read stories: native vs learner, prompt-matched | macro_AUC | de/leap | 0.706 | 0.872 |
+| LeaP de: items read exactly as printed | AUC | de/leap_exact | 0.691 | 0.893 |
+| LeaP de: items read exactly as printed | speaker_AUC | de/leap_exact | 0.829 | 0.966 |
+| LeaP de: items read exactly as printed | macro_AUC | de/leap_exact | 0.648 | 0.831 |
+| LeaP de story B only | AUC | de/leap_storyB | 0.661 | 0.784 |
+| LeaP de story B only | speaker_AUC | de/leap_storyB | 0.875 | 0.950 |
+| LeaP de story B only | macro_AUC | de/leap_storyB | 0.662 | 0.783 |
+| LeaP de story C only | AUC | de/leap_storyC | 0.756 | 0.959 |
+| LeaP de story C only | speaker_AUC | de/leap_storyC | 0.880 | 1.000 |
+| LeaP de story C only | macro_AUC | de/leap_storyC | 0.745 | 0.949 |
+| LeaP de learners: superlearner vs other learners, prompt-matched | AUC | de/leap_superlearner | 0.767 | 0.909 |
+| LeaP de learners: speaker mean score vs age of onset | speaker_Spearman | de/leap_onset | -0.481 | -0.534 |
+| LeaP en read stories: native vs learner, prompt-matched | AUC | en/leap | 0.829 | 0.804 |
+| LeaP en read stories: native vs learner, prompt-matched | speaker_AUC | en/leap | 0.918 | 0.891 |
+| LeaP en read stories: native vs learner, prompt-matched | macro_AUC | en/leap | 0.844 | 0.817 |
+| LeaP en: items read exactly as printed | AUC | en/leap_exact | 0.780 | 0.753 |
+| LeaP en: items read exactly as printed | speaker_AUC | en/leap_exact | 0.880 | 0.859 |
+| LeaP en: items read exactly as printed | macro_AUC | en/leap_exact | 0.791 | 0.775 |
+| LeaP en learners: superlearner vs other learners, prompt-matched | AUC | en/leap_superlearner | 0.792 | 0.781 |
+| LeaP en learners: speaker mean score vs age of onset | speaker_Spearman | en/leap_onset | -0.296 | -0.284 |
+| LeaP de: later reading minus first reading, same sentences | speaker_mean_diff | de/leap_prepost | 0.003 | 0.013 |
+| LeaP en: later reading minus first reading, same sentences | speaker_mean_diff | en/leap_prepost | 0.002 | -0.001 |
+| speechocean762 test | C | sentence accuracy | 0.849 | 0.854 |
+| OMPAL test (Mandarin, French L1) | C | sentence accuracy | 0.761 | 0.761 |
+
+### Overall multilingual score
+
+| compared with | languages | Pronunciada | other | Δ [95 % CI] | p |
+|---|---|---|---|---|---|
+| pronunciada-int8 | de, en, es, fr, zh | 0.719 | 0.717 | +0.003 [-0.003, +0.009] | 0.3644 |
+| openpronounce-1.1.0 | de, en, es, fr | 0.709 | 0.665 | +0.044 [+0.020, +0.070] | 0.0006 |
+| openpronounce-1.1.0-student | en | 0.854 | 0.828 | +0.026 [+0.017, +0.037] | 0.0002 |
+| openpronounce-0.4.0 | de, en, es | 0.837 | 0.745 | +0.091 [+0.050, +0.136] | 0.0002 |
+| azure | en, es, zh | 0.788 | 0.681 | +0.107 [+0.068, +0.150] | 0.0002 |
+| lingolix | en, es | 0.802 | 0.682 | +0.119 [+0.057, +0.184] | 0.0010 |
+| zipa-alone | de, en, es, fr, zh | 0.719 | 0.623 | +0.096 [+0.071, +0.117] | 0.0002 |
+
+Per language (components):
+
+- de: LeaP de read stories: native vs learner, prompt-matched (53 speakers, 742 items): pronunciada-fp32 0.907, pronunciada-int8 0.901, openpronounce-1.1.0 0.738, openpronounce-0.4.0 0.806, zipa-alone 0.509
+- de: L3HK German: learners' nativeness ratings (156 speakers, 1625 items): pronunciada-fp32 0.534, pronunciada-int8 0.536, openpronounce-1.1.0 0.571, zipa-alone 0.594
+- en: speechocean762 test (125 speakers, 2500 items): pronunciada-fp32 0.854, pronunciada-int8 0.851, openpronounce-1.1.0 0.820, openpronounce-1.1.0-student 0.828, openpronounce-0.4.0 0.793, zipa-alone 0.770, azure 0.795, lingolix 0.762
+- es: Heroico USMA: native vs learner, prompt-matched (18 speakers, 450 items): pronunciada-fp32 0.749, pronunciada-int8 0.754, openpronounce-1.1.0 0.587, openpronounce-0.4.0 0.638, azure 0.581, lingolix 0.603, zipa-alone 0.590
+- es: SPLLOC2 picture stories: native vs learner, same story (75 speakers, 4486 items): pronunciada-fp32 0.884, pronunciada-int8 0.883, openpronounce-1.1.0 0.742, zipa-alone 0.615
+- es: L3HK Spanish: learners' nativeness ratings (173 speakers, 1331 items): pronunciada-fp32 0.493, pronunciada-int8 0.487, openpronounce-1.1.0 0.489, zipa-alone 0.539
+- fr: L3HK French: learners' nativeness ratings (126 speakers, 946 items): pronunciada-fp32 0.553, pronunciada-int8 0.546, openpronounce-1.1.0 0.579, zipa-alone 0.594
+- zh: OMPAL test (Mandarin, French L1) (18 speakers, 663 items): pronunciada-fp32 0.761, pronunciada-int8 0.760, zipa-alone 0.620, azure 0.666
 
 ## Added on 25 November 2026
 

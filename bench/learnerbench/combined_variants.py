@@ -3,11 +3,12 @@ summary depends on its construction. Nothing here changes the published combined
 
     python -m bench.learnerbench.combined_variants [--boot 2000]
 
-V0  one test per language (as published): en sentence accuracy C, zh sentence accuracy C, es Heroico AUC,
-    de LeaP AUC; languages weighted equally.
+V0  the published construction: en sentence accuracy C, zh sentence accuracy C, es = mean of Heroico AUC,
+    SPLLOC2 AUC and L3HK Spanish C, de = mean of LeaP AUC and L3HK German C, fr = L3HK French C (the tests
+    added on 28 November 2026, results/prereg_2026-11-28.md); languages weighted equally.
 V1  V0 with each language weighted by its number of speakers.
 V2  every level the judges scored: en = mean of sound C, word C, sentence accuracy C (speechocean762),
-    L2-ARCTIC AUC and EpaDB AUC; zh = mean of character AUC and sentence accuracy C; es, de as in V0;
+    L2-ARCTIC AUC and EpaDB AUC; zh = mean of character AUC and sentence accuracy C; es, de, fr as in V0;
     languages weighted equally.
 V3  V2 with each language weighted by its number of speakers (the union of its tests' speakers).
 Each system is compared with Pronunciada fp32 on the tests both have (a test missing for a system is
@@ -27,15 +28,15 @@ from bench.learnerbench import report as R
 
 
 def components(rows, srows, sample: bool = False):
-    """lang -> list of (corpus, Row) used by V2/V3, and lang -> (corpus, Row) used by V0/V1."""
-    v0, v2 = {}, defaultdict(list)
+    """lang -> list of (corpus, Row) used by V0/V1, and the same for V2/V3."""
+    v0, v2 = defaultdict(list), defaultdict(list)
     for r in rows:
         y = getattr(r, "y", None)
         if r.test.startswith("speechocean762") and y is not None and r.metric == "Pearson" and r.unit in ("sound", "word", "sentence accuracy"):
             c = R.Row(r.test, "en", r.label_type, "C", r.unit, r.spk, (lambda yy: lambda v: R.Concordance(v, yy))(np.asarray(y, float)), r.scores)
             v2["en"].append(("so762", c))
             if r.unit == "sentence accuracy":
-                v0["en"] = ("so762", c)
+                v0["en"].append(("so762", c))
         if r.test.startswith(("L2-ARCTIC", "EpaDB")) and r.metric == "AUC":
             v2["en"].append((r.test.split()[0], r))
         if r.test.startswith("OMPAL") and ((r.metric == "AUC" and r.unit == "word (character): any error") or
@@ -43,13 +44,14 @@ def components(rows, srows, sample: bool = False):
             if r.metric == "Pearson":
                 r = R.Row(r.test, "zh", r.label_type, "C", r.unit, r.spk,
                           (lambda yy: lambda v: R.Concordance(v, yy))(np.asarray(r.y, float)), r.scores)
-                v0["zh"] = ("ompal", r)
+                v0["zh"].append(("ompal", r))
             v2["zh"].append(("ompal", r))
     for r in srows or []:
-        if r.metric == "AUC" and r.unit in ("es/heroico", "de/leap"):
-            v0[r.lang] = (r.unit, r)
+        if (r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap")) or \
+                (r.metric == "speaker_C" and r.unit in ("fr/l3hk", "de/l3hk", "es/l3hk")):
+            v0[r.lang].append((r.unit, r))
             v2[r.lang].append((r.unit, r))
-    return {lg: [x] for lg, x in v0.items()}, dict(v2)
+    return dict(v0), dict(v2)
 
 
 def evaluate(comp: dict, systems, weight: str, n_boot: int, seed: int) -> dict:
@@ -127,6 +129,7 @@ def main(argv=None):
     else:
         rows = R.so762_rows(S, by["speechocean762"]) + R.errdet_rows(S, by) + R.ompal_rows(S)
         srows, _ = R.suite_rows(S, recs4, by)
+        srows += R.splloc_rows(S, by) + R.l3hk_rows(S, by)
         systems = [s for s in S if s != R.BASE]
     v0, v2 = components(rows, srows)
     res = {}
