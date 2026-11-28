@@ -58,6 +58,13 @@ def load_outputs(system: str, ids=None) -> dict:
 def items() -> list[dict]:
     """Every benchmark record: suite4 (with labels.corpus) + L2-ARCTIC and EpaDB test splits + the
     LeaP later readings (labels.corpus leap-<lang>-prepost)."""
+    import os
+
+    only = tuple(x for x in os.environ.get("LEARNERBENCH_ONLY", "").split(",") if x)
+    if only:        # a machine that holds only some corpora (the L3HK cloud runs): those records and nothing else
+        recs = [r for r in splloc_records() + l3hk_records() if r["labels"]["corpus"].startswith(only)]
+        assert recs, f"LEARNERBENCH_ONLY={only}: no records found"
+        return recs
     from bench.data import load
     from bench.learners import read_jsonl, root
 
@@ -70,6 +77,7 @@ def items() -> list[dict]:
         if p.exists():
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(p)]
     recs += splloc_records()
+    recs += l3hk_records()
     ids = [r["id"] for r in recs]
     assert len(ids) == len(set(ids))
     return recs
@@ -93,4 +101,17 @@ def splloc_records() -> list[dict]:
         u = r["labels"].get("audio_unequalised")
         if u and not r["labels"]["native"]:
             out.append({**r, "id": r["id"] + "-uneq", "audio": u, "labels": {**r["labels"], "corpus": "splloc2-uneq"}})
+    return out
+
+
+def l3hk_records() -> list[dict]:
+    """L3HK learner narratives with nativeness ratings (bench/learners/l3hk.py; CC BY 4.0): corpora
+    "l3hk-fr", "l3hk-de", "l3hk-es" (one test file per language, present after its build)."""
+    import json
+
+    out = []
+    for lang in ("fr", "de", "es"):
+        p = cache_root() / "data" / "learners-l3hk" / f"test_{lang}.jsonl"
+        if p.exists():
+            out += [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
     return out

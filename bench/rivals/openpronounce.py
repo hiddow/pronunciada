@@ -140,7 +140,8 @@ def worker(mode: str, threads: int) -> None:
 def worker_env(mode: str) -> dict:
     env = dict(os.environ, HF_HOME=str(WORK / "hf"), HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
                OPENPRONOUNCE_TTS="piper", OPENPRONOUNCE_CACHE_DIR=str(WORK / "tts_cache"),
-               OPENPRONOUNCE_DEVICE="cpu", TOKENIZERS_PARALLELISM="false", PYTORCH_ENABLE_MPS_FALLBACK="0")
+               OPENPRONOUNCE_DEVICE=os.environ.get("OPENPRONOUNCE_BENCH_DEVICE", "cpu"),      # "cuda" on a GPU machine
+               TOKENIZERS_PARALLELISM="false", PYTORCH_ENABLE_MPS_FALLBACK="0")
     for k in ("PYTHONPATH", "OPENPRONOUNCE_PHONEME_MODEL", "OPENPRONOUNCE_TTS_VOICE", "OPENPRONOUNCE_G2P",
               "OPENPRONOUNCE_MODELS_DIR"):
         env.pop(k, None)
@@ -187,7 +188,7 @@ def lingolix_tasks() -> dict[str, list[dict]]:
 
 
 LEARNER_CORPORA = ("saa", "heroico", "leap-de", "leap-en", "leap-de-prepost", "leap-en-prepost",
-                   "splloc2", "splloc2-uneq")
+                   "splloc2", "splloc2-uneq", "l3hk-fr", "l3hk-de", "l3hk-es")
 
 
 def learner_tasks() -> dict[str, list[dict]]:
@@ -195,13 +196,21 @@ def learner_tasks() -> dict[str, list[dict]]:
     from bench.learners import read_jsonl, root
 
     out = {c: [] for c in LEARNER_CORPORA}
+    if os.environ.get("LEARNERBENCH_ONLY"):       # a machine that holds only some corpora (L3HK cloud runs)
+        from bench.learnerbench import items
+
+        for r in items():
+            out[r["labels"]["corpus"]].append({"dataset": r["labels"]["corpus"], "id": r["id"], "lang": r["lang"],
+                                               "audio": r["audio"], "text": r["text"], "dur": r["dur"]})
+        return out
     recs = list(read_jsonl(root() / "suite4_test.jsonl"))
     for c in ("leap-de", "leap-en"):
         if (root(c) / "prepost.jsonl").exists():
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(root(c) / "prepost.jsonl")]
-    from bench.learnerbench import splloc_records
+    from bench.learnerbench import l3hk_records, splloc_records
 
     recs += splloc_records()                      # TalkBank: local open systems only, never a cloud service
+    recs += l3hk_records()
     for r in recs:
         c = r["labels"]["corpus"]
         if c in out:
