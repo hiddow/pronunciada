@@ -2,6 +2,7 @@
 (results/prereg_2026-11-28.md, amendment 4: the fitting third of L3HK).
 
     LEARNERBENCH_ONLY=l3hk-de python -m bench.learnerbench.dump_inputs [--workers 6] [--limit N]
+    python -m bench.learnerbench.dump_inputs --jsonl FILE --name NAME      # any list of records
 
 Every item goes through the public scorer (pronunciada.Scorer(lang, delivery=True)) with every encoder
 stack exposed (PRONUNCIADA_ALL_LAYERS=1). Nothing is fitted or compared with a label here. Kept per
@@ -72,13 +73,22 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--jsonl", default=None, help="records to read instead of the benchmark items")
+    ap.add_argument("--name", default=NAME, help="output folder under outputs/")
     a = ap.parse_args()
+    name = a.name
     os.environ.setdefault("PRONUNCIADA_ALL_LAYERS", "1")
     import pronunciada
 
-    d = out_dir(NAME)
+    d = out_dir(name)
     todo = defaultdict(list)
-    for r in items():
+    if a.jsonl:
+        import json
+
+        recs = [json.loads(ln) for ln in open(a.jsonl, encoding="utf-8") if ln.strip()]
+    else:
+        recs = items()
+    for r in recs:
         if not (d / f"{r['id']}.pkl").exists():
             todo[r["lang"]].append(r)
     if a.limit:
@@ -89,7 +99,7 @@ def main() -> None:
         pronunciada.Scorer(lang, threads=1, delivery=True)          # one download before the pool starts
         with ProcessPoolExecutor(a.workers, initializer=_init, initargs=(lang,)) as ex:
             for k, (rid, o) in enumerate(ex.map(_one, rs, chunksize=2)):
-                save(NAME, rid, o)
+                save(name, rid, o)
         print(f"  {lang}: {len(rs)} done ({time.time() - t0:.0f} s)", flush=True)
     print("DUMP_DONE", flush=True)
 
