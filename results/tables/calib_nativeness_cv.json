@@ -1,0 +1,34 @@
+{
+ "n": {
+  "de": {
+   "native": 1461,
+   "nonnative": 1461,
+   "nonnative_speakers": 78
+  },
+  "en": {
+   "native": 933,
+   "nonnative": 933,
+   "nonnative_speakers": 144
+  },
+  "fr": {
+   "native": 1154,
+   "nonnative": 1154,
+   "nonnative_speakers": 62
+  }
+ },
+ "current_sentence_total_auc": {
+  "de": 0.6431522575791009,
+  "en": 0.6193093766836801,
+  "fr": 0.735562987904328
+ },
+ "speaker_cv_auc": {
+  "de": 0.8912243074675771,
+  "en": 0.8185950655321319,
+  "fr": 0.9138953050049711
+ },
+ "leave_language_out_auc": {
+  "de": 0.829626412670571,
+  "en": 0.734651443039487,
+  "fr": 0.8604657449486227
+ }
+}

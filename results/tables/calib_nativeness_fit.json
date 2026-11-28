@@ -1,0 +1,56 @@
+{
+ "kb": 26.4,
+ "dims": 3072,
+ "layers": [
+  "enc1",
+  "enc3",
+  "enc5",
+  "final"
+ ],
+ "alpha": 20000.0,
+ "reference": {
+  "de": [
+   0.60075,
+   0.25995
+  ],
+  "en": [
+   0.68477,
+   0.29876
+  ],
+  "es": [
+   0.85495,
+   0.39237
+  ],
+  "fr": [
+   0.59414,
+   0.31737
+  ],
+  "it": [
+   0.26623,
+   0.29178
+  ],
+  "ja": [
+   -0.03932,
+   0.24519
+  ],
+  "ko": [
+   0.29003,
+   0.28072
+  ],
+  "pt": [
+   -0.35669,
+   0.32207
+  ],
+  "ru": [
+   0.86984,
+   0.25793
+  ],
+  "zh": [
+   1.48141,
+   0.30085
+  ]
+ },
+ "trained_on": "Common Voice 22.0 train split (CC0), self-declared native / non-native accents: de, fr, en",
+ "reference_from": "FLEURS train, 200 recordings per language",
+ "n_train": 7096
+}

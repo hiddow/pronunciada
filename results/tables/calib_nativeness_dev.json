@@ -1,0 +1,110 @@
+{
+ "adjust": {
+  "de": {
+   "start": -2.0,
+   "width": 1.0,
+   "max": 1.0
+  },
+  "es": {
+   "start": -1.5,
+   "width": 1.0,
+   "max": 1.0
+  },
+  "fr": {
+   "start": -1.5,
+   "width": 1.0,
+   "max": 1.0
+  },
+  "en": null
+ },
+ "cv_dev_B_de": {
+  "n": 142,
+  "total": 0.6127752430073398,
+  "nativeness": 0.9067645308470541,
+  "adjusted_total": 0.8407062090854989,
+  "shipped": true
+ },
+ "cv_dev_B_en": {
+  "n": 192,
+  "total": 0.6597222222222222,
+  "nativeness": 0.8082682291666666,
+  "adjusted_total": 0.7699652777777778,
+  "shipped": false
+ },
+ "cv_dev_A_de": {
+  "n": 400,
+  "total": 0.7558125,
+  "nativeness": 0.58965,
+  "adjusted_total": 0.7057375,
+  "shipped": true
+ },
+ "cv_dev_A_en": {
+  "n": 396,
+  "total": 0.7443883277216611,
+  "nativeness": 0.523339455157637,
+  "adjusted_total": 0.6971737577798184,
+  "shipped": false
+ },
+ "cv_dev_A_es": {
+  "n": 398,
+  "total": 0.7237443498901542,
+  "nativeness": 0.5701876215247089,
+  "adjusted_total": 0.6901845912981995,
+  "shipped": true
+ },
+ "cv_dev_A_fr": {
+  "n": 400,
+  "total": 0.7679125,
+  "nativeness": 0.662975,
+  "adjusted_total": 0.775275,
+  "shipped": true
+ },
+ "cv_dev_A_it": {
+  "n": 400,
+  "total": 0.7418375,
+  "nativeness": 0.5581,
+  "adjusted_total": 0.7288125,
+  "shipped": false
+ },
+ "cv_dev_A_pt": {
+  "n": 400,
+  "total": 0.76285,
+  "nativeness": 0.54935,
+  "adjusted_total": 0.764525,
+  "shipped": false
+ },
+ "cv_dev_A_ru": {
+  "n": 400,
+  "total": 0.768275,
+  "nativeness": 0.648725,
+  "adjusted_total": 0.7582,
+  "shipped": false
+ },
+ "speechocean762_train_total_pearson": {
+  "total": 0.9428942040734429,
+  "adjusted_total": 0.9281490890051135,
+  "nativeness": 0.05898999913142493,
+  "median_u": -3.836511766044149
+ },
+ "l3hk_fit_de": {
+  "speakers": 78,
+  "total": 0.5599865951742627,
+  "nativeness": 0.4859249329758713,
+  "adjusted_total": 0.5697050938337802,
+  "median_u": -5.53509184694241
+ },
+ "l3hk_fit_es": {
+  "speakers": 75,
+  "total": 0.5086767895878525,
+  "nativeness": 0.5014461315979755,
+  "adjusted_total": 0.5032537960954447,
+  "median_u": -3.4627171802084997
+ },
+ "l3hk_fit_fr": {
+  "speakers": 74,
+  "total": 0.5665061133753242,
+  "nativeness": 0.4227491663579103,
+  "adjusted_total": 0.557984438680993,
+  "median_u": -4.454965432996485
+ }
+}

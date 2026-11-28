@@ -127,6 +127,14 @@ class Scorer:
         self.sentence = C.load_level(self.sentence_name, calib_dir)
         self.sentence_proj = C.load_projection(self.sentence_name, calib_dir)
         self.sentence_lin = C.load_linear(self.sentence_name, calib_dir)
+        # how native the recording sounds (pronunciada/nativeness.py): in the languages listed in config
+        # "nativeness" the 0-10 sentence total loses up to `max` points for a clearly non-native sound;
+        # nothing else reads it. PRONUNCIADA_NATIVENESS=0 turns it off.
+        from . import nativeness as _NV
+
+        nv = cfg.get("nativeness", {})
+        self.nativeness_adjust = nv.get("langs", {}).get(self.lang)
+        self.nativeness = _NV.load(nv.get("model"), calib_dir) if self.nativeness_adjust else None
         from . import delivery as D
         from . import sentence_head as SH
 
@@ -181,7 +189,7 @@ class Scorer:
         self.sound_aux = _SE.load(dname or name, calib_dir)
         # English: the reported 0-2 sound score comes from a model that also reads the neighbouring
         # sounds' ZIPA-layer vectors (config "sound_score_model", sound_E2, bench/calib/train_sound_ctx.py);
-        # coaching inputs, PhoneResult.prob and the word / sentence inputs do not read it.
+        # coaching inputs and every probability do not read it (the English 0-10 word and sentence scores do).
         # PRONUNCIADA_SOUND_SCORE=0 turns it off.
         sname = cfg.get("sound_score_model", {}).get(self.lang) if sound_model is None else None
         if os.environ.get("PRONUNCIADA_SOUND_SCORE", "1") == "0":
@@ -487,6 +495,18 @@ class Scorer:
                                               np.clip((1 - ww) * wv + ww * np.nan_to_num(o["word"]), 0.0, 10.0), wv)
                 cache["seq_level"] = o
             timing["sentence_head"] = (time.perf_counter() - t) * 1e3
+        if self.nativeness is not None and not _second:
+            from .nativeness import penalty as _nat_penalty
+
+            nu = self.nativeness.u(pooled, self.lang)
+            cache["nativeness_u"] = nu
+            if nu is not None:
+                a = self.nativeness_adjust
+                pen = _nat_penalty(nu, a["start"], a["width"], a["max"])
+                if pen > 0:
+                    sent = dict(cache["sent"])
+                    sent["reg_total"] = np.clip(np.asarray(sent["reg_total"], np.float64) - pen, 0.0, 10.0)
+                    cache["sent"] = sent
         cache["phone_vec"] = phone_vec
         cache["emb"] = emb              # round 4 coaching: attribute heads read the activations (no score uses it)
         cache["contrast_ev"] = contrast_ev  # round 17: per-contrast head evidence (coaching)

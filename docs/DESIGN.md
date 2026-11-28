@@ -233,6 +233,19 @@ call actually does today:
   blended into the reported English 0–2 sound score (0.3) and 0–10 word score (0.4); every
   probability and the coaching inputs are unchanged (results/round19_english.md).
   `PRONUNCIADA_SENTENCE_HEAD=0` restores `sentence_r4` and the previous sound / word scores.
+- **Nativeness** (`nativeness.py`, German, Spanish and French): a linear model on the pooled
+  activations of four encoder stacks, trained on Common Voice train-split speakers who declare a
+  native or a non-native accent (German, French, English; `bench/cv_native.py`,
+  `bench/calib/train_nativeness.py`). Its score is expressed in units of the language's FLEURS-train
+  natives. On speakers it has not seen it separates native from non-native speakers with AUC 0.91
+  (German) and 0.81 (English) where the sentence total reached 0.61 and 0.66, and it carries over to
+  a language left out of training (0.73 to 0.86). It does not rank learners among themselves, and on
+  speechocean762 train it lowered the English total's agreement with the experts. So it is used for
+  one thing: in German, Spanish and French the sentence total loses up to one point when the
+  recording is clearly non-native (config `nativeness`); native recordings keep their total (median
+  change on FLEURS validation: German −0.19, Spanish 0, French −0.01). The cost is that the total
+  separates accepted from rejected Common Voice recordings a little less well in German and Spanish
+  (0.76 → 0.71, 0.72 → 0.69). `PRONUNCIADA_NATIVENESS=0` turns it off.
 - **Tones and stress** (`prosody/`): the default tone model `tone_zh_v3z` reads the pitch contour,
   a low-frequency spectrum patch and per-syllable ZIPA activations (`tone_zh_v2` = pitch only,
   selectable); the stress model `stress_v3` likewise (`stress` = the previous one, selectable).
