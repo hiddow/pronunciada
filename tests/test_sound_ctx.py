@@ -44,3 +44,29 @@ def test_english_sound_score_model(tts, monkeypatch):
     assert res.prob == old_res.prob and res.scores == old_res.scores
     # the other languages do not load it
     assert pronunciada.Scorer("de", threads=2).sound_score is None
+
+
+def test_word_inputs_from_the_sound_score():
+    from pronunciada.scorer import _word_ctx
+
+    blend = np.array([2.0, 1.0, 1.8, np.nan, 0.4])
+    A = _word_ctx(blend, np.array([1.0, 0.6, 0.9, 0.5, 0.2]), np.array([0.9, 0.3, 0.8, 0.5, 0.1]), [0, 0, 1, 1, 2], 4)
+    assert np.allclose(A[0], [1.5, 1.0, 0.3, 0.6, 0.5])
+    assert np.allclose(A[1], [1.8, 1.8, 0.8, 0.9, 0.0])        # a sound without a score is left out
+    assert np.allclose(A[2], [0.4, 0.4, 0.1, 0.2, 1.0])
+    assert np.isnan(A[3]).all()                                 # a word without sounds
+    from bench.calib.train_word_ctx import aggregate            # the training side computes the same thing
+
+    assert np.allclose(aggregate(blend, [1.0, 0.6, 0.9, 0.5, 0.2], [0.9, 0.3, 0.8, 0.5, 0.1], [0, 0, 1, 1, 2], 4), A,
+                       equal_nan=True)
+
+
+@pytest.mark.model
+def test_english_word_score_model_and_fallback(monkeypatch):
+    import pronunciada
+
+    sc = pronunciada.Scorer("en", threads=2)
+    assert sc.word_score.meta.get("round") == 7 and "ss_mean" in sc.word_score.num
+    assert pronunciada.Scorer("de", threads=2).word_score.meta.get("round") == 6
+    monkeypatch.setenv("PRONUNCIADA_SOUND_SCORE", "0")
+    assert pronunciada.Scorer("en", threads=2).word_score.meta.get("round") == 6

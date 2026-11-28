@@ -32,6 +32,19 @@ MIN_AUDIO_S = 0.25
 SILENCE_PEAK = 1e-4
 
 
+def _word_ctx(blend, p_len, p_str, word_of_sound, n_words: int) -> np.ndarray:
+    """Per word: mean and lowest blended 0-2 sound score, lowest P(strict), lowest P(lenient), share of
+    sounds below 1.5 (the inputs of word_reg_r7; bench/calib/train_word_ctx.aggregate is the same)."""
+    out = np.full((n_words, 5), np.nan)
+    w = np.asarray(word_of_sound, np.int64)
+    b, pl, ps = (np.asarray(x, np.float64) for x in (blend, p_len, p_str))
+    for k in range(n_words):
+        m = (w == k) & np.isfinite(b)
+        if m.any():
+            out[k] = (b[m].mean(), b[m].min(), ps[m].min(), pl[m].min(), float(np.mean(b[m] < 1.5)))
+    return out
+
+
 class Scorer:
     def __init__(self, lang: str, model: str = "zipa-small-crctc-500k", precision: str = "fp32",
                  strictness: float = 0.5, threads: int | None = None, *,
@@ -152,6 +165,11 @@ class Scorer:
         self.sound_score = C.load_level(sname, calib_dir) if sname else None
         self.sound_ctx = _SE.load_ctx(sname, calib_dir) if sname else None
         self.sound_score_blend = float(self.sound_score.meta.get("blend", 0.0)) if self.sound_score is not None else 0.0
+        # a word-score model that reads the sound-score model (English word_reg_r7,
+        # bench/calib/train_word_ctx.py) needs it: without it the round-6 model is used
+        if self.word_score is not None and self.word_score.meta.get("needs") and self.sound_score is None:
+            self.word_score = C.load_level("word_reg_r6", calib_dir)
+            self.word_score_proj = C.load_projection("word_reg_r6", calib_dir)
         self.universal = C.load_level(self.universal_name, calib_dir)
         self.word = C.load_level("word", calib_dir)
         from pathlib import Path as _P
@@ -638,6 +656,7 @@ class Scorer:
             zl, zs = s["z_len"] + self.sound_bias, s["z_str"] + self.sound_bias
             sreg = None
         detail = {}
+        sscore = None
         if self.sound_detail is not None:
             d = self.sound_detail.logits(tab)
             sreg = d["reg"]
@@ -646,6 +665,7 @@ class Scorer:
             o = self.sound_score.predict(tab)             # P(strict) is already capped at P(lenient)
             b = self.sound_score_blend
             sreg = (np.clip(o["reg"], 0.0, 2.0) + b * (o["len"] + o["str"])) / (1.0 + b)
+            sscore = (sreg, o["len"], o["str"])
         caps = C.contrast_caps(self.lang, self._calib_dir) if hasattr(self, "_calib_dir") else []
         if caps:                       # round 16: contrast caps on the SHOWN sound log-odds only;
             detail.setdefault("coach_zl", zl)   # coaching and word / sentence inputs unchanged
@@ -682,6 +702,14 @@ class Scorer:
             z = ((P - pj["mu"]) / pj["sd"]) @ pj["W"] + pj["b"]
             for j, nm in enumerate(pj["names"]):
                 W[nm] = z[:, j]
+            if "ss_mean" in self.word_score.num:        # English: inputs from the sound-score model
+                nw = len(W["row"])
+                A = np.full((nw, 5), np.nan)
+                if sscore is not None and nw:
+                    wo = np.searchsorted(np.asarray(W["row"]), np.arange(len(sscore[0])), side="right") - 1
+                    A = _word_ctx(sscore[0], sscore[1], sscore[2], wo, nw)
+                for j, nm in enumerate(("ss_mean", "ss_min", "ss_pstr_min", "ss_plen_min", "ss_share_below")):
+                    W[nm] = A[:, j]
             XR2 = np.column_stack([np.asarray(W[c], dtype=np.float64) for c in self.word_score.num])
             w_rep = self.word_score.predict(X=XR2)["reg"]
         return {**detail, "s_zl": zl, "s_zs": np.minimum(zs, zl), "s_reg": sreg, "W": W, "w_zl": w["z_len"],
