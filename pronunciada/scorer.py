@@ -234,7 +234,7 @@ class Scorer:
             self._lp_cache.move_to_end(key)
             timing.update(fbank=0.0, model=0.0, adapter=0.0)
             return self._lp_cache[key]
-        from .audio import EDGE_FRAME, EDGE_TARGET_S, edge_pad
+        from .audio import EDGE_FRAME, EDGE_TARGET_S, EDGE_TRIGGER_BY_LANG, EDGE_TRIGGER_S, edge_pad
 
         t = time.perf_counter()
         x = self.am._features(wav)
@@ -243,7 +243,9 @@ class Scorer:
         # side; its output is cut back to the clip's own frames, so every later stage, timestamps
         # included, sees the original timeline. PRONUNCIADA_EDGE_PAD (seconds, 0 = off) is for A/B runs.
         ep = os.environ.get("PRONUNCIADA_EDGE_PAD")
-        k, m = edge_pad(wav, EDGE_TARGET_S if ep is None else float(ep))
+        et = os.environ.get("PRONUNCIADA_EDGE_TRIGGER")   # seconds; experiments only
+        trig = float(et) if et is not None else EDGE_TRIGGER_BY_LANG.get(self.lang, EDGE_TRIGGER_S)
+        k, m = edge_pad(wav, EDGE_TARGET_S if ep is None else float(ep), trigger_s=trig)
         n_out = self.am.num_output_frames(len(x))
         xm = x if not (k or m) else self.am._features(np.concatenate(
             [np.zeros(k * EDGE_FRAME, np.float32), wav, np.zeros(m * EDGE_FRAME, np.float32)]))

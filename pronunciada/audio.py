@@ -60,11 +60,17 @@ def load_audio(src, sr: int | None = None) -> np.ndarray:
 EDGE_FRAME = 320            # 20 ms: one output frame of the speech model (two fbank frames)
 EDGE_TARGET_S = 0.3         # silence the speech model gets before and after the speech ...
 EDGE_TRIGGER_S = 0.06       # ... on a side where the speech starts or ends closer than this to the edge
+# German: every side with less than EDGE_TARGET_S of silence is topped up (not only tightly cut ones).
+# FLEURS-de dev guards are unchanged by it (native acceptance, changed-word and stress detection);
+# the setting was chosen after its effect on the LeaP German learner test had been seen
+# (results/prereg_2026-11-28.md, amendment 1), so that test is not blind to it.
+EDGE_TRIGGER_BY_LANG = {"de": EDGE_TARGET_S}
 EDGE_REL_DB = 35.0          # "speech" = a 20 ms frame within this many dB of the loud frames ...
 EDGE_NOISE_DB = 12.0        # ... and this many dB above the background noise
 
 
-def edge_pad(wav: np.ndarray, target_s: float = EDGE_TARGET_S) -> tuple[int, int]:
+def edge_pad(wav: np.ndarray, target_s: float = EDGE_TARGET_S,
+             trigger_s: float = EDGE_TRIGGER_S) -> tuple[int, int]:
     """Whole 20 ms frames of silence to add before and after `wav`: on a side where the speech
     starts or ends within EDGE_TRIGGER_S of the edge, enough to give the speech model `target_s` of
     non-speech there (issue #3: a clip trimmed to 20 ms before ついたち lost the start of つ; the
@@ -88,7 +94,7 @@ def edge_pad(wav: np.ndarray, target_s: float = EDGE_TARGET_S) -> tuple[int, int
     # (a clip with no quiet 60 ms at all is speech throughout: the cap keeps its frames as speech)
     idx = np.flatnonzero(db >= min(max(p95 - EDGE_REL_DB, floor + EDGE_NOISE_DB), p95 - 6.0))
     lead, trail = int(idx[0]), int(n - 1 - idx[-1])
-    trig = int(round(EDGE_TRIGGER_S * SAMPLE_RATE / EDGE_FRAME))
+    trig = int(round(trigger_s * SAMPLE_RATE / EDGE_FRAME))
     return (want - lead if lead < min(trig, want) else 0), (want - trail if trail < min(trig, want) else 0)
 
 

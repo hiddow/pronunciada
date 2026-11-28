@@ -71,3 +71,12 @@ def test_clip_with_silence_is_unchanged(tts, monkeypatch):
     monkeypatch.setenv("PRONUNCIADA_EDGE_PAD", "0")
     off = sc._posteriors(wav, {})[0]
     assert np.array_equal(on, off)
+
+
+def test_german_tops_up_every_short_margin():
+    from pronunciada.audio import EDGE_TARGET_S, EDGE_TRIGGER_BY_LANG
+
+    wav = np.concatenate([_sil(0.1), _speech(0.6), _sil(0.1)])
+    assert edge_pad(wav) == (0, 0)                                       # the default leaves a normal margin alone
+    assert edge_pad(wav, trigger_s=EDGE_TRIGGER_BY_LANG["de"]) == (10, 10)   # German: up to 0.3 s on each side
+    assert EDGE_TRIGGER_BY_LANG == {"de": EDGE_TARGET_S}
