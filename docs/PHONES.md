@@ -303,7 +303,7 @@ Front-end: pronunciada/text/ru.py (rules(): palatalisation, reduction, voicing b
 
 Inventory (51): a b bʲ d dz dzʲ dʐ f g i j k m mʲ n nʲ o p pʲ r rʲ s sʲ t ts tsʲ tʂ tʃ t̪ u v vʲ w x z zʲ ɑ ɔ ɛ ɨ ɭ ɭʲ ʂ ʂʲ ʃ ʈʂ ʋ ʐ ʑ ʒ ʝ
 
-Marks: stress [0, 1]; tone none; length none; tense none; phones with alternatives 24, of which may be dropped 3.
+Marks: stress [0, 1]; tone none; length none; tense none; phones with alternatives 25, of which may be dropped 4.
 
 Example: Поезд отправляется в восемь часов.
 

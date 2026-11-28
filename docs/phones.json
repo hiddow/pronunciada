@@ -1082,8 +1082,8 @@
     "tone_values": [],
     "length_values": [],
     "tense_values": [],
-    "phones_with_alternatives": 24,
-    "phones_droppable": 3
+    "phones_with_alternatives": 25,
+    "phones_droppable": 4
    },
    "frontend": "pronunciada/text/ru.py (rules(): palatalisation, reduction, voicing by stress position; Russian.rewrite); shared EU pipeline",
    "examples": [
