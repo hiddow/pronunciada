@@ -78,6 +78,9 @@ def items() -> list[dict]:
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(p)]
     recs += splloc_records()
     recs += l3hk_records()
+    skip = tuple(x for x in os.environ.get("LEARNERBENCH_SKIP", "").split(",") if x)
+    if skip:        # a machine without some corpora's audio (the laptop has no L3HK audio): leave those out
+        recs = [r for r in recs if not r["labels"]["corpus"].startswith(skip)]
     ids = [r["id"] for r in recs]
     assert len(ids) == len(set(ids))
     return recs
