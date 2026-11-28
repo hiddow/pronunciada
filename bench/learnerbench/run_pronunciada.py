@@ -89,6 +89,9 @@ def main() -> None:
     t0 = time.time()
     for lang, rs in sorted(todo.items()):
         rs.sort(key=lambda r: -r["dur"])
+        # one Scorer here first: on a fresh cache this downloads the speech model once, instead of every
+        # worker downloading it at the same time (they collided on the .part files: BrokenProcessPool)
+        pronunciada.Scorer(lang, threads=1, precision=a.variant)
         with ProcessPoolExecutor(a.workers, initializer=_init, initargs=(lang, a.variant)) as ex:
             for k, (rid, o) in enumerate(ex.map(_one, rs, chunksize=2)):
                 save(name, rid, o)
