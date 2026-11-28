@@ -85,6 +85,17 @@ FILLERS = {"fr": FILLERS_ALL | {"hum", "er"}, "de": (FILLERS_ALL - {"um"}) | {"a
            "es": FILLERS_ALL | {"er"}}
 
 
+
+def part(speaker: str) -> str:
+    """"fit" for about a third of the learners, "test" for the others: a fixed rule over the speaker id
+    (results/prereg_2026-11-28.md, amendment 4). The fitting part may be used to fit Pronunciada's
+    sentence scores for French, German and Spanish; every published L3HK figure is on the test part."""
+    import hashlib
+
+    h = hashlib.sha256(("l3hk-split-v1:" + str(speaker)).encode("utf-8")).hexdigest()
+    return "fit" if int(h, 16) % 3 == 0 else "test"
+
+
 def base() -> Path:
     return cache_root() / "data" / "learners-l3hk"
 

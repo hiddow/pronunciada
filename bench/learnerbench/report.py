@@ -1013,10 +1013,14 @@ def splloc_rows(S: dict, recs_by: dict) -> list[Row]:
 def l3hk_rows(S: dict, recs_by: dict) -> list[Row]:
     """L3HK learner narratives (French, German, Spanish; results/prereg_2026-11-28.md, amendment 2): over
     learners, the concordance and the Spearman correlation between the learner's mean sentence score and
-    the native listeners' nativeness rating. Open systems only in this round."""
+    the native listeners' nativeness rating, on the learners of the test part (bench.learners.l3hk.part).
+    Open systems only in this round."""
     rows = []
     for lang, label in (("fr", "French"), ("de", "German"), ("es", "Spanish")):
-        recs = recs_by.get(f"l3hk-{lang}", [])
+        from bench.learners.l3hk import part
+
+        # the test part only: a third of the learners is set aside for fitting (amendment 4)
+        recs = [r for r in recs_by.get(f"l3hk-{lang}", []) if part(r["speaker"]) == "test"]
         if not recs:
             continue
 
