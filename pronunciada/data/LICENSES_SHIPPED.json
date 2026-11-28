@@ -257,6 +257,22 @@
    "share_alike_question": false
   },
   {
+   "path": "calib/sound_E2.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train",
+   "basis": "bench/calib/train_sound_ctx.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
+   "path": "calib/sound_E2_ctx.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train",
+   "basis": "bench/calib/train_sound_ctx.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
    "path": "prosody/stress_v3.json",
    "licence": "Apache-2.0",
    "source": "FLEURS (CC BY 4.0) train of en de es it pt ru (training, labels = the front-end's primary stress), FLEURS validation (selection, Platt maps)",
@@ -1937,6 +1953,22 @@
    "licence": "Apache-2.0",
    "source": "FLEURS-en train (native prototypes)",
    "basis": "bench/calib/sound_emb.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  "calib/sound_E2.npz": {
+   "path": "calib/sound_E2.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train",
+   "basis": "bench/calib/train_sound_ctx.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  "calib/sound_E2_ctx.npz": {
+   "path": "calib/sound_E2_ctx.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train",
+   "basis": "bench/calib/train_sound_ctx.py",
    "notes": "",
    "share_alike_question": false
   },

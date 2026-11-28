@@ -32,7 +32,9 @@
   "word.npz": 114.7,
   "word_reg.npz": 21.4,
   "sound_E.npz": 317.0,
-  "sound_E_emb.npz": 94.7
+  "sound_E_emb.npz": 94.7,
+  "sound_E2.npz": 315.8,
+  "sound_E2_ctx.npz": 39.8
  },
  "shipped_total_kb": 891.9,
  "prosody_combo_round2_dropped": "replaced by the round-3 prosody channel (pronunciada/data/calib/prosody/<lang>.json)",
@@ -84,5 +86,9 @@
  "sound_detail_model": {
   "en": "sound_E"
  },
- "sound_detail_model_note": "round 12b: English reported 0-2 phone score and coaching inputs from sound_E (feature set B + per-sound ZIPA-layer inputs, bench/calib/train_sound_emb.py); PhoneResult.prob and the word / sentence inputs stay on sound_B / sound_U"
+ "sound_detail_model_note": "round 12b: English reported 0-2 phone score and coaching inputs from sound_E (feature set B + per-sound ZIPA-layer inputs, bench/calib/train_sound_emb.py); PhoneResult.prob and the word / sentence inputs stay on sound_B / sound_U",
+ "sound_score_model": {
+  "en": "sound_E2"
+ },
+ "sound_score_model_note": "English reported 0-2 sound score = 0.7 x [(reg + 0.5 x (P(lenient) + P(strict))) / 1.5 of sound_E2] + 0.3 x the sequence head's sound output. sound_E2 = feature set B + native prototypes + three projections of the sound's enc1/enc3/enc5 vector with its two neighbours' vectors (sound_E2_ctx.npz, bench/calib/train_sound_ctx.py), speechocean762 train only. Train cross-validation against the sound_E score: Spearman 0.493 -> 0.506, Pearson 0.714 -> 0.723, AUC for sounds scored below 2: 0.847 -> 0.856. Coaching inputs stay on sound_E; PhoneResult.prob and the word / sentence inputs are unchanged. PRONUNCIADA_SOUND_SCORE=0 turns it off"
 }

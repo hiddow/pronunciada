@@ -142,6 +142,16 @@ class Scorer:
         dname = cfg.get("sound_detail_model", {}).get(self.lang) if sound_model is None else None
         self.sound_detail = C.load_level(dname, calib_dir) if dname else None
         self.sound_aux = _SE.load(dname or name, calib_dir)
+        # English: the reported 0-2 sound score comes from a model that also reads the neighbouring
+        # sounds' ZIPA-layer vectors (config "sound_score_model", sound_E2, bench/calib/train_sound_ctx.py);
+        # coaching inputs, PhoneResult.prob and the word / sentence inputs do not read it.
+        # PRONUNCIADA_SOUND_SCORE=0 turns it off.
+        sname = cfg.get("sound_score_model", {}).get(self.lang) if sound_model is None else None
+        if os.environ.get("PRONUNCIADA_SOUND_SCORE", "1") == "0":
+            sname = None
+        self.sound_score = C.load_level(sname, calib_dir) if sname else None
+        self.sound_ctx = _SE.load_ctx(sname, calib_dir) if sname else None
+        self.sound_score_blend = float(self.sound_score.meta.get("blend", 0.0)) if self.sound_score is not None else 0.0
         self.universal = C.load_level(self.universal_name, calib_dir)
         self.word = C.load_level("word", calib_dir)
         from pathlib import Path as _P
@@ -340,6 +350,8 @@ class Scorer:
                 _pvs.append(phone_vectors(emb_, ev_, n_))
             return _pvs[0]
 
+        if self.sound_ctx is not None:
+            self.sound_ctx.augment(tab, _pv(emb, ev, len(ref.phones)) if emb and len(ref.phones) else None)
         phone_vec = None
         if self.lang == "zh" and emb:            # round 12b: Mandarin consonant / vowel coaching
             from . import coach_zh as _CZ
@@ -574,7 +586,8 @@ class Scorer:
             slots = [i for k in keep for i in range(*ref.words[k].phones)]
             ev2 = score_reference(lpa, ref, wild_slots=slots)
             tab2 = F.phone_table(lpa, ref, ev2, self.native, dur)
-            for k in ("emb_proj", "proto_cos", "proto_other", "proto_margin", "proto_has", "head_cap_z"):
+            for k in ("emb_proj", "proto_cos", "proto_other", "proto_margin", "proto_has", "head_cap_z",
+                      "ctx_proj", "ctx_any", "ctx_clear"):
                 if k in c["tab"]:                 # round 12b inputs: kept from the first pass
                     tab2[k] = c["tab"][k]
             c2 = self._calibrate(tab2, ref, dur, c.get("delivery"), c.get("word_pooled"))
@@ -627,6 +640,10 @@ class Scorer:
             d = self.sound_detail.logits(tab)
             sreg = d["reg"]
             detail = {"coach_zl": d["z_len"], "coach_zs": np.minimum(d["z_str"], d["z_len"])}
+        if self.sound_score is not None and "ctx_proj" in tab:
+            o = self.sound_score.predict(tab)             # P(strict) is already capped at P(lenient)
+            b = self.sound_score_blend
+            sreg = (np.clip(o["reg"], 0.0, 2.0) + b * (o["len"] + o["str"])) / (1.0 + b)
         caps = C.contrast_caps(self.lang, self._calib_dir) if hasattr(self, "_calib_dir") else []
         if caps:                       # round 16: contrast caps on the SHOWN sound log-odds only;
             detail.setdefault("coach_zl", zl)   # coaching and word / sentence inputs unchanged

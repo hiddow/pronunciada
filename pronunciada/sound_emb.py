@@ -79,6 +79,44 @@ class SoundEmb:
         tab.update(self.features(phone_vectors(emb, ev, n), ref))
 
 
+class SoundCtx:
+    """Neighbour-context projections for the English 0-2 sound score (sound_E2,
+    bench/calib/train_sound_ctx.py): the sound's vector together with the previous and the next
+    sound's vectors (zeros at the edges of the utterance) is projected to three inputs of the score
+    model: ctx_proj (the expert score), ctx_any (scored below 2), ctx_clear (scored below 1)."""
+
+    COLS = ("ctx_proj", "ctx_any", "ctx_clear")
+
+    def __init__(self, path):
+        with np.load(path, allow_pickle=False) as z:
+            self.mu, self.sd = z["mu"].astype(np.float32), z["sd"].astype(np.float32)
+            self.W, self.b = z["W"].astype(np.float32), z["b"].astype(np.float32)
+
+    def features(self, V: np.ndarray) -> dict:
+        n, d = V.shape
+        X = np.zeros((n, 3 * d), np.float32)
+        X[1:, :d] = V[:-1]
+        X[:, d:2 * d] = V
+        X[:-1, 2 * d:] = V[1:]
+        Z = ((X - self.mu) / self.sd) @ self.W + self.b
+        return {c: Z[:, j].astype(np.float64) for j, c in enumerate(self.COLS)}
+
+    def augment(self, tab: dict, V) -> None:
+        n = len(tab["llr_sub"]) if V is None else len(V)
+        if V is None or n == 0:
+            for c in self.COLS:
+                tab[c] = np.full(n, np.nan)
+            return
+        tab.update(self.features(np.asarray(V, np.float32)))
+
+
+def load_ctx(name: str, calib_dir: str | None = None) -> SoundCtx | None:
+    from .calibrate import data_dir
+
+    p = (Path(calib_dir) if calib_dir else data_dir()) / f"{name}_ctx.npz"
+    return SoundCtx(p) if p.exists() else None
+
+
 def load(sound_model: str, calib_dir: str | None = None) -> SoundEmb | None:
     from .calibrate import data_dir
 
