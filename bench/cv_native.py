@@ -25,7 +25,7 @@ from bench import cv_build as CB
 CAP_NN = {"de": 40, "fr": 40, "en": 8}
 CAP_NAT = 3
 MAX_NN = 5000
-MAX_SHARDS = {"en": 8}          # English: the first shards only (its train split is very large)
+MAX_SHARDS: dict = {}            # locale -> read only the first shards of its train split (none limited)
 SEED = 20261128
 
 
