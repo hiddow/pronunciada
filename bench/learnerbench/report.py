@@ -178,6 +178,23 @@ class SpeakerAUC:
         return a / b if b else float("nan")
 
 
+class SpeakerConcordance:
+    """C over speakers: each speaker's mean item score against a per-speaker value (pairs of speakers
+    with different values that the score orders the same way; 0.5 = chance)."""
+
+    def __init__(self, score, value, spk):
+        u, inv = np.unique(spk, return_inverse=True)
+        mean = np.bincount(inv, np.asarray(score, float)) / np.bincount(inv)
+        v = np.full(len(u), np.nan)
+        v[inv] = np.asarray(value, float)
+        ok = np.isfinite(v)
+        self.first = np.array([np.flatnonzero(inv == k)[0] for k in range(len(u))])[ok]
+        self.c = Concordance(mean[ok], v[ok])
+
+    def __call__(self, w):
+        return self.c(w[self.first])
+
+
 class SpeakerSpearman:
     """Spearman over speakers of the speaker's mean score with a per-speaker value."""
 
@@ -208,7 +225,7 @@ class SpeakerMeanDiff:
         return float((ww * self.mean).sum() / ww.sum()) if ww.sum() else float("nan")
 
 
-METRICS = {"C": Concordance, "AUC": Concordance, "macro_AUC": MacroAUC, "Pearson": Pearson,
+METRICS = {"C": Concordance, "AUC": Concordance, "speaker_C": SpeakerConcordance, "macro_AUC": MacroAUC, "Pearson": Pearson,
            "Spearman": Spearman, "speaker_AUC": SpeakerAUC, "speaker_Spearman": SpeakerSpearman,
            "speaker_mean_diff": SpeakerMeanDiff}
 
@@ -312,7 +329,7 @@ def pronunciada_sys(name: str) -> Sys | None:
                        "aspects": {k: a["sentence"][k] for k in ("accuracy", "fluency", "prosodic", "total")}}
         if "zh" in o:
             zh[rid] = o["zh"]
-    return Sys(name, "A", ("en", "zh", "es", "de"), sent, en, zh)
+    return Sys(name, "A", ("en", "zh", "es", "de", "fr"), sent, en, zh)
 
 
 def zipa_sys(recs: list[dict]) -> Sys | None:
@@ -350,7 +367,7 @@ def zipa_sys(recs: list[dict]) -> Sys | None:
             g = np.asarray(o["gop"], float)
             en[r["id"]] = {"phones": o["phones"], "phone": g, "phone_err": -g, "word": np.asarray(o["gop_w"], float),
                            "aspects": {k: float(o["gop_s"]) for k in ("accuracy", "fluency", "prosodic", "total")}}
-    return Sys("zipa-alone", "R", ("en", "zh", "es", "de"), sent, en, zh, failed=failed)
+    return Sys("zipa-alone", "R", ("en", "zh", "es", "de", "fr"), sent, en, zh, failed=failed)
 
 
 def _op_raw(mode: str, ds: str) -> dict:
@@ -376,7 +393,8 @@ def openpronounce_sys(student: bool, recs_by_corpus: dict) -> Sys:
     sources = {"speechocean762": mode, "l2arctic": "student" if student else "fast",
                "epadb": "student" if student else "fast"}
     corpora = ["saa", "leap-en", "leap-en-prepost"] + ([] if student else ["heroico", "leap-de", "leap-de-prepost",
-                                                                           "splloc2", "splloc2-uneq"])
+                                                                           "splloc2", "splloc2-uneq",
+                                                                           "l3hk-fr", "l3hk-de", "l3hk-es"])
     for c in corpora:
         sources[c] = mode
     for ds, m in sources.items():
@@ -397,7 +415,7 @@ def openpronounce_sys(student: bool, recs_by_corpus: dict) -> Sys:
                 en[rec["id"]] = {"phones": [p.ipa for p in ref.phones], "phone": np.asarray(ph, float),
                                  "phone_err": 100.0 - np.asarray(ph, float), "word": np.asarray(w1, float),
                                  "aspects": {k: o["scores"].get(k) for k in ("accuracy", "fluency", "prosodic", "total")}}
-    langs = ("en",) if student else ("en", "es", "de")
+    langs = ("en",) if student else ("en", "es", "de", "fr")
     return Sys(name, "A", langs, sent, en, failed=failed)
 
 
@@ -992,6 +1010,45 @@ def splloc_rows(S: dict, recs_by: dict) -> list[Row]:
     return rows
 
 
+def l3hk_rows(S: dict, recs_by: dict) -> list[Row]:
+    """L3HK learner narratives (French, German, Spanish; results/prereg_2026-11-28.md, amendment 2): over
+    learners, the concordance and the Spearman correlation between the learner's mean sentence score and
+    the native listeners' nativeness rating. Open systems only in this round."""
+    rows = []
+    for lang, label in (("fr", "French"), ("de", "German"), ("es", "Spanish")):
+        recs = recs_by.get(f"l3hk-{lang}", [])
+        if not recs:
+            continue
+
+        def vec(s: Sys, name, rr):
+            if name in NOT_SENT:
+                return "not run (open systems only in this round)"
+            if lang not in s.langs:
+                return "not supported"
+            vals = [s.sentence.get(r["id"], "missing") for r in rr]
+            if all(v == "missing" for v in vals):
+                return "not run"
+            if any(v == "missing" for v in vals):
+                return f"incomplete ({sum(v == 'missing' for v in vals)} of {len(vals)} items missing)"
+            return floor_vec(vals, -60.0 if s.cat == "R" else 0.0)
+
+        def block(rr, unit, test):
+            spk = [r["speaker"] for r in rr]
+            val = np.array([r["labels"]["rating"] for r in rr], float)
+            sc = {name: vec(s, name, rr) for name, s in S.items()}
+            return [Row(test, lang, "listener ratings", "speaker_C", unit, spk,
+                        (lambda vv, sp: lambda v: SpeakerConcordance(v, vv, sp))(val, spk), sc),
+                    Row(test, lang, "listener ratings", "speaker_Spearman", unit, spk,
+                        (lambda vv, sp: lambda v: SpeakerSpearman(v, vv, sp))(val, spk), sc)]
+
+        rows += block(recs, f"{lang}/l3hk", f"L3HK {label}: learners' nativeness ratings")
+        if lang == "fr":
+            rr = [r for r in recs if str(r["labels"].get("level")) not in ("II", "2", "2.0")]
+            if rr:
+                rows += block(rr, "fr/l3hk_no_level2", "L3HK French without Level-II learners")
+    return rows
+
+
 # ============================================================================ summaries
 
 def summary(T: dict, vecs: dict, picks: dict, systems: list[str], n_boot: int, seed: int) -> dict:
@@ -1044,7 +1101,8 @@ def combined_components(rows: list, srows: list | None = None) -> dict:
                                 (lambda yy: lambda v: Concordance(v, yy))(y), r.scores,
                                 note="combined-score component")]
     for r in srows or []:
-        if r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap"):
+        if (r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap")) or \
+                (r.metric == "speaker_C" and r.unit in ("fr/l3hk", "de/l3hk", "es/l3hk")):
             comp.setdefault(r.lang, []).append(r)
     return comp
 
@@ -1186,6 +1244,7 @@ def main(argv=None) -> dict:
         rows += ompal_rows(S)
     srows, SU = suite_rows(S, recs4, recs_by)
     srows += splloc_rows(S, recs_by)
+    srows += l3hk_rows(S, recs_by)
     if "suite" in groups:
         rows += srows
     res = {"n_boot": a.boot, "systems": order, "rows": []}
