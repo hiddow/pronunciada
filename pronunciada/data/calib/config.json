@@ -35,7 +35,8 @@
   "sound_E_emb.npz": 94.7,
   "sound_E2.npz": 315.8,
   "sound_E2_ctx.npz": 39.8,
-  "word_reg_r7.npz": 32.6
+  "word_reg_r7.npz": 32.6,
+  "sentence_r20.npz": 192.8
  },
  "shipped_total_kb": 891.9,
  "prosody_combo_round2_dropped": "replaced by the round-3 prosody channel (pronunciada/data/calib/prosody/<lang>.json)",
@@ -61,7 +62,7 @@
  },
  "sentence_head": {
   "en": {
-   "trees": "sentence_r19",
+   "trees": "sentence_r20",
    "seq": "seqhead_en",
    "seq_weight": 0.35,
    "sound_weight": 0.3,
@@ -92,5 +93,6 @@
   "en": "sound_E2"
  },
  "sound_score_model_note": "English reported 0-2 sound score = 0.7 x [(reg + 0.5 x (P(lenient) + P(strict))) / 1.5 of sound_E2] + 0.3 x the sequence head's sound output. sound_E2 = feature set B + native prototypes + three projections of the sound's enc1/enc3/enc5 vector with its two neighbours' vectors (sound_E2_ctx.npz, bench/calib/train_sound_ctx.py), speechocean762 train only. Train cross-validation against the sound_E score: Spearman 0.493 -> 0.506, Pearson 0.714 -> 0.723, AUC for sounds scored below 2: 0.847 -> 0.856. Coaching inputs stay on sound_E; PhoneResult.prob and the word / sentence inputs are unchanged. PRONUNCIADA_SOUND_SCORE=0 turns it off",
- "word_score_model_note_r7": "English: word_reg_r7 = the round-6 word regression plus five inputs aggregated over the word's sounds from the sound-score model sound_E2 (bench/calib/train_word_ctx.py), speechocean762 train only. Train cross-validation against round 6: Pearson 0.674 -> 0.712, Spearman 0.463 -> 0.479. The reported word score stays 0.6 x this + 0.4 x the sequence head. With PRONUNCIADA_SOUND_SCORE=0 the round-6 model is used"
+ "word_score_model_note_r7": "English: word_reg_r7 = the round-6 word regression plus five inputs aggregated over the word's sounds from the sound-score model sound_E2 (bench/calib/train_word_ctx.py), speechocean762 train only. Train cross-validation against round 6: Pearson 0.674 -> 0.712, Spearman 0.463 -> 0.479. The reported word score stays 0.6 x this + 0.4 x the sequence head. With PRONUNCIADA_SOUND_SCORE=0 the round-6 model is used",
+ "sentence_head_note_r20": "English: sentence_r20 = the sentence_r19 trees plus 14 inputs per utterance summarising the sound-score model sound_E2 and the word-score model word_reg_r7 (pronunciada.scorer._utt_ctx; bench/calib/train_sentence_ctx.py), speechocean762 train only (cross-validated Pearson: accuracy +0.014, total +0.009, fluency +0.004, prosodic +0.003; FLEURS-validation natives' medians within 0.3 of sentence_r19). The sequence head and its weight are unchanged. Without the sound-score model (PRONUNCIADA_SOUND_SCORE=0) sentence_r19 is used"
 }

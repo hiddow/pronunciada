@@ -223,9 +223,11 @@ call actually does today:
   prosodic score drops > 0.3) in every language, so config `sentence_model` now selects
   `sentence_r4` everywhere (results/licence_refit.md). Mandarin accuracy / prosodic are
   recalibrated on OMPAL dev (`data/calib/sentence_zh_recal.json`).
-  English (round 19, config `sentence_head`): the four 0–10 scores are 0.65 × `sentence_r19`
+  English (round 19, config `sentence_head`): the four 0–10 scores are 0.65 × `sentence_r20`
   (trees on the round-4 inputs + delivery + F0 summary + a projection of the std-pooled outputs
-  of every encoder stack, which passes the native guard where the mean-pooled ones did not)
+  of every encoder stack, which passes the native guard where the mean-pooled ones did not; since
+  November 2026 also 14 utterance summaries of the sound-score and word-score models,
+  `bench/calib/train_sentence_ctx.py`; without those it is `sentence_r19`)
   + 0.35 × `seqhead_en.onnx` (`sentence_head.py`, three averaged 205 k-parameter transformers
   over per-sound fused stacks and aligner evidence). The same head's sound and word outputs are
   blended into the reported English 0–2 sound score (0.3) and 0–10 word score (0.4); every

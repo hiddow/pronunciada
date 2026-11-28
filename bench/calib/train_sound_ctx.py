@@ -15,7 +15,8 @@ current, next; zeros at the edges of the utterance), fitted in-fold by ridge reg
   ctx_any     to "scored below 2"
   ctx_clear   to "scored below 1"
 The reported score blends the model's three heads: (reg + BLEND * (P(lenient) + P(strict))) / (1 + BLEND).
-Coaching, PhoneResult.prob and the word / sentence inputs do not read this model.
+Coaching and every probability do not read this model; the English 0-10 word and sentence scores read
+summaries of it (bench/calib/train_word_ctx.py, bench/calib/train_sentence_ctx.py).
 """
 from __future__ import annotations
 

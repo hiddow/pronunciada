@@ -217,6 +217,14 @@
    "share_alike_question": false
   },
   {
+   "path": "calib/sentence_r20.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train (training); FLEURS validation English natives (native guard)",
+   "basis": "bench/calib/train_sentence_ctx.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
    "path": "calib/seqhead_en.npz",
    "licence": "Apache-2.0",
    "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train (normalisation / vocabulary of the sequence head)",
@@ -1905,6 +1913,14 @@
    "licence": "Apache-2.0",
    "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train (training); FLEURS validation English natives (native guard)",
    "basis": "bench/round19/fit_final.py; commit f7913c9",
+   "notes": "",
+   "share_alike_question": false
+  },
+  "calib/sentence_r20.npz": {
+   "path": "calib/sentence_r20.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train (training); FLEURS validation English natives (native guard)",
+   "basis": "bench/calib/train_sentence_ctx.py",
    "notes": "",
    "share_alike_question": false
   },

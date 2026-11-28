@@ -40,8 +40,10 @@ def test_english_sound_score_model(tts, monkeypatch):
     old_res = old_sc.score((wav, 16000), text)
     old = np.asarray(old_sc.details(old_res)["phone_score"], float)
     assert not np.allclose(new, old)                            # the reported sound score changes ...
-    assert [w.prob for w in res.words] == [w.prob for w in old_res.words]      # ... nothing else does
-    assert res.prob == old_res.prob and res.scores == old_res.scores
+    assert [w.prob for w in res.words] == [w.prob for w in old_res.words]      # ... no probability does
+    assert res.prob == old_res.prob
+    # the 0-10 sentence scores read it too since sentence_r20; without it sentence_r19 answers
+    assert old_sc.sentence_name == "sentence_r19" and res.scores != old_res.scores
     # the other languages do not load it
     assert pronunciada.Scorer("de", threads=2).sound_score is None
 
@@ -70,3 +72,34 @@ def test_english_word_score_model_and_fallback(monkeypatch):
     assert pronunciada.Scorer("de", threads=2).word_score.meta.get("round") == 6
     monkeypatch.setenv("PRONUNCIADA_SOUND_SCORE", "0")
     assert pronunciada.Scorer("en", threads=2).word_score.meta.get("round") == 6
+
+
+def test_utterance_inputs_from_the_sound_and_word_scores():
+    from pronunciada.scorer import UTT_CTX, _utt_ctx
+
+    u = _utt_ctx([2.0, 1.2, np.nan, 0.8], [1.0, 0.7, 0.5, 0.4], [0.9, 0.5, 0.5, 0.2], [9.0, 4.0, np.nan, 6.5])
+    got = dict(zip(UTT_CTX, u))
+    assert np.isclose(got["u_ss_mean"], (2.0 + 1.2 + 0.8) / 3) and got["u_ss_min"] == 0.8
+    assert np.isclose(got["u_ss_below15"], 2 / 3) and np.isclose(got["u_ss_below10"], 1 / 3)
+    assert got["u_pstr_min"] == 0.2 and got["u_plen_min"] == 0.4       # the sound without a score is left out
+    assert np.isclose(got["u_w_mean"], 6.5) and got["u_w_min"] == 4.0
+    assert np.isclose(got["u_w_below5"], 1 / 3) and np.isclose(got["u_w_below7"], 2 / 3)
+    assert np.isnan(_utt_ctx([], [], [], [])).all()
+
+
+@pytest.mark.model
+def test_english_sentence_model_reads_them_and_falls_back(tts, monkeypatch):
+    import pronunciada
+    from pronunciada.scorer import UTT_CTX
+
+    text = "The quick brown fox jumps over the lazy dog"
+    wav = tts(text)
+    sc = pronunciada.Scorer("en", threads=2)
+    assert sc.sentence_name == "sentence_r20" and all(c in sc.sentence.num for c in UTT_CTX)
+    S = sc.score((wav, 16000), text)._pronunciada["S"]
+    assert all(np.isfinite(S[c]).all() for c in UTT_CTX)
+    assert pronunciada.Scorer("de", threads=2).sentence_name == "sentence_r4"
+    monkeypatch.setenv("PRONUNCIADA_SOUND_SCORE", "0")
+    old = pronunciada.Scorer("en", threads=2)
+    assert old.sentence_name == "sentence_r19"
+    assert all(0 <= v <= 10 for v in old.score((wav, 16000), text).scores.values())

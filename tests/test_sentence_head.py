@@ -61,7 +61,7 @@ def test_english_sentence_head_and_switch(tts, monkeypatch):
     text = "The quick brown fox jumps over the lazy dog"
     wav = tts(text)
     new = pronunciada.Scorer("en", threads=2)
-    assert new.sentence_name == "sentence_r19" and new.seq_head is not None
+    assert new.sentence_name == "sentence_r20" and new.seq_head is not None
     r = new.score(wav, text)
     c = r._pronunciada
     s = new.details(r)["sentence"]

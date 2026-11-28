@@ -32,6 +32,30 @@ MIN_AUDIO_S = 0.25
 SILENCE_PEAK = 1e-4
 
 
+UTT_CTX = ("u_ss_mean", "u_ss_min", "u_ss_p10", "u_ss_below15", "u_ss_below10", "u_pstr_mean", "u_pstr_min",
+           "u_plen_mean", "u_plen_min", "u_w_mean", "u_w_min", "u_w_p10", "u_w_below5", "u_w_below7")
+
+
+def _utt_ctx(blend, p_len, p_str, word_reg) -> np.ndarray:
+    """Per utterance, from the sound-score model and the word-score model that reads it (the extra inputs
+    of sentence_r20; bench/calib/train_sentence_ctx.py calls this same function): mean, lowest and 10th
+    percentile of the blended 0-2 sound scores, the shares below 1.5 and below 1.0, mean and lowest
+    P(strict) and P(lenient); mean, lowest and 10th percentile of the 0-10 word scores, the shares below
+    5 and below 7. NaN where there is nothing to summarise."""
+    out = np.full(len(UTT_CTX), np.nan)
+    b = np.asarray(blend, np.float64)
+    ok = np.isfinite(b)
+    if ok.any():
+        v, ps, pl = b[ok], np.asarray(p_str, np.float64)[ok], np.asarray(p_len, np.float64)[ok]
+        out[:9] = (v.mean(), v.min(), np.percentile(v, 10), np.mean(v < 1.5), np.mean(v < 1.0),
+                   ps.mean(), ps.min(), pl.mean(), pl.min())
+    w = np.asarray(word_reg, np.float64)
+    w = w[np.isfinite(w)]
+    if len(w):
+        out[9:] = (w.mean(), w.min(), np.percentile(w, 10), np.mean(w < 5.0), np.mean(w < 7.0))
+    return out
+
+
 def _word_ctx(blend, p_len, p_str, word_of_sound, n_words: int) -> np.ndarray:
     """Per word: mean and lowest blended 0-2 sound score, lowest P(strict), lowest P(lenient), share of
     sounds below 1.5 (the inputs of word_reg_r7; bench/calib/train_word_ctx.aggregate is the same)."""
@@ -170,6 +194,15 @@ class Scorer:
         if self.word_score is not None and self.word_score.meta.get("needs") and self.sound_score is None:
             self.word_score = C.load_level("word_reg_r6", calib_dir)
             self.word_score_proj = C.load_projection("word_reg_r6", calib_dir)
+        # the same for a sentence model that reads both (English sentence_r20,
+        # bench/calib/train_sentence_ctx.py): without them its predecessor is used
+        if self.sentence.meta.get("needs") and (self.sound_score is None or self.word_score is None
+                                                or "ss_mean" not in self.word_score.num):
+            self.sentence_name = self.sentence.meta["fallback"]
+            self.sentence = C.load_level(self.sentence_name, calib_dir)
+            self.sentence_proj = C.load_projection(self.sentence_name, calib_dir)
+            self.sentence_lin = C.load_linear(self.sentence_name, calib_dir)
+            self._dcols = [c for c in self.sentence.num if c in dcols]
         self.universal = C.load_level(self.universal_name, calib_dir)
         self.word = C.load_level("word", calib_dir)
         from pathlib import Path as _P
@@ -693,8 +726,6 @@ class Scorer:
         S = F.sentence_table(tab, uzl, uzs, ureg, W, w["z_len"], w["z_str"], w["reg"], dur)
         for k in self._dcols:            # round-5 delivery inputs (NaN when not computed)
             S[k] = np.array([np.nan if dv is None else float(dv.get(k, np.nan))])
-        XS = np.column_stack([np.asarray(S[c], dtype=np.float64) for c in self.sentence.num])
-        so = C.apply_linear_blend(self.sentence_lin, XS, self.sentence.logits(X=XS))
         w_rep = w["reg"]
         pj = self.word_score_proj
         if self.word_score is not None and wpooled and all(k in wpooled for k in pj["layers"]):
@@ -712,6 +743,14 @@ class Scorer:
                     W[nm] = A[:, j]
             XR2 = np.column_stack([np.asarray(W[c], dtype=np.float64) for c in self.word_score.num])
             w_rep = self.word_score.predict(X=XR2)["reg"]
+        if sscore is not None:           # utterance summaries of the sound and word scores (sentence_r20 inputs)
+            U = _utt_ctx(sscore[0], sscore[1], sscore[2], w_rep)
+            for nm, v in zip(UTT_CTX, U):
+                S[nm] = np.array([v])
+        for nm in UTT_CTX:
+            S.setdefault(nm, np.array([np.nan]))
+        XS = np.column_stack([np.asarray(S[c], dtype=np.float64) for c in self.sentence.num])
+        so = C.apply_linear_blend(self.sentence_lin, XS, self.sentence.logits(X=XS))
         return {**detail, "s_zl": zl, "s_zs": np.minimum(zs, zl), "s_reg": sreg, "W": W, "w_zl": w["z_len"],
                 "w_zs": w["z_str"], "w_reg": w_rep, "w_reg_r2": w["reg"], "S": S, "sent": so,
                 "sent_zl": so["z_len"][0], "sent_zs": so["z_str"][0], "contrast_z": cz}

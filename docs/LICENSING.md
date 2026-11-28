@@ -72,6 +72,7 @@ used only to pick between candidates. Datasets that only appear in benchmark tab
 | `data/coach/ko_identity.npz`, `data/calib/ko_identity_word.json` | `bench/round19ko/identity_mlp.py`, `bench/round19ko/select.py` | FLEURS ko train + Zeroth-Korean train (OpenSLR 40, CC BY 4.0; training); FLEURS ko validation + Common Voice 22.0 ko (CC0) dev pool with planted text edits (thresholds, selection). |
 | `data/coach/zh_sound.npz` | round 12b (`bench/calib/ompal_sound_emb.py`) | OMPAL dev learners (training). |
 | `data/calib/sentence_r19.npz` | `bench/round19/fit_final.py` | speechocean762 train (training); FLEURS validation English natives (native guard). |
+| `data/calib/sentence_r20.npz` | `bench/calib/train_sentence_ctx.py` | speechocean762 train (training); FLEURS validation English natives (native check). |
 | `data/calib/seqhead_en.onnx`, `seqhead_en.npz` | `bench/round19/train_seq_final.py` | speechocean762 train (training; blend weights chosen on train cross-validation folds). |
 | `data/coach/de_identity.npz` | `bench/round19/identity_train.py`, `cv_train.py` | FLEURS de train + Common Voice 22.0 de train natives (CC0) (training; labels = classes of the German front-end's reference sounds). |
 | `data/calib/de_identity_word.json` | `bench/round19/identity_fit.py` | round-19 German dev set (Common Voice 22.0 dev split + FLEURS validation, planted edits) and held-out Common Voice de train speakers (thresholds, selection). |
