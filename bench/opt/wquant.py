@@ -1,20 +1,47 @@
 """Weight-only quantisation of the backbone's MatMul weights in NumPy, written as MatMulNBits.
 
-    # input second moments H = sum x x^T of every MatMul input, fp32 model, calibration clips
+    # input second moments H = mean x x^T of every MatMul input, fp32 model, calibration clips
     python bench/opt/wquant.py stats [--n 120]
-    # build a candidate from a recipe (JSON file, or a name of RECIPES below)
+    # sensitivity: one group (or one MatMul) at a time quantised, the rest fp32, on 40 parity clips
+    python bench/opt/wquant.py sweep g4a g4a64 g4a128 g4a16 g8 [--offset 0|1]
+    python bench/opt/wquant.py sweep g4a --unit node [--offset 0|1]
+    # mixed-precision layout for a file-size budget (greedy knapsack over the sweeps)
+    python bench/opt/wquant.py plan <name> --budget 52 --options g4a128,g4a64,g4a,g4a16,g8 \
+        --extra '{"sequential": true, "other_fp16": true}'
+    # fake-quant screen (no file written): dequantised weights fed to the fp32 graph as overrides;
+    # --n -2 = the 120 parity clips that neither sweep offset used
+    python bench/opt/wquant.py screen <recipe> [...] [--n 40 | --n -1 | --n -2]
+    # build a candidate from a recipe (a name in RECIPES, a JSON file, bench/opt/wq_recipes/<name>.json
+    # or $PRONUNCIADA_CACHE/opt/wq/recipes/<name>.json)
     python bench/opt/wquant.py build <recipe> [...]
-    # fake-quant screen (no file written): dequantised weights fed to the fp32 graph as overrides
-    python bench/opt/wquant.py screen <recipe> [...] [--n 40]
 
-Runs in the main virtualenv (numpy, onnx, onnxruntime; nothing else). Model files go to
-$PRONUNCIADA_CACHE/opt/candidates/<name>/model.onnx + build.json, as in build_small.py, and are
-measured with the same tools (sensitivity.py posterr, candidates parity, profile).
+The two candidates proposed for the gate are committed as recipes (bench/opt/wq_recipes/wq-u52.json,
+wq-u50.json): `stats` then `build wq-u52` rebuilds them without the sweeps.
+
+Runs in the main virtualenv (numpy, onnx, onnxruntime; nothing else; WQ_THREADS / OMP_NUM_THREADS
+limit the threads, 3 by default). Model files go to $PRONUNCIADA_CACHE/opt/candidates/<name>/model.onnx
++ build.json, as in build_small.py, and are measured with the same tools (sensitivity.py posterr,
+candidates parity, profile).
 
 Data. Tuning data are practice clips only (FLEURS train): the second moments come from the 120
 calibration clips of bench/opt/sensitivity.py feats (calib_feats.npz, 12 FLEURS-train recordings per
-language, disjoint from the 200 parity clips the posterior error is measured on). Nothing held out
-is read.
+language, disjoint from the 200 parity clips). Sweeps read 2 x 40 of the 200 parity clips (every 5th
+clip from offset 0 and 1); layouts were checked on the other 120 parity clips. Nothing held out is
+read.
+
+How it was tuned (all on the practice clips above, fake-quant, mean per-frame KL(fp32 || candidate)):
+- all MatMuls at 4 bits, block 32: RTN 9.9e-3, MSE scales 9.0e-3, GPTQ 4.5e-3, GPTQ asymmetric
+  3.3e-3 (40 clips). Damping 0.001 / 0.01 / 0.1, act-order and the diag(H) weighting of the scale
+  search changed nothing beyond the noise of the measure (about +-30 % per group); asymmetric was
+  kept. Sequential GPTQ (stage by stage, statistics re-collected after the earlier stages are
+  quantised) took another 8 % off. GPTQ also halves the 8-bit error (all-8-bit: 5.8e-5 RTN, 2.3e-5).
+- 2 bits costs about 30 x the 4-bit error per group (stack-3 feed-forward alone: 9e-4); not used.
+- errors add up across groups (sum of the 28 single-group KLs 3.1e-3, all together 3.3e-3), which is
+  what the knapsack in `plan` relies on. A layout chosen on one 40-clip sweep came out 1.3 to 1.5 x
+  worse on clips it was not chosen on (winner's curse), so the final layouts average two sweeps.
+- graph: the six encoder_pos If nodes carry the same 384 KB table (dedupe_if_constants, lossless,
+  -1.9 MB); the non-MatMul float tensors (convolutions, biases, 2.1 MB) in float16 change the
+  posteriors by KL 9e-8 (other_fp16, about -1 MB).
 
 Methods, per MatMul weight W [K, N] (y = x W; MatMulNBits blocks run along K, one scale and
 optional zero point per output column and block):
@@ -30,8 +57,8 @@ optional zero point per output column and block):
            decreasing diag(H) with block scales fixed beforehand (static groups).
 Layout: a recipe gives a default {bits, block, sym, method} and overrides by MatMul group (the
 groups of sensitivity.py: enc<s>/<module>, ctc_output, encoder_embed) or by node-name prefix.
-Bits 2, 4 and 8 run in ONNX Runtime 1.32 CPU (MatMulNBits, block 16 to 256, checked bit-exact against
-a NumPy dequantisation); 3 bits does not exist in that operator.
+Bits 2, 4 and 8 run in ONNX Runtime 1.32 CPU (MatMulNBits, block 16 to 256, with and without zero
+points, checked bit-exact against a NumPy dequantisation); 3 bits was not tried.
 """
 from __future__ import annotations
 
@@ -298,8 +325,9 @@ def load_recipe(r: str) -> tuple[str, dict]:
     if r in RECIPES:
         return r, RECIPES[r]
     p = Path(r)
-    if not p.exists():
-        p = WQ / "recipes" / f"{r}.json"
+    for alt in (Path(__file__).resolve().parent / "wq_recipes" / f"{r}.json", WQ / "recipes" / f"{r}.json"):
+        if not p.exists():
+            p = alt
     d = json.loads(p.read_text())
     return d.get("name", p.stem), d
 

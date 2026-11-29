@@ -1,0 +1,1758 @@
+{
+ "name": "wq-u50",
+ "rule": "greedy KL-per-MB knapsack to 50.0 MB over ['g4a128', 'g4a64', 'g4a', 'g4a16', 'g8'] (node sweep, 40 practice clips)",
+ "predicted_kl": 0.00017447753720978483,
+ "predicted_mb": 49.9999839999999,
+ "default": "fp32",
+ "nodes": {
+  "/encoder_embed/out/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/0/layers.0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/0/layers.0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/0/layers.1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/1/encoder/1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/1/encoder/1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/2/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/2/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/2/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/2/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/2/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/2/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/2/encoder/2/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/2/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/2/encoder/2/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/2/encoder/2/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/2/encoder/2/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/2/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/2/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/2/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/2/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/2/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/2/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/3/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 64
+  },
+  "/encoder/3/encoder/3/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/3/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/3/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/3/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/3/encoder/3/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/3/encoder/3/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 32
+  },
+  "/encoder/4/encoder/0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": false,
+   "bits": 4,
+   "block": 16
+  },
+  "/encoder/4/encoder/0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/4/encoder/2/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/0/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn_weights/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn_weights/linear_pos/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/nonlin_attention/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/nonlin_attention/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/conv_module1/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/conv_module1/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/self_attn2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/conv_module2/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/conv_module2/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward3/in_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/encoder/5/encoder/1/feed_forward3/out_proj/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  },
+  "/ctc_output/1/MatMul": {
+   "method": "gptq",
+   "sym": true,
+   "bits": 8,
+   "block": 128
+  }
+ },
+ "sequential": true,
+ "other_fp16": true,
+ "counts": {
+  "g8": 183,
+  "g4a16": 10,
+  "g4a": 21,
+  "g4a128": 55,
+  "g4a64": 21
+ }
+}
