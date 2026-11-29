@@ -73,6 +73,27 @@ built as a question about one sound against a named other sound
 that shape, `PronunciadaContrast(result, sound_index, against_ipa)`, which means a result keeps its
 frame probabilities until it is freed. Nothing in the present structs has to change for that.
 
+### Where it stands (29 November, evening): every scoring output, ten languages
+
+The later rounds ported everything that produces a score. The C++ core now gives, for all ten
+languages, every output of the default product: sentence probability and the four 0-10 sentence
+scores, nativeness, word probability with its parts and its 0-10 score, tone, stress, length and
+per-character scores, sound probabilities and 0-2 scores, timestamps and "heard instead". The
+channels added: word stress with its reliability rule, the delivery measures, the human-scale score
+models and the English sequence head, the round-17 contrast heads, the round-19 identity heads
+(generic, German, Korean, Japanese) with their word rules, the extra-sound evidence, the German
+word recalibration, the Japanese length channel and word step, the French carrier recordings for
+short clips and the Spanish word alternatives. Parity: `results/cpp_parity_summary.md`.
+
+Still not ported, none of them a score: coaching (tips and sound feedback, including 1.1.6's
+`result.contrast(...)` and `result.sound_feedback(...)`), the audio-quality gate (its
+signal-to-noise estimate is ported because the stress rule reads it), the explain-away second pass
+(off by default in every language), and resampling (input must be 16 kHz).
+
+Two marks the Python scorer reads from the prompt text are taken as data, because the device has
+no text: `"uncertain": true` on a word whose pronunciation is a guess, and `"oov": true` on a German
+word read by letter rules. `scripts/make_cpp_demo.py` shows how a target is made with them.
+
 ## 2. Why this cut
 
 A small first contribution is far more likely to be merged than a large one, and "posteriors only"
