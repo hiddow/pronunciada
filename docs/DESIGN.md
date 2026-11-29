@@ -262,6 +262,12 @@ call actually does today:
   FLEURS validation natives (2) and (3) together lower the share of flagged words from 3.7 % to 2.9 %
   and make a changed word easier to find. Switches: `PRONUNCIADA_SOUND_RANK`, `PRONUNCIADA_STRESS_REL`,
   `PRONUNCIADA_UNCERTAIN_WORD` (`=0`).
+- **Short French clips** (`audio.carriers`, issue #10): on half a second of audio the speech model, which is told
+  nothing about the language, often does not hear a French nasal vowel as nasal ("vingt" heard as "va"). A French
+  clip with at most 1.2 s of speech is heard after each of six short native recordings (FLEURS train, shipped in
+  `data/carrier/fr.npz`), whose frames are dropped again; the model's output is averaged over the six. Isolated native
+  words below 0.6 fall from 23 % to 11 % (nasal) and 18 % to 10 % (others) while wrong words are rejected at least as
+  often. Longer clips are untouched. Cost: such a clip takes six model runs. `PRONUNCIADA_CARRIER=0` turns it off.
 - **Mandarin characters** (`char_score.py`; `SyllableResult.prob`): the word probability is calibrated
   on native speech with planted word changes, but a teacher marks single characters and most marks
   are tones. This score reads one syllable's tone posteriors, its sounds' probabilities and

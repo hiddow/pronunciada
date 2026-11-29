@@ -62,6 +62,21 @@ Pronunciada's favour or level, 11 not significantly different in Azure's favour,
 significantly behind, out of 84. Japanese, Korean and Mandarin are not touched by these changes; they
 were re-scored with the current code in the same run, and their figures moved by 0.007 at most.
 
+**A French fix made after these runs (issue #10), and what it cost.** A lone short French word was often
+scored low on native speech, because on half a second of audio the speech model does not hear a nasal
+vowel as nasal. French clips with at most 1.2 s of speech are now heard after short stretches of native
+French (commit 4611317; tuning: isolated words cut from FLEURS validation). This
+was not pre-registered: it answers a user's report. 15 of the 562 L2FOC French recordings and 9 of the
+396 French Common Voice clips are that short, and both sets were scored again once: L2FOC French
+0.910 -> 0.905, French Common Voice (rejected against accepted clips) 0.792 -> 0.789, and the overall
+score 0.831 -> 0.830. No verdict in any table changes.
+
+**A side effect seen in the same re-score.** Reviewers of Common Voice often reject a clip because a
+number or a name was misread, and those are the words that now need stronger evidence. The Common Voice
+figures that read the word probabilities (secondary rows, not in any tally) fell in five languages, for
+example Spanish 0.765 -> 0.746 and Portuguese 0.770 -> 0.740; English rose (0.731 -> 0.735). The primary
+rows read the sentence probability and did not move.
+
 Known costs, stated before the runs: a guessed word, number or abbreviation that is only one sound off
 is caught less often (English tuning clips: 70 % of the time where it was 87 %), and English stress
 errors are found slightly less well by the word probability (0.883 -> 0.874 on tuning clips; the stress

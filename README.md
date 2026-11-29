@@ -82,7 +82,7 @@ You give it a recording and the text the speaker was reading. It returns the pro
 
 Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. Pronunciada's overall score is significantly higher than every other system's.
 
-![Overall score on real learner speech, Pronunciada and each other system on the tests both ran. OpenPronounce 0.845 and 0.674, OpenPronounce distilled 0.854 and 0.828, Azure 0.788 and 0.681, Lingolix 0.802 and 0.682, TonePerfect 0.788 and 0.693, Chivox 0.790 and 0.679. Every difference is significant.](docs/assets/chart-systems.png)
+![Overall score on real learner speech, Pronunciada and each other system on the tests both ran. OpenPronounce 0.844 and 0.674, OpenPronounce distilled 0.854 and 0.828, Azure 0.788 and 0.681, Lingolix 0.802 and 0.682, TonePerfect 0.788 and 0.693, Chivox 0.790 and 0.679. Every difference is significant.](docs/assets/chart-overall.png)
 
 Behind these scores are 163 single comparisons: one system, one measure, one test. Pronunciada is significantly better in 119 of them, and no system is significantly better than Pronunciada in any.
 
@@ -96,7 +96,7 @@ One of those tests runs the same way in all 10 languages. A native recording is 
 
 ![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-detection.png)
 
-These results use the full 260 MB model. The 71 MB model scores 0.828 overall where the full model scores 0.831, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. A request to Azure for a nine-second sentence took about two seconds.
+These results use the full 260 MB model. The 71 MB model scores 0.827 overall where the full model scores 0.830, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. A request to Azure for a nine-second sentence took about two seconds.
 
 ![Time to score a 9-second recording: Pronunciada 0.33 s on the laptop with one CPU thread, Azure 2.34 s for the request to the cloud and back.](docs/assets/chart-speed.png)
 

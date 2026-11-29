@@ -2,7 +2,7 @@
 
     python scripts/graphics/make_charts.py
 
-Outputs docs/assets/chart-systems.png, chart-headtohead.png, chart-detection.png, chart-speed.png and chart-azure.png (920 px wide,
+Outputs docs/assets/chart-overall.png, chart-headtohead.png, chart-detection.png, chart-speed.png and chart-azure.png (920 px wide,
 2x, so the lettering stays readable at README width). Every number is read from the scoreboard tables, which `python -m bench.scoreboard`
 generates from results/tables/*.json, so the charts cannot drift from the published results.
 """
@@ -283,7 +283,7 @@ if __name__ == "__main__":
                 "both systems cover and computed on the same recordings. Judges: experts in English and Mandarin; in the other "
                 f"languages, native speakers must score above learners reading the same text. {star}",
                 legend=((OURS, "Pronunciada"), (THEIRS, "The other system"))),
-           out / "chart-systems.png", W, height(len(s), 64, 34 + 112))
+           out / "chart-overall.png", W, height(len(s), 64, 34 + 112))
     st = system_tally()
     tot = [sum(r[k] for r in st) for k in (1, 2, 3, 4)]
     render(page("Head-to-head with every system tested", stacked(st, label_w=236),
@@ -305,4 +305,4 @@ if __name__ == "__main__":
                 "Learner speech with expert marks exists for English and Mandarin only; the other languages use native speech with altered prompts and Common Voice.",
                 legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Azure significantly ahead"))),
            out / "chart-azure.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
-    print("wrote chart-systems.png, chart-headtohead.png, chart-detection.png, chart-speed.png, chart-azure.png")
+    print("wrote chart-overall.png, chart-headtohead.png, chart-detection.png, chart-speed.png, chart-azure.png")
