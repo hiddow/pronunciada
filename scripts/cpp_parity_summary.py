@@ -57,7 +57,22 @@ def main() -> None:
         f = T / f"cpp_parity_{key}.json"
         if f.exists():
             L.append(row(name, json.loads(f.read_text())))
-    L += ["", "Per-language reports: `results/cpp_parity_<lang>.md`."]
+    L += ["", "## The values over 1e-4", "",
+          "Every one was checked with `scripts/cpp_flip_check.py`: the clip is scored by Python again with the C++ "
+          "tool's adapted frame posteriors put in place of its own, everything else unchanged. On every one of these "
+          "clips Python then gives the C++ numbers (largest remaining difference 2.5e-6). So the ported code is exact "
+          "there too; what differs is the speech model's output in its last bits (at most 4.6e-5 in a log-posterior: "
+          "ONNX Runtime 1.28.2, which sherpa-onnx pins, against the Python package's 1.32.0, and the order of the sums "
+          "in the adapter), and on these few sounds that is enough to move a tree branch (German, French, Russian, "
+          "Spanish) or the length channel's thresholds (Japanese; there the unchanged package itself moves by the same "
+          "6.3e-3 when the recording is one part in a million louder).", "",
+          "| clip | value | C++ against Python | C++ against Python on the C++ posteriors |", "|---|---|---|---|",
+          "| `fleurs-de-train-13993343083184598341` | a sound's 0-2 score | 5.4e-4 | 5.2e-7 (largest of any output) |",
+          "| `fleurs-fr-train-1221853642798676695` | a sound's 0-2 score | 1.1e-3 | 0 |",
+          "| `fleurs-ru-train-11537573224966048001` | a vowel's probability | 2.1e-4 | 1.9e-6 |",
+          "| `fleurs-ja-train-16839407793754876766` | a sound's length probability | 6.3e-3 | 2.5e-6 |",
+          "| `fleurs-es-train-10063558363705353521` (numbers) | a sound's probability | 1.4e-4 | 1.8e-6 |",
+          "", "Per-language reports: `results/cpp_parity_<lang>.md`."]
     a.out.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L[-16:]))
 

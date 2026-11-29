@@ -1,6 +1,6 @@
 # C++ core against Python: fr (with tones)
 
-Written by `scripts/cpp_parity.py`. Package 1.1.5; 60 FLEURS train clips (11.7 minutes, 1494 words, 5734 sounds); model `model.q4.scoring.onnx`, bundle `pronunciada-fr.bin` (2.50 MB).
+Written by `scripts/cpp_parity.py`. Package 1.1.5; 60 FLEURS train clips (11.7 minutes, 1494 words, 5734 sounds); model `model.q4.scoring.onnx`, bundle `pronunciada-fr.bin` (3.11 MB).
 
 Python side: `Scorer(lang, frontend=False): the default product, nothing switched off`.
 

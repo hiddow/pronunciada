@@ -46,34 +46,38 @@ function parseWave(bytes) {
 
 // largest absolute difference over every compared number; mismatches of text
 function compare(a, b) {
-  let max = 0, over = 0, values = 0, other = 0;
+  let max = 0, over = 0, values = 0, other = 0, where = '';
+  let field = '';
   const num = (x, y) => {
     if (x === undefined && y === undefined) return;
     if (x === undefined || y === undefined) { other++; return; }
     const d = Math.abs(x - y);
     values++;
-    if (d > max) max = d;
+    if (d > max) {
+      max = d;
+      where = field;
+    }
     if (d > TOL) over++;
   };
   num(a.prob, b.prob);
-  for (const f of ['accuracy', 'fluency', 'prosodic', 'total']) num((a.scores || {})[f], (b.scores || {})[f]);
+  for (const f of ['accuracy', 'fluency', 'prosodic', 'total']) { field = 'sentence ' + f; num((a.scores || {})[f], (b.scores || {})[f]); }
   num(a.nativeness, b.nativeness);
   if (a.words.length !== b.words.length) return {max: Infinity, over: 1, values, other: 1};
   a.words.forEach((w, k) => {
     const u = b.words[k];
-    for (const f of ['prob', 'sounds_prob', 'present_prob', 'tone_prob', 'stress_prob', 'score', 'length_prob', 'start', 'end']) num(w[f], u[f]);
+    for (const f of ['prob', 'sounds_prob', 'present_prob', 'tone_prob', 'stress_prob', 'score', 'length_prob', 'start', 'end']) { field = 'word ' + f; num(w[f], u[f]); }
     if (w.omitted !== u.omitted) other++;
     w.syllables.forEach((s, j) => {
-      for (const f of ['tone_prob', 'prob', 'stress_prob', 'start', 'end']) num(s[f], u.syllables[j][f]);
+      for (const f of ['tone_prob', 'prob', 'stress_prob', 'start', 'end']) { field = 'syllable ' + f; num(s[f], u.syllables[j][f]); }
       if (s.tone_heard !== u.syllables[j].tone_heard) other++;
     });
     w.phones.forEach((p, j) => {
       const q = u.phones[j];
-      for (const f of ['prob', 'p_lenient', 'p_strict', 'score', 'length_prob', 'start', 'end']) num(p[f], q[f]);
+      for (const f of ['prob', 'p_lenient', 'p_strict', 'score', 'length_prob', 'start', 'end']) { field = 'sound ' + f; num(p[f], q[f]); }
       if (p.heard !== q.heard) other++;
     });
   });
-  return {max, over, values, other};
+  return {max, over, values, other, where};
 }
 
 function quantile(v, q) {
@@ -83,7 +87,7 @@ function quantile(v, q) {
 
 async function runSelfTest(Module, log) {
   const now = () => (IS_NODE ? Number(process.hrtime.bigint()) / 1e6 : performance.now());
-  const manifest = JSON.parse(await readText('tests/manifest.json'));
+  const manifest = JSON.parse(await readText((typeof process !== 'undefined' && process.env.MANIFEST) || 'tests/manifest.json'));
   const summary = [];
   for (const lang of Object.keys(manifest.clips)) {
     const modelBytes = await readBytes(manifest.model || 'models/model.onnx');
@@ -99,7 +103,7 @@ async function runSelfTest(Module, log) {
     }
     const createMs = now() - t;
     const ms = [], stage = {model: [], align: [], score: []};
-    let max = 0, over = 0, values = 0, other = 0, audio = 0, errors = 0;
+    let max = 0, over = 0, values = 0, other = 0, audio = 0, errors = 0, worst = '';
     for (const c of manifest.clips[lang]) {
       const wav = parseWave(await readBytes(c.wav));
       const target = await readText(c.target);
@@ -117,6 +121,7 @@ async function runSelfTest(Module, log) {
       stage.align.push(r.timing_ms.align);
       stage.score.push(r.timing_ms.score);
       const d = compare(r, expected);
+      if (d.max > max) worst = c.id + ': ' + d.where;
       max = Math.max(max, d.max);
       over += d.over;
       values += d.values;
@@ -125,7 +130,7 @@ async function runSelfTest(Module, log) {
     scorer.free();
     const total = ms.reduce((x, y) => x + y, 0);
     const row = {
-      lang, clips: ms.length, audio_s: +audio.toFixed(1), errors, values, max_diff: max, over_tolerance: over,
+      lang, clips: ms.length, audio_s: +audio.toFixed(1), errors, values, max_diff: max, worst, over_tolerance: over,
       text_mismatches: other, create_scorer_ms: +createMs.toFixed(0),
       clip_ms: {median: +quantile(ms, 0.5).toFixed(0), p90: +quantile(ms, 0.9).toFixed(0), max: +quantile(ms, 1).toFixed(0)},
       median_ms: {features_and_model: +quantile(stage.model, 0.5).toFixed(0), alignment: +quantile(stage.align, 0.5).toFixed(1),

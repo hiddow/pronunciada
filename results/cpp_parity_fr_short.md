@@ -2,8 +2,6 @@
 
 Written by `scripts/cpp_parity.py`. Package 1.1.5; 30 FLEURS train clips (1.0 minutes, 60 words, 215 sounds); model `model.q4.scoring.onnx`, bundle `pronunciada-fr.bin` (3.11 MB).
 
-Short clips: each recording cut to 0.9 s of speech (plus 0.2 s), scored against the first two words of its target, so that the French carrier recordings are used (the Python scorer takes the carrier path on 25 of these 30 clips). The parity is a check of the numbers, not of the scores' meaning.
-
 Python side: `Scorer(lang, frontend=False): the default product, nothing switched off`.
 
 ## End-to-end check: see the gate below

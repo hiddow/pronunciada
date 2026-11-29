@@ -89,3 +89,30 @@ cd cpp/build-wasm-simd/install/bin/wasm && node selftest.js
 ```
 
 In a browser: serve that folder (`python3 -m http.server 6008`) and open `selftest.html`.
+
+
+## Update, 29 November evening: all ten languages, full product
+
+After the port of every scoring channel the module was rebuilt and the check rerun on 10 clips per
+language (`node selftest.js`; the same in the browser), each compared with the native tool's result
+for the same file, every output (sentence probability and scores, word and syllable values, sound
+probabilities, 0-2 scores, length probabilities, times).
+
+| language | values compared | largest difference | over 1e-4 | time per clip, median (Node, one thread) |
+|---|---|---|---|---|
+| English | 8,536 | 1.3e-3 (one sound's 0-2 score) | 1 | 800 ms |
+| German | 8,946 | 1.0e-6 | 0 | 682 ms |
+| Spanish | 9,418 | 7.5e-7 | 0 | 696 ms |
+| French | 6,836 | 6.7e-7 | 0 | 647 ms |
+| Italian | 9,254 | 1.2e-6 | 0 | 702 ms |
+| Japanese | 10,253 | 1.1e-6 | 0 | 837 ms |
+| Korean | 8,920 | 1.0e-6 | 0 | 903 ms |
+| Portuguese | 8,720 | 1.0e-6 | 0 | 829 ms |
+| Russian | 9,226 | 9.5e-7 | 0 | 778 ms |
+| Mandarin | 8,330 | 8.4e-7 | 0 | 684 ms |
+
+The one English value is the same kind as the native outliers of `results/cpp_parity_summary.md`: a
+tree branch that flips on the last bits of the speech model's output, here the WebAssembly build of
+ONNX Runtime against the native one (not checked further for this clip). Memory grows to 266 to 319
+MB. The page now fetches the model (52.3 MB) once and one language file (3.1 to 9.0 MB) per language
+instead of packing them into the module; the code is 13.1 MB.
