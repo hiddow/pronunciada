@@ -62,7 +62,7 @@ def items() -> list[dict]:
 
     only = tuple(x for x in os.environ.get("LEARNERBENCH_ONLY", "").split(",") if x)
     if only:        # a machine that holds only some corpora (the L3HK cloud runs): those records and nothing else
-        recs = [r for r in splloc_records() + l3hk_records() if r["labels"]["corpus"].startswith(only)]
+        recs = [r for r in splloc_records() + l3hk_records() + l2foc_records() if r["labels"]["corpus"].startswith(only)]
         assert recs, f"LEARNERBENCH_ONLY={only}: no records found"
         return recs
     from bench.data import load
@@ -78,6 +78,7 @@ def items() -> list[dict]:
             recs += [{**r, "labels": {**r["labels"], "corpus": f"{c}-prepost"}} for r in read_jsonl(p)]
     recs += splloc_records()
     recs += l3hk_records()
+    recs += l2foc_records()
     skip = tuple(x for x in os.environ.get("LEARNERBENCH_SKIP", "").split(",") if x)
     if skip:        # a machine without some corpora's audio (the laptop has no L3HK audio): leave those out
         recs = [r for r in recs if not r["labels"]["corpus"].startswith(skip)]
@@ -104,6 +105,19 @@ def splloc_records() -> list[dict]:
         u = r["labels"].get("audio_unequalised")
         if u and not r["labels"]["native"]:
             out.append({**r, "id": r["id"] + "-uneq", "audio": u, "labels": {**r["labels"], "corpus": "splloc2-uneq"}})
+    return out
+
+
+def l2foc_records() -> list[dict]:
+    """L2FOC read-aloud, natives and learners reading the same dialogue (bench/learners/l2foc.py;
+    CC BY-SA): corpora "l2foc-fr" and "l2foc-it" (one test file per language, present after its build)."""
+    import json
+
+    out = []
+    for lang in ("fr", "it"):
+        p = cache_root() / "data" / "learners-l2foc" / f"test_{lang}.jsonl"
+        if p.exists():
+            out += [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
     return out
 
 

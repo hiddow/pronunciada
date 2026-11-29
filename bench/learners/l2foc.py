@@ -125,7 +125,8 @@ def native_turn_tier(textgrid: str, turn_list: list[str], task: list[str]) -> tu
     """ITL1: (turn intervals, their texts). A turn is an interval of the tier "ortho" that contains
     spoken words of the tier "wrd"; its text is the tier's own, or, where the tier's text is empty,
     the transcript's turn at the same position (the task's turn when the transcript is not divided
-    into the same number of turns)."""
+    into the same number of turns). ([], []) when the tier has no text and neither source has the
+    same number of turns: that speaker cannot be segmented and is left out."""
     all_iv = []
     for part in re.split(r"item \[\d+\]:", textgrid)[1:]:
         m = re.search(r'name = "([^"]*)"', part)
@@ -137,7 +138,8 @@ def native_turn_tier(textgrid: str, turn_list: list[str], task: list[str]) -> tu
     texts = [w for _, _, w in iv]
     if any(not w for w in texts):
         src = turn_list if len(turn_list) == len(iv) else task
-        assert len(src) == len(iv), "empty turn tier and no text with the same number of turns"
+        if len(src) != len(iv):
+            return [], []
         texts = [w or t for w, t in zip(texts, src)]
     return iv, texts
 
@@ -262,6 +264,8 @@ def build(lang: str, write_audio: bool = True) -> dict:
             else:                                  # ITL1: a turn tier; the turns and their texts come from it
                 words, tl = native_turn_tier(tg, tl, task)
                 spans = [(i, i) for i in range(len(words))]
+                if not words:
+                    info["dropped"]["speaker_without_turn_text"] = info["dropped"].get("speaker_without_turn_text", 0) + 1
             ids = match_turns(tl, task)
             audio = raw / g / f"{name}.flac"
             x = sf.read(audio, dtype="float32")[0]

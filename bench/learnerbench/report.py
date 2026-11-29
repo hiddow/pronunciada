@@ -329,7 +329,7 @@ def pronunciada_sys(name: str) -> Sys | None:
                        "aspects": {k: a["sentence"][k] for k in ("accuracy", "fluency", "prosodic", "total")}}
         if "zh" in o:
             zh[rid] = o["zh"]
-    return Sys(name, "A", ("en", "zh", "es", "de", "fr"), sent, en, zh)
+    return Sys(name, "A", ("en", "zh", "es", "de", "fr", "it"), sent, en, zh)
 
 
 def zipa_sys(recs: list[dict]) -> Sys | None:
@@ -367,7 +367,7 @@ def zipa_sys(recs: list[dict]) -> Sys | None:
             g = np.asarray(o["gop"], float)
             en[r["id"]] = {"phones": o["phones"], "phone": g, "phone_err": -g, "word": np.asarray(o["gop_w"], float),
                            "aspects": {k: float(o["gop_s"]) for k in ("accuracy", "fluency", "prosodic", "total")}}
-    return Sys("zipa-alone", "R", ("en", "zh", "es", "de", "fr"), sent, en, zh, failed=failed)
+    return Sys("zipa-alone", "R", ("en", "zh", "es", "de", "fr", "it"), sent, en, zh, failed=failed)
 
 
 def _op_raw(mode: str, ds: str) -> dict:
@@ -394,7 +394,8 @@ def openpronounce_sys(student: bool, recs_by_corpus: dict) -> Sys:
                "epadb": "student" if student else "fast"}
     corpora = ["saa", "leap-en", "leap-en-prepost"] + ([] if student else ["heroico", "leap-de", "leap-de-prepost",
                                                                            "splloc2", "splloc2-uneq",
-                                                                           "l3hk-fr", "l3hk-de", "l3hk-es"])
+                                                                           "l3hk-fr", "l3hk-de", "l3hk-es",
+                                                                           "l2foc-fr", "l2foc-it"])
     for c in corpora:
         sources[c] = mode
     for ds, m in sources.items():
@@ -415,7 +416,7 @@ def openpronounce_sys(student: bool, recs_by_corpus: dict) -> Sys:
                 en[rec["id"]] = {"phones": [p.ipa for p in ref.phones], "phone": np.asarray(ph, float),
                                  "phone_err": 100.0 - np.asarray(ph, float), "word": np.asarray(w1, float),
                                  "aspects": {k: o["scores"].get(k) for k in ("accuracy", "fluency", "prosodic", "total")}}
-    langs = ("en",) if student else ("en", "es", "de", "fr")
+    langs = ("en",) if student else ("en", "es", "de", "fr", "it")
     return Sys(name, "A", langs, sent, en, failed=failed)
 
 
@@ -1053,6 +1054,37 @@ def l3hk_rows(S: dict, recs_by: dict) -> list[Row]:
     return rows
 
 
+def l2foc_rows(S: dict, recs_by: dict) -> list[Row]:
+    """L2FOC read-aloud (French, Italian; results/prereg_2026-11-28.md, amendment 7): native speakers
+    against learners reading the same dialogue turn, AUC of the sentence score within turn, speakers
+    resampled; and the same by speaker. Open systems only in this round."""
+    rows = []
+    for lang, label in (("fr", "French"), ("it", "Italian")):
+        recs = recs_by.get(f"l2foc-{lang}", [])
+        if not recs:
+            continue
+        h = np.array([1.0 if r["labels"]["native"] else 0.0 for r in recs])
+        spk = [r["speaker"] for r in recs]
+        st = np.array([r["labels"]["prompt"] for r in recs])
+        sc = {}
+        for name, s in S.items():
+            if name in NOT_SENT:
+                sc[name] = "not run (open systems only in this round)"
+            elif lang not in s.langs:
+                sc[name] = "not supported"
+            else:
+                vals = [s.sentence.get(r["id"], "missing") for r in recs]
+                sc[name] = ("not run" if all(v == "missing" for v in vals) else
+                            f"incomplete ({sum(v == 'missing' for v in vals)} of {len(vals)} items missing)"
+                            if any(v == "missing" for v in vals) else floor_vec(vals, -60.0 if s.cat == "R" else 0.0))
+        test = f"L2FOC {label} read-aloud: native vs learner, same turn"
+        rows.append(Row(test, lang, "native vs learner", "AUC", f"{lang}/l2foc", spk,
+                        (lambda hh, ss: lambda v: Concordance(v, hh, ss))(h, st), sc))
+        rows.append(Row(test, lang, "native vs learner", "speaker_AUC", f"{lang}/l2foc", spk,
+                        (lambda hh, sp: lambda v: SpeakerAUC(v, hh, sp))(h, spk), sc))
+    return rows
+
+
 # ============================================================================ summaries
 
 def summary(T: dict, vecs: dict, picks: dict, systems: list[str], n_boot: int, seed: int) -> dict:
@@ -1089,8 +1121,8 @@ def summary(T: dict, vecs: dict, picks: dict, systems: list[str], n_boot: int, s
 COMBINED_NOTE = ("Combined score: the unweighted mean over languages of one concordance C per language (0.5 = "
                  "chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score "
                  "against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' "
-                 "mean accuracy; es Heroico / USMA and SPLLOC2 (their mean) and de LeaP, native against learner "
-                 "recordings of the same prompt or story (the system's sentence score). Speakers are resampled "
+                 "mean accuracy; es Heroico / USMA and SPLLOC2 (their mean), de LeaP, fr and it L2FOC, native against "
+                 "learner recordings of the same prompt, story or turn (the system's sentence score). Speakers are resampled "
                  "within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. "
                  "The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, "
                  "amendment 2) and were taken out after the results were seen (amendment 6): no system is far from "
@@ -1108,7 +1140,7 @@ def combined_components(rows: list, srows: list | None = None) -> dict:
                                 (lambda yy: lambda v: Concordance(v, yy))(y), r.scores,
                                 note="combined-score component")]
     for r in srows or []:
-        if (r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap")) or \
+        if (r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap", "fr/l2foc", "it/l2foc")) or \
                 (r.metric == "speaker_C" and r.unit in ("fr/l3hk", "de/l3hk", "es/l3hk")):
             comp.setdefault(r.lang, []).append(r)
     return comp
@@ -1252,6 +1284,7 @@ def main(argv=None) -> dict:
     srows, SU = suite_rows(S, recs4, recs_by)
     srows += splloc_rows(S, recs_by)
     srows += l3hk_rows(S, recs_by)
+    srows += l2foc_rows(S, recs_by)
     if "suite" in groups:
         rows += srows
     res = {"n_boot": a.boot, "systems": order, "rows": []}
@@ -1282,7 +1315,12 @@ def main(argv=None) -> dict:
         comp = {lg: v for lg, v in comp.items() if v}
         res["combined"] = combined(comp, order, a.boot, 21)
         res["combined_en_es_de"] = combined(comp, order, a.boot, 22, langs=("de", "en", "es"))
-        res["combined_preregistered"] = combined(comp_all, order, a.boot, 21)
+        # the languages OpenPronounce supports, every system on all of them (the on-device table)
+        shared = tuple(lg for lg in ("de", "en", "es", "fr", "it") if lg in comp)
+        res["combined_shared_openpronounce"] = combined(comp, order, a.boot, 24, langs=shared)
+        # the score as fixed before the run of 28 November: with L3HK, without the later L2FOC tests
+        comp_pre = {lg: [r for r in v if "/l2foc" not in r.unit] for lg, v in comp_all.items()}
+        res["combined_preregistered"] = combined({lg: v for lg, v in comp_pre.items() if v}, order, a.boot, 21)
     res["failures"] = {s: dict(S[s].failed) for s in order}
     res["provenance"] = {"lingolix": prov.get("lingolix")}
     TABLES.mkdir(parents=True, exist_ok=True)

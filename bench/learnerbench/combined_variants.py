@@ -47,7 +47,7 @@ def components(rows, srows, sample: bool = False):
                 v0["zh"].append(("ompal", r))
             v2["zh"].append(("ompal", r))
     for r in srows or []:
-        if r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap"):
+        if r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap", "fr/l2foc", "it/l2foc"):
             v0[r.lang].append((r.unit, r))
             v2[r.lang].append((r.unit, r))
     return dict(v0), dict(v2)
@@ -128,7 +128,7 @@ def main(argv=None):
     else:
         rows = R.so762_rows(S, by["speechocean762"]) + R.errdet_rows(S, by) + R.ompal_rows(S)
         srows, _ = R.suite_rows(S, recs4, by)
-        srows += R.splloc_rows(S, by) + R.l3hk_rows(S, by)
+        srows += R.splloc_rows(S, by) + R.l3hk_rows(S, by) + R.l2foc_rows(S, by)
         systems = [s for s in S if s != R.BASE]
     v0, v2 = components(rows, srows)
     res = {}
