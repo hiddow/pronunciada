@@ -53,7 +53,7 @@ Options:
                       needs --num-samples; in a list: a fourth and a fifth
                       column
   --num-samples N     length of the recording in samples, with --posteriors
-  --tones 0           do not score tones (Mandarin): sound-based scores only
+  --prosody 0         do not score tones or word stress: sound-based scores only
   --repeat N          score each clip N times and report the last (timing)
   --benchmark         with --list: after one warm-up pass, score every clip
                       --repeat times and print load time, time per clip
@@ -221,11 +221,11 @@ int DumpPitch(const std::string &bundle_path, const std::string &wav,
   int32_t T = tr.NumFrames();
   std::vector<float> ff = pronunciada::PitchFrameFeatures(tr);
   std::vector<float> reg = pronunciada::RegisterFeatures(ff, T);
-  int32_t bins = bundle->Shape("tone/lowmel_bank")[0];
-  std::vector<float> bank = bundle->Floats("tone/lowmel_bank");
+  int32_t bins = bundle->Shape("prosody/lowmel_bank")[0];
+  std::vector<float> bank = bundle->Floats("prosody/lowmel_bank");
   int32_t cols = static_cast<int32_t>(bank.size()) / bins;
   std::vector<float> mel = pronunciada::LowMelFeatures(
-      samples.data(), n, T, bank, bins, bundle->Floats("tone/lowmel_window"));
+      samples.data(), n, T, bank, bins, bundle->Floats("prosody/lowmel_window"));
   std::ofstream os(out, std::ios::binary);
   for (int32_t i = 0; i != T; ++i) {
     float row[4] = {tr.f0[i], tr.voiced[i] ? 1.0f : 0.0f, tr.voicing[i],
@@ -269,7 +269,7 @@ int main(int argc, char *argv[]) {
   config.bundle = opt["bundle"];
   config.num_threads = atoi(opt.count("num-threads") ? opt["num-threads"].c_str() : "0");
   config.debug = debug;
-  config.tones = !opt.count("tones") || opt["tones"] != "0";
+  config.prosody = !opt.count("prosody") || opt["prosody"] != "0";
   float strictness = opt.count("strictness") ? static_cast<float>(atof(opt["strictness"].c_str())) : 0.5f;
   int repeat = opt.count("repeat") ? atoi(opt["repeat"].c_str()) : 1;
 

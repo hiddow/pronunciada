@@ -27,9 +27,10 @@ struct PronunciationScorerConfig {
 
   std::string provider = "cpu";
 
-  /// Score tones when the bundle has a tone model (Mandarin). false gives
-  /// the sound-based scores alone and skips the pitch tracker.
-  bool tones = true;
+  /// Score tones (Mandarin) and word stress when the bundle has a model for
+  /// them. false gives the sound-based scores alone and skips the pitch
+  /// tracker.
+  bool prosody = true;
 
   bool debug = false;
 
@@ -65,15 +66,21 @@ struct SyllableScore {
   int32_t tone_heard = 0;
   double tone_prob = -1.0;    // -1 = not scored
   double prob = -1.0;         // per-character score (Mandarin); -1 = none
+  int32_t stress_expected = -1;  // 1 primary, 2 secondary, 0 none; -1 = unset
+  /// On the syllable with primary stress of a word with two or more
+  /// syllables: probability that the stress is there; -1 = not scored.
+  double stress_prob = -1.0;
 };
 
 struct WordScore {
   std::string text;
-  /// sounds_prob x present_prob (x the tone factor for Mandarin)
+  /// sounds_prob x present_prob x the tone or stress factor, where the
+  /// language has one
   double prob = 0.0;
   double sounds_prob = 0.0;
   double present_prob = 0.0;  // P(the word was said at all)
   double tone_prob = -1.0;    // -1 = no tone factor
+  double stress_prob = -1.0;  // P(the word's stress is right); -1 = none
   bool omitted = false;
   double start = 0.0;
   double end = 0.0;

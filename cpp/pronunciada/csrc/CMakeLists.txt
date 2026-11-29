@@ -7,10 +7,10 @@ set(sources
   pronunciation-features.cc
   pronunciation-lattice.cc
   pronunciation-pitch.cc
+  pronunciation-prosody.cc
   pronunciation-scorer-impl.cc
   pronunciation-scorer.cc
   pronunciation-target.cc
-  pronunciation-tone.cc
   wave-reader.cc
 )
 

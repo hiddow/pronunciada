@@ -83,11 +83,17 @@ typedef struct PronunciadaSyllable {
   float tone_prob;
   /// Mandarin: the per-character score; -1 = none.
   float prob;
+  /// The expected stress: 1 primary, 2 secondary, 0 none; -1 = unset.
+  int32_t stress_expected;
+  /// On the syllable with primary stress of a word with two or more
+  /// syllables: probability that the stress is there; -1 = not scored.
+  float stress_prob;
 } PronunciadaSyllable;
 
 typedef struct PronunciadaWord {
   const char *text;
-  /// sounds_prob x present_prob (x the tone factor for Mandarin).
+  /// sounds_prob x present_prob x the tone or stress factor, where the
+  /// language has one.
   float prob;
   float sounds_prob;
   /// Probability that the word was said at all.
@@ -101,6 +107,8 @@ typedef struct PronunciadaWord {
   int32_t num_sounds;
   int32_t first_syllable;
   int32_t num_syllables;
+  /// Probability that the word's stress is right; -1 = none.
+  float stress_prob;
 } PronunciadaWord;
 
 typedef struct PronunciadaResult {

@@ -124,8 +124,10 @@ def as_dict(res) -> dict:
     for w in res.words:
         words.append({
             "text": w.text, "prob": w.prob, "sounds_prob": w.sounds_prob, "present_prob": w.present_prob,
-            "tone_prob": w.tone_prob, "omitted": bool(w.omitted), "start": w.start, "end": w.end,
+            "tone_prob": w.tone_prob, "stress_prob": w.stress_prob, "omitted": bool(w.omitted), "start": w.start,
+            "end": w.end,
             "syllables": [{"tone_prob": s.tone_prob, "tone_heard": s.tone_heard, "prob": getattr(s, "prob", None),
+                           "stress_prob": s.stress_prob,
                            "start": s.start, "end": s.end} for s in w.syllables],
             "phones": [{"ipa": p.ipa, "prob": p.prob, "p_lenient": p.features["p_lenient"],
                         "p_strict": p.features["p_strict"], "start": p.start, "end": p.end, "heard": p.heard,
@@ -139,10 +141,12 @@ PROB_FIELDS = {  # label -> (level, key)
     "word: sounds": ("word", "sounds_prob"),
     "word: was it said": ("word", "present_prob"),
     "word: tone factor": ("word", "tone_prob"),
+    "word: stress": ("word", "stress_prob"),
     "sound probability": ("phone", "prob"),
     "sound: lenient": ("phone", "p_lenient"),
     "sound: strict": ("phone", "p_strict"),
     "syllable: tone": ("syllable", "tone_prob"),
+    "syllable: stress": ("syllable", "stress_prob"),
     "syllable: character score": ("syllable", "prob"),
 }
 
@@ -221,7 +225,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--lang", required=True)
     ap.add_argument("--clips", type=int, default=60)
-    ap.add_argument("--tone", action="store_true", help="step 2: tone model and character score (zh)")
+    ap.add_argument("--tone", "--prosody", dest="tone", action="store_true",
+                    help="with tones (zh) or word stress, and for zh the character score")
     ap.add_argument("--binary", type=Path, default=CACHE / "build/pronunciada/csrc/pronunciada-score")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--bundle", type=Path, default=None)
@@ -248,9 +253,10 @@ def main() -> None:
 
     # ---- Python: the reference configuration and the default product
     if a.tone:
-        env = {"PRONUNCIADA_HEAD_CAPS": "0", "PRONUNCIADA_IDENTITY": "0"}
+        env = {"PRONUNCIADA_HEAD_CAPS": "0", "PRONUNCIADA_IDENTITY": "0", "PRONUNCIADA_SENTENCE_HEAD": "0"}
         kw = dict(delivery=False)
-        config = "Scorer(lang, frontend=False, delivery=False), PRONUNCIADA_HEAD_CAPS=0, PRONUNCIADA_IDENTITY=0"
+        config = ("Scorer(lang, frontend=False, delivery=False), PRONUNCIADA_HEAD_CAPS=0, PRONUNCIADA_IDENTITY=0, "
+                  "PRONUNCIADA_SENTENCE_HEAD=0")
     else:
         env = {"PRONUNCIADA_SENTENCE_HEAD": "0"}
         kw = dict(prosody=False, delivery=False)
@@ -308,7 +314,7 @@ def main() -> None:
         if mode == "e2e" or a.tone:
             cmd += ["--model", str(model)]
         if not a.tone:
-            cmd += ["--tones", "0"]
+            cmd += ["--prosody", "0"]
         if a.threads:
             cmd += ["--num-threads", str(a.threads)]
         t = time.perf_counter()

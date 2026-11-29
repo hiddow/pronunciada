@@ -104,6 +104,8 @@ const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer,
     s.tone_heard = y.tone_heard;
     s.tone_prob = static_cast<float>(y.tone_prob);
     s.prob = static_cast<float>(y.prob);
+    s.stress_expected = y.stress_expected;
+    s.stress_prob = static_cast<float>(y.stress_prob);
     h->syllables.push_back(s);
   }
   for (const auto &w : r.words) {
@@ -120,6 +122,7 @@ const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer,
     o.num_sounds = w.num_sounds;
     o.first_syllable = w.first_syllable;
     o.num_syllables = w.num_syllables;
+    o.stress_prob = static_cast<float>(w.stress_prob);
     h->words.push_back(o);
   }
   PronunciadaResult &c = h->c;

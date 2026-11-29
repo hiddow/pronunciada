@@ -26,14 +26,14 @@ class Sound(ctypes.Structure):
 class Syllable(ctypes.Structure):
     _fields_ = [("text", c_char_p), ("first_sound", c_int32), ("num_sounds", c_int32), ("start", c_float),
                 ("end", c_float), ("tone_expected", c_int32), ("tone_heard", c_int32), ("tone_prob", c_float),
-                ("prob", c_float)]
+                ("prob", c_float), ("stress_expected", c_int32), ("stress_prob", c_float)]
 
 
 class Word(ctypes.Structure):
     _fields_ = [("text", c_char_p), ("prob", c_float), ("sounds_prob", c_float), ("present_prob", c_float),
                 ("tone_prob", c_float), ("omitted", c_int32), ("start", c_float), ("end", c_float),
                 ("first_sound", c_int32), ("num_sounds", c_int32), ("first_syllable", c_int32),
-                ("num_syllables", c_int32)]
+                ("num_syllables", c_int32), ("stress_prob", c_float)]
 
 
 class Result(ctypes.Structure):

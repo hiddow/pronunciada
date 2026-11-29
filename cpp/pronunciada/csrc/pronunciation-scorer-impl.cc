@@ -36,6 +36,28 @@ double FrameToTime(int32_t j) {
   return j * AcousticModel::kFrameShift + AcousticModel::kTimeOffset;
 }
 
+// The audio check's signal-to-noise estimate (pronunciada/quality.py
+// measure): 95th minus 10th percentile of the level of 20 ms frames, in dB,
+// rounded to four decimals. NaN for an empty or digitally silent recording.
+double SnrDb(const float *wav, int32_t n) {
+  const int32_t kFrame = 320;
+  int32_t frames = n / kFrame;
+  if (frames == 0) return kNaN;
+  std::vector<double> db(frames), x(kFrame);
+  for (int32_t i = 0; i != frames; ++i) {
+    for (int32_t k = 0; k != kFrame; ++k) x[k] = wav[i * kFrame + k];
+    double mean = SumPairwise(x) / kFrame;
+    for (double &v : x) {
+      v -= mean;
+      v = v * v;
+    }
+    db[i] = 10.0 * std::log10(SumPairwise(x) / kFrame + 1e-12);
+  }
+  double p10 = Quantile(db, 0.10), p95 = Quantile(db, 0.95);
+  if (p95 < -90) return kNaN;
+  return std::round((p95 - p10) * 1e4) / 1e4;
+}
+
 // A word whose reference pronunciation is a guess is moved towards
 // acceptance by `shift` log-odds (pronunciada/uncertain_word.py)
 double ApplyShift(double prob, double shift) {
@@ -117,46 +139,61 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   omission_clip_ = b.Scalar("omission/clip");
   uncertain_shift_ = b.Scalar("meta/uncertain_shift");
   has_uncertain_shift_ = uncertain_shift_ == uncertain_shift_;
-  // ---- tones
+  // ---- tones and word stress
   std::string error;
-  if (config.tones) tone_ = ToneScorer::Create(b, config.num_threads, &error);
-  if (!tone_ && !error.empty()) {
+  if (config.prosody) {
+    prosody_ = ProsodyScorer::Create(b, config.num_threads, &error);
+  }
+  if (!prosody_ && !error.empty()) {
     fprintf(stderr, "pronunciada: %s\n", error.c_str());
     return false;
   }
-  if (tone_ && model_) {
-    tone_layers_ = tone_->LayerOutputs();
-    for (const std::string &name : tone_layers_) {
+  if (prosody_) {
+    pitch_taps_ = b.Doubles("pitch/resample_taps");
+    pitch_skip_ = b.Ints("pitch/resample_skip")[0];
+  }
+  if (prosody_ && model_) {
+    layers_ = prosody_->LayerOutputs();
+    for (const std::string &name : layers_) {
       if (!model_->HasOutput(name)) {
         fprintf(stderr,
                 "pronunciada: the model file does not declare the internal "
-                "layer '%s' that the tone model reads; tones are scored from "
+                "layer '%s' that the tone and stress models read; they run on "
                 "pitch alone. Use the scoring copy of the model "
                 "(model.q4.scoring.onnx).\n",
                 name.c_str());
-        tone_layers_.clear();
+        layers_.clear();
         break;
       }
     }
   }
-  if (b.Has("tone_word/coef")) {
-    tone_word_coef_ = b.Doubles("tone_word/coef");
-    tone_word_c_len_ = b.Scalar("tone_word/c_len");
-    tone_word_c_str_ = b.Scalar("tone_word/c_str");
+  if (b.Has("prosody_word/coef")) {
+    prosody_word_coef_ = b.Doubles("prosody_word/coef");
+    prosody_word_c_len_ = b.Scalar("prosody_word/c_len");
+    prosody_word_c_str_ = b.Scalar("prosody_word/c_str");
+  }
+  if (b.Has("stress_rel/coef")) {
+    rel_mu_ = b.Doubles("stress_rel/rel_mu");
+    rel_sd_ = b.Doubles("stress_rel/rel_sd");
+    rel_median_ = b.Doubles("stress_rel/rel_median");
+    rel_coef_ = b.Doubles("stress_rel/coef");
+    rel_b0_ = b.Scalar("stress_rel/b0");
+    rel_shift_ = b.Scalar("stress_rel/shift");
   }
   if (b.Has("contrast_word/knee")) {
     contrast_knee_ = b.Doubles("contrast_word/knee");
     contrast_width_ = b.Scalar("contrast_word/width");
     contrast_floor_ = b.Scalar("contrast_word/floor");
   }
-  has_char_ = config.tones && b.Has("model/char/num");
+  has_char_ = prosody_ && prosody_->IsTone() && b.Has("model/char/num");
   if (has_char_) char_.Load(b, "char");
   if (config.debug) {
     fprintf(stderr,
             "pronunciada: language %s, %zu tokens, adapter %s, %d cap(s), "
-            "tones %s\n",
+            "%s %s\n",
             lang_.c_str(), tokens_.size(), has_adapter_ ? "yes" : "no", n_caps,
-            tone_ ? (tone_layers_.empty() ? "pitch only" : "yes") : "no");
+            prosody_ && !prosody_->IsTone() ? "stress" : "tones",
+            prosody_ ? (layers_.empty() ? "pitch only" : "yes") : "no");
   }
   return true;
 }
@@ -183,18 +220,55 @@ bool PronunciationScorer::Impl::ContrastWordFactor(const std::vector<double> &ca
   return true;
 }
 
-// P(the word's tones are right) from the lowest and second-lowest tone
-// log-odds over its scored syllables (pronunciada/scorer.py _pros_prob)
-double PronunciationScorer::Impl::ToneWordFactor(
-    const std::vector<double> &tone_probs, double s) const {
+// P(the word's tones, or its stress, are right) from the lowest and
+// second-lowest log-odds over its scored syllables (pronunciada/scorer.py
+// _pros_prob)
+double PronunciationScorer::Impl::ProsodyWordFactor(
+    const std::vector<double> &probs, double s) const {
   std::vector<double> q;
-  for (double p : tone_probs) q.push_back(Logit(p));
+  for (double p : probs) q.push_back(Logit(p));
   std::sort(q.begin(), q.end());
-  const std::vector<double> &c = tone_word_coef_;
+  const std::vector<double> &c = prosody_word_coef_;
   double z = c[0] + c[1] * q[0] + c[2] * (q.size() > 1 ? q[1] : q[0]) +
              c[3] * static_cast<double>(q.size());
-  double zl = z + tone_word_c_len_, zs = z + tone_word_c_str_;
+  double zl = z + prosody_word_c_len_, zs = z + prosody_word_c_str_;
   return Sigmoid(BlendLogit(zl, std::min(zs, zl), s));
+}
+
+// pronunciada/stress_rel.py factor(): a logistic regression of the stress
+// evidence with its interactions with the reliability of the pitch and
+// energy evidence for the word, moved towards acceptance by a fixed shift.
+// reliability: voiced share, mean voicing probability and mean energy over
+// the word, log number of syllables, clip SNR, speaking rate (NaN = unknown).
+double PronunciationScorer::Impl::StressReliabilityFactor(
+    const std::vector<double> &probs, const std::vector<double> &reliability,
+    double s) const {
+  std::vector<double> q;
+  for (double p : probs) {
+    double c = Clip(p, 1e-6, 1 - 1e-6);
+    q.push_back(std::log(c / (1 - c)));
+  }
+  std::sort(q.begin(), q.end());
+  double f[3] = {q[0], q.size() > 1 ? q[1] : q[0], static_cast<double>(q.size())};
+  size_t nr = rel_mu_.size();
+  std::vector<double> x(f, f + 3), rz(nr);
+  for (size_t k = 0; k != nr; ++k) {
+    double v = IsFinite(reliability[k]) ? reliability[k] : rel_median_[k];
+    rz[k] = (v - rel_mu_[k]) / rel_sd_[k];
+  }
+  for (size_t k = 0; k != nr; ++k) x.push_back(f[0] * rz[k]);
+  for (size_t k = 0; k != nr; ++k) x.push_back(rz[k]);
+  double z = 0.0;
+  for (size_t k = 0; k != x.size(); ++k) z += x[k] * rel_coef_[k];
+  z += rel_b0_;
+  // strictness: the shipped channel's own spread around s = 0.5
+  const std::vector<double> &c = prosody_word_coef_;
+  double z0 = c[0] + c[1] * f[0] + c[2] * f[1] + c[3] * f[2];
+  double zl = z0 + prosody_word_c_len_;
+  double zs = std::min(z0 + prosody_word_c_str_, zl);
+  s = std::min(std::max(s, 0.0), 1.0);
+  z += ((1 - s) * zl + s * zs) - (0.5 * zl + 0.5 * zs);
+  return 1.0 / (1.0 + std::exp(-(z + rel_shift_)));
 }
 
 bool PronunciationScorer::Impl::CheckTarget(const Target &target,
@@ -280,7 +354,7 @@ void PronunciationScorer::Impl::CharScores(
     const Target &target, const Evidence &ev, const Table &tab,
     const std::vector<double> &s_zl, const std::vector<double> &s_zs,
     const std::vector<double> &wzl, const std::vector<double> &wzs,
-    const std::vector<double> &cap, const std::vector<SyllableTone> &tones,
+    const std::vector<double> &cap, const std::vector<SyllableProsody> &tones,
     PronunciationResult *r) const {
   auto lg = [](double p) {
     return std::log(Clip(p, 1e-6, 1 - 1e-6) / Clip(1 - p, 1e-6, 1.0));
@@ -314,13 +388,13 @@ void PronunciationScorer::Impl::CharScores(
   };
   for (int32_t si = 0; si != n; ++si) {
     const TargetSyllable &sy = target.syllables[si];
-    if (sy.tone <= 0 || !tones[si].scored) continue;
+    if (sy.tone <= 0 || !tones[si].tone_scored) continue;
     int32_t a = sy.first_sound, b = sy.end_sound;
     std::vector<double> row;
     // tone: its log-odds, the five tone posteriors, the expected tone and
     // the tones around it, length and position
-    row.push_back(lg(tones[si].prob));
-    for (int k = 0; k != 5; ++k) row.push_back(lg(tones[si].probs[k]));
+    row.push_back(lg(tones[si].tone_prob));
+    for (int k = 0; k != 5; ++k) row.push_back(lg(tones[si].tone_probs[k]));
     one_hot(sy.tone, &row);
     one_hot(si > 0 ? target.syllables[si - 1].tone : 0, &row);
     one_hot(si + 1 < n ? target.syllables[si + 1].tone : 0, &row);
@@ -403,7 +477,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
   for (float &v : wav) v = std::min(std::max(v, -1.0f), 1.0f);
 
   double t0 = NowMs();
-  AcousticOutput ac = model_->Run(wav.data(), n, pad_, tone_layers_);
+  AcousticOutput ac = model_->Run(wav.data(), n, pad_, layers_);
   double t1 = NowMs();
   if (has_adapter_) adapter_.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
   double t2 = NowMs();
@@ -505,11 +579,14 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     sent_zl = sent_zs = lo;
   }
 
-  // ---- tones, from the audio and the alignment
-  std::vector<SyllableTone> tones;
-  if (tone_ && samples) {
-    tones = tone_->Score(samples, num_samples, target, ev, acoustic);
+  // ---- tones and word stress, from the audio and the alignment
+  PitchTrack track;
+  std::vector<SyllableProsody> tones;
+  if (prosody_ && samples) {
+    track = TrackPitch(samples, num_samples, pitch_taps_, pitch_skip_);
+    tones = prosody_->Score(track, samples, num_samples, target, ev, acoustic);
   }
+  bool is_tone = prosody_ && prosody_->IsTone();
 
   // ---- result (Scorer._assemble)
   double s = ClipStrictness(strictness);
@@ -532,6 +609,39 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
   }
   r.syllables.resize(target.syllables.size());
   r.words.resize(nw);
+  // the span of a word or syllable: its sounds that have frames
+  auto span = [&r](int32_t a, int32_t b, double fallback, double *st,
+                   double *en) {
+    bool any = false;
+    for (int32_t i = a; i != b; ++i) {
+      const SoundScore &x = r.sounds[i];
+      if (x.end > x.start) {
+        *st = any ? std::min(*st, x.start) : x.start;
+        *en = any ? std::max(*en, x.end) : x.end;
+        any = true;
+      }
+    }
+    if (!any) *st = *en = fallback;
+    return any;
+  };
+  // what the stress reliability rule needs about the whole recording
+  bool use_rel = !rel_coef_.empty() && !is_tone && !prosody_word_coef_.empty() &&
+                 !tones.empty();
+  double rate = kNaN, snr = kNaN;
+  if (use_rel) {
+    bool any = false;
+    double lo = 0.0, hi = 0.0;
+    for (const TargetWord &tw : target.words) {
+      double a = 0.0, b = 0.0;
+      if (span(tw.first_sound, tw.end_sound, 0.0, &a, &b) && b > a) {
+        lo = any ? std::min(lo, a) : a;
+        hi = any ? std::max(hi, b) : b;
+        any = true;
+      }
+    }
+    if (any && hi - lo > 0) rate = target.syllables.size() / (hi - lo);
+    snr = SnrDb(samples, num_samples);
+  }
   int32_t n_omitted = 0;
   for (int32_t k = 0; k != nw; ++k) {
     const TargetWord &tw = target.words[k];
@@ -541,20 +651,6 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     w.num_sounds = tw.end_sound - tw.first_sound;
     w.first_syllable = tw.first_syllable;
     w.num_syllables = tw.end_syllable - tw.first_syllable;
-    // the span of a word or syllable: its sounds that have frames
-    auto span = [&r](int32_t a, int32_t b, double fallback, double *st,
-                     double *en) {
-      bool any = false;
-      for (int32_t i = a; i != b; ++i) {
-        const SoundScore &x = r.sounds[i];
-        if (x.end > x.start) {
-          *st = any ? std::min(*st, x.start) : x.start;
-          *en = any ? std::max(*en, x.end) : x.end;
-          any = true;
-        }
-      }
-      if (!any) *st = *en = fallback;
-    };
     span(tw.first_sound, tw.end_sound, r.sounds[tw.first_sound].start, &w.start,
          &w.end);
     for (int32_t si = tw.first_syllable; si != tw.end_syllable; ++si) {
@@ -564,25 +660,55 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       sy.first_sound = ts.first_sound;
       sy.num_sounds = ts.end_sound - ts.first_sound;
       sy.tone_expected = ts.tone;
+      sy.stress_expected = ts.stress;
       span(ts.first_sound, ts.end_sound, w.start, &sy.start, &sy.end);
     }
     w.sounds_prob = Sigmoid(BlendLogit(wzl[k], Minimum(wzs[k], wzl[k]), s));
     double prob = w.sounds_prob;
-    // tone factor: from the word's scored syllables
-    std::vector<double> tone_p;
+    // tone or stress factor: from the word's scored syllables
+    std::vector<double> pp;
     for (int32_t si = tw.first_syllable; si != tw.end_syllable; ++si) {
-      if (si < static_cast<int32_t>(tones.size()) && tones[si].scored) {
-        r.syllables[si].tone_heard = tones[si].heard;
-        r.syllables[si].tone_prob = tones[si].prob;
-        tone_p.push_back(tones[si].prob);
+      if (si >= static_cast<int32_t>(tones.size())) break;
+      if (tones[si].tone_scored) {
+        r.syllables[si].tone_heard = tones[si].tone_heard;
+        r.syllables[si].tone_prob = tones[si].tone_prob;
+        pp.push_back(tones[si].tone_prob);
+      }
+      if (tones[si].stress_scored) {
+        r.syllables[si].stress_prob = tones[si].stress_prob;
+        pp.push_back(tones[si].stress_prob);
       }
     }
-    if (!tone_p.empty()) {
-      if (!tone_word_coef_.empty()) {
-        w.tone_prob = ToneWordFactor(tone_p, s);
-        prob = prob * w.tone_prob;
+    if (!pp.empty()) {
+      double &shown = is_tone ? w.tone_prob : w.stress_prob;
+      if (!prosody_word_coef_.empty()) {
+        shown = ProsodyWordFactor(pp, s);
+        double factor = shown;
+        if (use_rel) {
+          // voiced share, voicing and energy of the pitch frames inside the word
+          double voiced = 0.0;
+          float voicing = 0.0f, energy = 0.0f;
+          int32_t count = 0;
+          for (int32_t i = 0; i != track.NumFrames(); ++i) {
+            double t = i * 0.01 + 0.005;
+            if (t >= w.start && t < w.end) {
+              voiced += track.voiced[i] ? 1.0 : 0.0;
+              voicing += track.voicing[i];
+              energy += track.energy_db[i];
+              ++count;
+            }
+          }
+          std::vector<double> rel = {
+              count ? voiced / count : kNaN,
+              count ? static_cast<double>(voicing / static_cast<float>(count)) : kNaN,
+              count ? static_cast<double>(energy / static_cast<float>(count)) : kNaN,
+              std::log(static_cast<double>(std::max(1, w.num_syllables))), snr,
+              rate};
+          factor = StressReliabilityFactor(pp, rel, s);
+        }
+        prob = prob * factor;
       } else {
-        w.tone_prob = *std::min_element(tone_p.begin(), tone_p.end());
+        shown = *std::min_element(pp.begin(), pp.end());
       }
     }
     double p_con = 1.0;

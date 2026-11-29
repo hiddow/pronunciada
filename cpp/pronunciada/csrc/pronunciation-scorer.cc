@@ -36,7 +36,7 @@ std::string PronunciationScorerConfig::ToString() const {
   os << "bundle=\"" << bundle << "\", ";
   os << "num_threads=" << num_threads << ", ";
   os << "provider=\"" << provider << "\", ";
-  os << "tones=" << (tones ? "True" : "False") << ", ";
+  os << "prosody=" << (prosody ? "True" : "False") << ", ";
   os << "debug=" << (debug ? "True" : "False") << ")";
   return os.str();
 }
@@ -82,6 +82,7 @@ std::string PronunciationResult::ToJson() const {
     Num(os, "sounds_prob", w.sounds_prob);
     Num(os, "present_prob", w.present_prob);
     if (w.tone_prob >= 0) Num(os, "tone_prob", w.tone_prob);
+    if (w.stress_prob >= 0) Num(os, "stress_prob", w.stress_prob);
     os << "\"omitted\": " << (w.omitted ? "true" : "false") << ", ";
     Num(os, "start", w.start);
     Num(os, "end", w.end);
@@ -97,6 +98,7 @@ std::string PronunciationResult::ToJson() const {
         Num(os, "tone_prob", sy.tone_prob);
       }
       if (sy.prob >= 0) Num(os, "prob", sy.prob);
+      if (sy.stress_prob >= 0) Num(os, "stress_prob", sy.stress_prob);
       Num(os, "start", sy.start);
       Num(os, "end", sy.end, false);
       os << "}";
