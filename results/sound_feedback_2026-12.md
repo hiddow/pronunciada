@@ -14,26 +14,48 @@ The rules for passing were written and committed before each held-out set was sc
 ([prereg_sound_feedback_2026-11-29.md](prereg_sound_feedback_2026-11-29.md)). Where a rule failed,
 it says so below. How to use the new calls: [docs/COACHING.md](../docs/COACHING.md), section 0.
 
+## What ships in 1.1.6, and what does not
+
+Decided by the owner after reading these results, with one rule: a feature that can rarely speak
+but is right when it does may ship, because it stays silent otherwise; a feature that is often
+wrong may not.
+
+| piece | in the package? | why |
+|---|---|---|
+| `result.contrast()` | **yes**, stable | passed its held-out check |
+| the exact sound heard, with its confidence | **yes**, given only at confidence 0.8 or more | right 94 % of the time at that level; silent for 96 % of substitutions |
+| the mouth-level hint, with its confidence | **yes**, given only at confidence 0.9 or more | right 94 % of the time at that level; silent for 91 % of substitutions |
+| extra-sound items | **no** | 22 % of real added sounds found (part 4). Measured and left out; the code is under `bench/sound_feedback/`, the numbers stay here |
+| native carrier speech before a lone English word | **no** | one experiment on practice data (part 1); stays an experiment |
+
+`sound_feedback()` is marked new and subject to change. Everything that failed is kept below.
+
+## Results at a glance
+
 | part | question | result |
 |---|---|---|
 | 1 | Does a strict two-way score catch the swaps the shown probability lets through? | **Passed.** English, the three weak directions: 96 %, 100 %, 100 % caught at 5 % native false alarms. Ten languages: 108 of 119 directions pass. |
 | 1 | Does it catch what phoneticians mark in real learner speech? | **Mostly not** (no rule set): 79 % on speechocean762, 20 % on L2-ARCTIC, 25 % on EpaDB. |
 | 2 | Is the named sound right, and is its confidence honest? | **Passed.** Right 52 % when always named (released method 46 %). With confidence at least 0.8: right 94 %, but given for 4 % of substitutions. |
 | 3 | Is the mouth-level hint right, with an honest confidence, often enough? | **Accuracy passed, coverage failed.** At confidence 0.9: right 94 %; given for 9 % of substitutions against the 25 % written down beforehand. |
-| 4 | Extra sounds as their own items; fold them into neighbours? | Folding costs accuracy on speechocean762 (AUC 0.820 to 0.807), so they stay separate. On real learners the items are weak: 22 % of annotated extra sounds found. |
+| 4 | Extra sounds as their own items; fold them into neighbours? | Folding costs accuracy on speechocean762 (AUC 0.820 to 0.807). On real learners the items are weak: 22 % of annotated extra sounds found. **Left out of the package.** |
 | 4 | Lone words; carrier priming | The contrast score keeps working on lone words (93 % at 6.9 % false alarms); native speech played first improves it (96 % at 3.9 %). Practice data only, not switched on. |
 
 ## What was added
 
 - `result.contrast(word_index, phone_index, against=None)`: the probability that the expected sound
   was said, given that it or the competitor was (`pronunciada/contrast.py`).
-- `result.sound_feedback(sensitivity="balanced", strict=False, sounds=None, bars=None, extras=True)`:
-  per reported sound, tier 1 `off`, tier 2 `hint`, tier 3 `heard`, the strict evidence `contrast`,
-  the tier the default bars choose and a default sentence; plus `extras`
-  (`pronunciada/sound_feedback.py`, `sound_evidence.py`, `extra_sounds.py`).
+- `result.sound_feedback(sensitivity="balanced", strict=False, sounds=None, bars=None)`: per
+  reported sound, tier 1 `off`, tier 2 `hint`, tier 3 `heard`, the strict evidence `contrast`, the
+  strongest tier given and a default sentence (`pronunciada/sound_feedback.py`,
+  `sound_evidence.py`). `hint` and `heard` are `None` unless their confidence reaches the bar
+  (default 0.9 and 0.8); `bars={"hint": 0.0, "heard": 0.0}` returns everything.
 - Five tip sentences for hints (`pronunciada/tips.py`, `hint_tip`).
 - Two small data files: `pronunciada/data/coach/contrast.json` (four numbers per language) and
-  `sound_feedback.json` (two logistic regressions, extra-sound bars).
+  `sound_feedback.json` (two logistic regressions).
+- Not in the package: the extra-sound evidence (`bench/sound_feedback/extra_sounds.py`, bars in
+  `results/tables/sound_feedback_extra_bars.json`) and the carrier experiment
+  (`bench/sound_feedback/isolated_words.py`).
 
 How it works, in short. For one position of the reference, the recording is scored again with each
 sound of the language put there instead of the expected one, everything else unchanged, summing
@@ -44,9 +66,10 @@ margin; the best other sound is the "heard" candidate; grouping the candidates b
 the hint; inserting a sound between two positions gives the extra-sound evidence.
 
 Cost, measured on 120 speechocean762 sentences (15 sounds on average, 4 threads, scoring itself
-65 ms): the first `contrast()` call builds the table in 7 ms (95th percentile 13 ms);
-`sound_feedback(extras=False)` then takes 0.4 ms; with extras 13 ms more. The result's JSON and its
-`coaching()` items were identical before and after the calls on all 120.
+65 ms): the first `contrast()` call builds the table in 7 ms (95th percentile 12 ms);
+`sound_feedback()` then takes 1.4 ms (95th percentile 2.2 ms). The extra-sound evidence, which is
+not in the package, cost 13 ms more. The result's JSON and its `coaching()` items were identical
+before and after the calls on all 120 (checked again on the trimmed code).
 
 ## Part 1. Strict contrast score
 
@@ -199,6 +222,12 @@ Pass rules, pooled: right at least 85 % at confidence 0.9: **passed** (94 %). Ri
 which has the same kind of speakers and annotation. On the two sets where phoneticians marked every
 deviation the model more often sides with the expected sound, and then no hint can be confident.
 
+**Default bar.** The run above was made with both default bars at 0.8. After it, the owner set the
+hint's default bar to 0.9, the level at which the hint was right 94 % of the time pooled and at
+least 92 % in every corpus (at 0.8: 88 % pooled, 84 % on EpaDB). The accuracy at 0.9 is one of the
+figures written down beforehand; choosing it as the default is a decision taken with the test
+results in hand. The exact sound keeps 0.8 (94 % in each corpus).
+
 Where the exact sound is not reliable (its confidence below 0.8: 96 % of all substitutions), the
 hint is right 79 % (speechocean762), 64 % (L2-ARCTIC) and 55 % (EpaDB) of the time when always
 given, and at confidence 0.9 it is right 93 %, 90 % and 97 % for 40 %, 4.8 % and 5.7 % of them.
@@ -211,29 +240,39 @@ and (on EpaDB) r-colour are poor when always given; the confidence keeps them ou
 ## What an app would actually show (added after the run, descriptive)
 
 Both tier confidences assume that the sound was replaced. Whether it was is tier 1. On L2-ARCTIC
-and EpaDB every sound is annotated, so the statements chosen by the default bars (0.8 and 0.8) can
-be checked end to end; a statement about a sound the annotator calls correct counts as wrong.
-(speechocean762 cannot be used for this: it names the replacing sound only for its worst sounds.)
+and EpaDB every sound is annotated, so the statements the bars let through can be checked end to
+end; a statement about a sound the annotator calls correct counts as wrong. (speechocean762 cannot
+be used for this: it names the replacing sound only for its worst sounds.)
+
+Of the annotated substitutions, 18 % are reported at all at "balanced" in both corpora, and of the
+reported sounds the annotators call 42 % (L2-ARCTIC) and 27 % (EpaDB) correct.
 
 | "balanced" | L2-ARCTIC test | EpaDB test |
 |---|---|---|
-| annotated substitutions that are reported at all | 18 % | 18 % |
-| reported sounds the annotators call correct | 42 % | 27 % |
-| tier 3 shown (exact sound): share of reported / agrees with the annotator | 7 % / 64 % | 9 % / 89 % |
-| tier 2 shown (hint): share / the annotated sound differs that way | 24 % / 38 % | 31 % / 56 % |
-| tier 1 only: share / annotator also marks the sound | 68 % / 57 % | 60 % / 70 % |
+| exact sound given (confidence ≥ 0.8): share of reported / agrees with the annotator | 7 % / 64 % | 9 % / 89 % |
+| **hint given at the released bar 0.9**: share / the annotated sound differs that way | 13 % / 46 % | 15 % / 66 % |
+| hint given at 0.8 (the first run's bar) | 24 % / 38 % | 31 % / 56 % |
+| nothing but "this sound was off" (released bars): share / annotator also marks the sound | 80 % / 57 % | 76 % / 71 % |
 
-With "careful" fewer sounds are reported (8 % and 7 % of the substitutions) and tier 2 is right
-43 % and 54 % of the time, so the stricter flag does not fix it. Multiplying the tier-1 confidence
-by the hint's confidence orders the hints better than the hint's confidence alone (among sounds
-reported at "eager", at 0.8: 50 % and 64 % right against 38 % and 53 %) but is not a calibrated probability
+With "careful" fewer sounds are reported (8 % and 7 % of the substitutions) and a hint at the
+released bar agrees 52 % and 66 % of the time (43 % and 54 % at 0.8). Multiplying the tier-1
+confidence by the hint's confidence orders the hints better than the hint's confidence alone (among
+sounds reported at "eager", at 0.8: 50 % and 64 % right against 38 % and 53 %) but is not a
+calibrated probability
 ([tables/sound_feedback_joint_confidence.json](tables/sound_feedback_joint_confidence.json)).
 
-Plainly: when the system says a sound was off and gives a hint, a phonetician agrees with the hint
-about half the time, mainly because in a quarter to four tenths of those cases the phonetician
-found nothing wrong with the sound. Hints should be worded as suggestions.
+Plainly: a confident hint is right 94 % of the time about a sound that really was replaced. When
+the system says a sound was off and gives a hint, a phonetician agrees with the hint about half to
+two thirds of the time, mainly because in a quarter to four tenths of those cases the phonetician
+found nothing wrong with the sound. The hint is "right when it speaks" in the first sense, not in
+the second; hints should be worded as suggestions.
 
-## Part 4. Extra sounds
+## Part 4. Extra sounds (measured, left out of the 1.1.6 package)
+
+Extra-sound items were built and measured as planned, and are not released: on real learner
+speech they find 22 % of the annotated added sounds, which is too often wrong or silent to put in
+front of a learner. The code is kept under `bench/sound_feedback/extra_sounds.py` and the bars in
+`results/tables/sound_feedback_extra_bars.json` so that the numbers below can be reproduced.
 
 **Evidence:** for every gap between two expected sounds (and before the first, after the last),
 the recording is scored with one more sound inserted there, for every sound of the language.
@@ -261,8 +300,8 @@ of every sound against the experts' marks, as released and with the two sounds n
 | sounds scored below 2 (8,745) | 0.820 / 3,105 | 0.807 / 2,179 |
 | sounds in the mispronunciation lists (1,392) | 0.955 / 1,157 | 0.932 / 1,101 |
 
-Folding loses on both, as the outside developer found. Extras are therefore separate items and
-never touch a neighbouring sound.
+Folding loses on both, as the outside developer found. Whatever detects extra speech, its
+neighbours' grades should be left alone.
 
 ## The nine other languages
 
@@ -308,6 +347,11 @@ It is an upper bound: English reaches 96 % on this test and 52 % on real learner
   now cleared between conditions.
 - `pronunciada/data/LICENSES_SHIPPED.json` (the per-language bundle lists) does not yet list the
   two new data files; they are documented in docs/LICENSING.md.
+- After the owner's decision on what ships, the branch was trimmed: the extra-sound code moved
+  from the package to `bench/`, its bars from the shipped data file to a results table, the
+  `extras` argument and key were removed, the hint's default bar went from 0.8 to 0.9, and a tier
+  under its bar is no longer returned by default. The evaluation code and every table are
+  unchanged by this (the learner table was recomputed after the move and is identical).
 
 ## Reproduce
 
@@ -316,6 +360,7 @@ It is an upper bound: English reaches 96 % on this test and 52 % on real learner
     python -m bench.sound_feedback.contrast_fit                  # pronunciada/data/coach/contrast.json
     python -m bench.sound_feedback.fit_feedback                  # sound_feedback.json: heard, hint
     python -m bench.sound_feedback.extra_fit collect --lang all && python -m bench.sound_feedback.extra_fit fit
+                                                                 # results/tables/sound_feedback_extra_bars.json (not shipped)
     python -m bench.sound_feedback.contrast_eval --split test    # part 1
     python -m bench.sound_feedback.learner_eval                  # parts 2 to 4
     python -m bench.sound_feedback.as_shown
@@ -323,7 +368,7 @@ It is an upper bound: English reaches 96 % on this test and 52 % on real learner
     python -m bench.sound_feedback.isolated_words run && python -m bench.sound_feedback.isolated_words report
 
 Tables: `results/tables/sound_feedback_*.json`. Tests: `tests/test_contrast.py`,
-`tests/test_sound_feedback.py`; the full suite passes (1,272 passed, 2 skipped).
+`tests/test_sound_feedback.py`; the full suite passes (1,273 passed, 2 skipped).
 
 ## Appendix A. Strict contrast score, every direction (FLEURS test)
 

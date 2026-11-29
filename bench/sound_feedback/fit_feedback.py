@@ -110,8 +110,6 @@ def main():
     cv = summary(res, len(S))
     print(json.dumps(cv, indent=1))
     M = fit_models(S)
-    if OUT.exists():                       # keep the parts other scripts fitted (extra sounds)
-        M = {**{k: v for k, v in json.loads(OUT.read_text()).items() if k not in ("heard", "hint")}, **M}
     M.update(version=1, fitted_on=f"speechocean762 train, {len(S)} annotated substitutions with a named sound "
              "(bench/sound_feedback/fit_feedback.py)", cv_by_speaker=cv, n=len(S))
     OUT.write_text(json.dumps(M, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

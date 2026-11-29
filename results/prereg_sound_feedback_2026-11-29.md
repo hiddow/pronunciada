@@ -185,3 +185,14 @@ right. This is native speech and an upper bound, not a learner result.
 One run of `python -m bench.sound_feedback.learner_eval` on the three held-out dumps at the commit
 that adds this section. No refit, no change of bars or candidate sounds afterwards. Whatever fails
 is reported as failing.
+
+## Note added after the runs (29 November 2026)
+
+Nothing above was changed. Two things differ in what was released, both decided after the results
+were known and both described in [sound_feedback_2026-12.md](sound_feedback_2026-12.md):
+
+- The extra-sound items were measured as written and then left out of the package. Their code is
+  now `bench/sound_feedback/extra_sounds.py`, not `pronunciada/extra_sounds.py`.
+- The default bar of the hint is 0.9, not 0.8, and a tier under its bar is not returned by default.
+  The measurements above were made at the levels written down here and are reported at every
+  level.

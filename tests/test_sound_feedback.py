@@ -1,11 +1,11 @@
-"""Sound-level feedback tiers (pronunciada.sound_evidence / sound_feedback / extra_sounds)."""
+"""Sound-level feedback tiers (pronunciada.sound_evidence / sound_feedback); the extra-sound
+evidence that was measured and left out of the package (bench/sound_feedback/extra_sounds.py)."""
 import json
 
 import numpy as np
 import pytest
 
 from pronunciada import contrast as C
-from pronunciada import extra_sounds as XS
 from pronunciada import sound_evidence as SE
 from pronunciada import sound_feedback as SF
 from pronunciada import tips
@@ -114,8 +114,17 @@ def test_shipped_models_have_the_documented_inputs():
     for lang in ("en", "zh", "ja", "es", "fr", "de", "it", "pt", "ru", "ko"):
         g = C.params()["langs"][lang]
         assert 0.5 < g["named"]["slope"] < 1.5 and abs(g["named"]["bias"]) < 0.5
-        e = P["extra"]["langs"][lang]
-        assert e["slope"] > 0 and e["bar"] == 0.5
+
+
+def test_extra_sounds_are_not_in_the_package():
+    """Measured and left out of 1.1.6: no module, no bars in the shipped file, no argument."""
+    import importlib.util
+    import inspect
+
+    assert importlib.util.find_spec("pronunciada.extra_sounds") is None
+    assert "extra" not in SF.params()
+    assert "extras" not in inspect.signature(SF.sound_feedback).parameters
+    assert SF.DEFAULT_BARS == {"hint": 0.9, "heard": 0.8}
 
 
 def test_tiers_on_synthetic_speech():
@@ -135,10 +144,12 @@ def test_tiers_on_synthetic_speech():
     assert ok["contrast"]["prob"] > 0.9
 
 
-# ----------------------------------------------------------------------------- extra sounds
+# ----------------------------------------------------------------------------- extra sounds (bench only)
 
 def test_gap_margins_find_a_planted_extra_sound():
     """The audio says "s t i k" and the reference "s i k": the gap after s holds an extra t."""
+    from bench.sound_feedback import extra_sounds as XS
+
     lp = _peaky(["s", "t", "i", "k"])
     ref = _ref(["s", "i", "k"])
     gaps, m, best = XS.gap_margins(lp, ref)
@@ -149,7 +160,7 @@ def test_gap_margins_find_a_planted_extra_sound():
     # the same audio against its own text: no gap stands out
     _, m2, _ = XS.gap_margins(lp, _ref(["s", "t", "i", "k"]))
     assert m2.max() < 1.0
-    P = SF.params()["extra"]["langs"]["en"]
+    P = XS.bars()["en"]
     assert XS.confidence(m[k], P) > 0.5 > XS.confidence(m2.max(), P)
     assert XS.confidence(1.0, P) < XS.confidence(2.0, P)
 
@@ -174,21 +185,34 @@ def test_feedback_on_scorer_result_changes_nothing_and_is_json(tts):
     fb = res.sound_feedback(sounds=[(wi, k)])
     json.dumps(fb)
     assert fb["schema_version"] == SF.SCHEMA_VERSION and fb["lang"] == "en"
+    assert set(fb) == {"schema_version", "lang", "sensitivity", "bars", "sounds"} and fb["bars"] == SF.DEFAULT_BARS
     e = next(x for x in fb["sounds"] if (x["word_index"], x["phone_index"]) == (wi, k))
     assert e["expected"] == "ɪ" and ("requested" in e["flagged_by"] or "rating" in e["flagged_by"])
     assert e["tier"] in (1, 2, 3) and e["text"]
-    for x in fb["sounds"]:
+    everything = res.sound_feedback(sounds=[(wi, k)], bars={"hint": 0.0, "heard": 0.0})
+    assert len(everything["sounds"]) == len(fb["sounds"])
+    for x, full in zip(fb["sounds"], everything["sounds"]):
         assert set(x) >= {"word", "word_index", "phone_index", "expected", "kind", "flagged_by", "off", "hint",
                           "heard", "contrast", "tier", "tip_key", "text", "prob", "start", "end"}
         assert 0.0 <= x["off"]["confidence"] <= 1.0
+        assert (x["word_index"], x["phone_index"]) == (full["word_index"], full["phone_index"])
         if x["kind"] == "missing":
-            assert x["hint"] is None and x["heard"] is None
+            assert x["hint"] is None and x["heard"] is None and full["hint"] is None and full["heard"] is None
+            continue
+        # a tier is given only when it clears its bar; with the bars at zero every tier comes back
+        assert full["heard"] is not None and full["hint"] is not None
         for t in ("hint", "heard"):
-            if x[t] is not None:
-                assert 0.0 <= x[t]["confidence"] <= 1.0
-        want = (3 if x["heard"] and x["heard"]["confidence"] >= fb["bars"]["heard"] else
-                2 if x["hint"] and x["hint"]["confidence"] >= fb["bars"]["hint"] else 1)
-        assert x["tier"] == want
+            assert 0.0 <= full[t]["confidence"] <= 1.0
+            if full[t]["confidence"] >= fb["bars"][t]:
+                assert x[t] == full[t]
+            else:
+                assert x[t] is None
+        assert x["tier"] == (3 if x["heard"] else 2 if x["hint"] else 1)
+        assert full["tier"] == 3
+    with pytest.raises(TypeError):
+        res.sound_feedback(extras=True)
+    with pytest.raises(ValueError):
+        res.sound_feedback(bars={"extra": 0.5})
     # rating flags are exactly the coaching flags; strict only adds sounds
     rated = {(x["word_index"], x["phone_index"]) for x in fb["sounds"] if "rating" in x["flagged_by"]}
     assert rated == {(it["word_index"], it["phone_index"]) for it in items_before

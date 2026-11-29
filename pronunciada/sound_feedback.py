@@ -1,12 +1,15 @@
-"""Sound-level feedback in three tiers, each with its own confidence, so that an app can choose
-how much to say (numpy only).
+"""Sound-level feedback in three tiers, each with its own confidence (numpy only).
+
+NEW IN 1.1.6 AND SUBJECT TO CHANGE: the keys and the default bars of this result may still move
+in a later release. The stable part of the sound-level additions is result.contrast()
+(pronunciada.contrast).
 
     fb = result.sound_feedback()                       # sounds an expert would mark ("balanced")
     fb = result.sound_feedback(strict=True)            # also sounds another sound fits better than
     fb = result.sound_feedback(sounds=[(0, 1)])        # also report word 0, sound 1 whatever it scored
 
-    {"schema_version": 1, "lang": "en", "sensitivity": "balanced", "bars": {"hint": 0.8, "heard": 0.8},
-     "sounds": [...], "extras": [...]}
+    {"schema_version": 1, "lang": "en", "sensitivity": "balanced", "bars": {"hint": 0.9, "heard": 0.8},
+     "sounds": [...]}
 
 One entry per reported sound:
 
@@ -17,24 +20,29 @@ One entry per reported sound:
                ["requested"] the caller asked for this sound
   off          tier 1, which sound was off: {"confidence": P(an expert would mark this sound)}
   hint         tier 2, a mouth-level hint: {"feature", "expected", "heard", "direction",
-               "confidence", "tip_key", "text"}; confidence = P(the sound that was said differs
-               from the expected one in this way | it was replaced by another sound)
-  heard        tier 3, the exact sound: {"ipa", "confidence", "runner_up"}; confidence =
-               P(an annotator would write this sound | the sound was replaced by another one)
-  contrast     the strict two-way evidence against the best other sound:
-               {"against", "prob", "margin"} (pronunciada.contrast)
-  tier         3 when heard.confidence >= bars["heard"], else 2 when hint.confidence >=
-               bars["hint"], else 1: the most specific statement the default bars support
-  text         a default English sentence for that tier
+               "confidence", "tip_key", "text"}, or None when its confidence is under
+               bars["hint"]; confidence = P(the sound that was said differs from the expected
+               one in this way | it was replaced by another sound)
+  heard        tier 3, the exact sound: {"ipa", "confidence", "runner_up"}, or None when its
+               confidence is under bars["heard"]; confidence = P(an annotator would write this
+               sound | the sound was replaced by another one)
+  contrast     the strict two-way evidence against the best-fitting other sound:
+               {"against", "prob", "margin"} (pronunciada.contrast). `against` is the competitor
+               of that test, not a statement of what was said: that is `heard`, when present.
+  tier         3 when `heard` is present, else 2 when `hint` is present, else 1
+  tip_key, text  a default English sentence for that tier
+
+The tiers stay silent unless they are confident. The default bars are the levels the held-out
+check supports (three English learner sets, 6,498 annotated substitutions,
+results/sound_feedback_2026-12.md): an exact sound at confidence 0.8 or more was right 94 % of the
+time (given for 4 % of the substitutions); a hint at 0.9 or more was right 94 % of the time (given
+for 9 %). bars={"hint": 0.8} gives more hints at 88 %; bars={"hint": 0.0, "heard": 0.0} returns
+every tier with its confidence for the caller to judge.
 
 hint and heard are None for a missing sound. Both confidences are conditional on the sound having
 been replaced: whether it was off at all is tier 1. They were fitted on English learner speech
 (speechocean762 train, pronunciada/data/coach/sound_feedback.json); for the other languages the
 same formula is applied and has not been checked against annotated learner speech.
-
-"extras" lists sounds that were said but are not in the text (kind "extra"), each with its place
-between two expected sounds and a confidence; they are reported on their own and never lower a
-neighbouring sound's entry.
 
 Nothing here changes a score: it reads the evidence cached on the result.
 """
@@ -52,7 +60,7 @@ from . import contrast as C
 from . import sound_evidence as SE
 
 SCHEMA_VERSION = 1
-DEFAULT_BARS = {"hint": 0.8, "heard": 0.8}
+DEFAULT_BARS = {"hint": 0.9, "heard": 0.8}
 STRICT_PROB = 0.5            # strict=True: report a sound when its open contrast score is below this
 
 
@@ -108,9 +116,10 @@ def _entry_text(e: dict) -> tuple[str, str]:
 
 
 def sound_feedback(result, sensitivity: str = "balanced", strict: bool = False, sounds=None,
-                   bars: dict | None = None, extras: bool = True) -> dict:
-    """See the module docstring. sounds: iterable of (word_index, phone_index) to report as well.
-    bars: {"hint": .., "heard": ..} confidence bars for the `tier` field (default 0.8 / 0.8)."""
+                   bars: dict | None = None) -> dict:
+    """See the module docstring (new in 1.1.6, subject to change). sounds: iterable of
+    (word_index, phone_index) to report as well. bars: {"hint": .., "heard": ..}, the confidence
+    a tier needs to be given at all (default 0.9 / 0.8; 0.0 returns every tier)."""
     from . import tips as T
 
     if sensitivity not in Co.SENSITIVITIES:
@@ -121,6 +130,9 @@ def sound_feedback(result, sensitivity: str = "balanced", strict: bool = False, 
     mdl = Co.model()
     if not mdl:
         raise RuntimeError("pronunciada/data/coach/model.json is missing")
+    unknown = set(bars or ()) - set(DEFAULT_BARS)
+    if unknown:
+        raise ValueError(f"bars: unknown key(s) {sorted(unknown)}; use 'hint' and 'heard'")
     bars = {**DEFAULT_BARS, **(bars or {})}
     ref, ev = c["ref"], c["ev"]
     lang = ref.lang
@@ -172,23 +184,18 @@ def sound_feedback(result, sensitivity: str = "balanced", strict: bool = False, 
              "hint": None, "heard": None, "contrast": r["contrast"],
              "prob": round(float(ph.prob), 4), "start": ph.start, "end": ph.end}
         if not missing:
-            e["heard"] = r["heard"]
-            if r["hint"] is not None:
+            # a tier is given only when it clears its bar: silent otherwise
+            if r["heard"] is not None and r["heard"]["confidence"] >= bars["heard"]:
+                e["heard"] = r["heard"]
+            if r["hint"] is not None and r["hint"]["confidence"] >= bars["hint"]:
                 h = {k2: v for k2, v in r["hint"].items() if k2 != "via"}
                 h.update(T.hint_tip(h, e["expected"], w.text))
                 e["hint"] = h
-        e["tier"] = (3 if e["heard"] and e["heard"]["confidence"] >= bars["heard"] else
-                     2 if e["hint"] and e["hint"]["confidence"] >= bars["hint"] else 1)
+        e["tier"] = 3 if e["heard"] else 2 if e["hint"] else 1
         e["tip_key"], e["text"] = _entry_text(e)
         out.append(e)
     out.sort(key=lambda e: -e["off"]["confidence"])
-    res = {"schema_version": SCHEMA_VERSION, "lang": lang, "sensitivity": sensitivity, "bars": bars, "sounds": out,
-           "extras": []}
-    if extras:
-        from .extra_sounds import extra_sounds
-
-        res["extras"] = extra_sounds(result, omitted=omitted)
-    return res
+    return {"schema_version": SCHEMA_VERSION, "lang": lang, "sensitivity": sensitivity, "bars": bars, "sounds": out}
 
 
 def to_json(fb: dict, **kw) -> str:

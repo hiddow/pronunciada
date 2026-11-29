@@ -130,8 +130,7 @@ def contrast_on_learners(name, rows):
 def extras_eval(name, lang="en", cache=True):
     """Gap margins of every recording of a dump (from the stored posteriors) and the match with
     the annotated added sounds."""
-    from pronunciada import extra_sounds as XS
-    from pronunciada.sound_feedback import params
+    from bench.sound_feedback import extra_sounds as XS
     from pronunciada.text import get_g2p
 
     p = D.out_dir(name) / "gap_margins.pkl"
@@ -151,7 +150,7 @@ def extras_eval(name, lang="en", cache=True):
             gaps, m, best = XS.gap_margins(o["lpa"].astype(np.float32), ref)
             G[uid] = {"m": m.astype(np.float32), "best": best}
         p.write_bytes(pickle.dumps(G))
-    P = params()["extra"]["langs"][lang]
+    P = XS.bars()[lang]
     R = D.load(name)
     out = {"recordings": len(G)}
     n_ann = found = n_items = at_ann = named = named_n = 0
@@ -182,10 +181,9 @@ def fold_eval(name, G, lang="en"):
     """speechocean762: the released coaching score against the expert marks, as released and with
     the two sounds next to every reported extra raised to the top score."""
     from bench.metrics import roc_auc
-    from pronunciada import extra_sounds as XS
-    from pronunciada.sound_feedback import params
+    from bench.sound_feedback import extra_sounds as XS
 
-    P = params()["extra"]["langs"][lang]
+    P = XS.bars()[lang]
     R = D.load(name)
     y2, ym, s0, s1, flag = [], [], [], [], []
     n_ex = 0

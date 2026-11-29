@@ -1,5 +1,5 @@
-"""Evidence for the three feedback tiers, read off the candidate table of pronunciada.contrast
-(numpy only; pure functions shared by pronunciada.sound_feedback and bench/sound_feedback).
+"""Evidence for the feedback tiers of pronunciada.sound_feedback (new in 1.1.6, subject to change),
+read off the candidate table of pronunciada.contrast (numpy only; pure functions shared by pronunciada.sound_feedback and bench/sound_feedback).
 
 For one reference sound the table holds the log-likelihood of the utterance with each sound of
 the language at that position. From it:

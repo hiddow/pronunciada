@@ -7,8 +7,9 @@ L2-ARCTIC test and EpaDB test only: there every sound is annotated. (speechocean
 replacing sound only for its worst sounds and leaves "accented" ones unnamed, so most of what is
 rightly reported there cannot be checked this way.)
 For every sound that result.sound_feedback() reports at a sensitivity (the rating flag) and whose
-annotation is known (correct / replaced by a named sound / deleted): which tier the default bars
-(0.8 / 0.8) choose, and whether the statement of that tier agrees with the annotator. A statement
+annotation is known (correct / replaced by a named sound / deleted): which tier the bars choose,
+and whether the statement of that tier agrees with the annotator. Two settings of the bars: the
+released default (hint 0.9, exact sound 0.8) and 0.8 / 0.8, the setting of the first run. A statement
 about a sound the annotator calls correct, or deleted, counts as wrong. Also: the share of
 annotated substitutions that are reported at all.
 Output: results/tables/sound_feedback_as_shown.json
@@ -31,8 +32,10 @@ from pronunciada.sound_feedback import DEFAULT_BARS, params
 def main():
     warnings.simplefilter("ignore")
     P = params()
-    out = {"protocol": __doc__.split("Output:")[0].strip(), "bars": DEFAULT_BARS, "corpora": {}}
-    for name, sens in [(n, s) for n in SETS if not n.startswith("so762") for s in ("balanced", "careful")]:
+    out = {"protocol": __doc__.split("Output:")[0].strip(), "default_bars": DEFAULT_BARS, "corpora": {}}
+    settings = (("default bars", DEFAULT_BARS), ("bars 0.8 / 0.8", {"hint": 0.8, "heard": 0.8}))
+    for name, sens, (bname, BARS) in [(n, s, b) for n in SETS if not n.startswith("so762")
+                                      for s in ("balanced", "careful") for b in settings]:
         rows = attach(learner_rows(name), name)
         known = [r for r in rows if r["x_heard"] and (r["label"] in ("correct", "del") or is_sub(r))]
         subs = [r for r in known if is_sub(r)]
@@ -49,9 +52,9 @@ def main():
             if r["old_kind"] == "missing":
                 continue
             a = apply(P, r)
-            if a["heard_conf"] >= DEFAULT_BARS["heard"]:
+            if a["heard_conf"] >= BARS["heard"]:
                 t3.append((r, exact(r, r["heard"])))
-            elif a["hint"] is not None and a["hint_conf"] >= DEFAULT_BARS["hint"]:
+            elif a["hint"] is not None and a["hint_conf"] >= BARS["hint"]:
                 t2.append((r, is_sub(r) and SE.claim_right(a["hint"], r["expected"], cmp(r["truth"]))))
             else:
                 t1.append((r, is_sub(r) or r["label"] == "del"))
@@ -62,8 +65,9 @@ def main():
             e["tiers"][key] = {"n": len(T), "share_of_reported": len(T) / n, "right": float(np.mean([ok for _, ok in T])) if T else None,
                                "meaning_of_right": what,
                                "on_sounds_annotators_call_correct": float(np.mean([r["label"] == "correct" for r, _ in T])) if T else None}
-        out["corpora"][f"{name} ({sens})"] = e
-        print(name, sens, "reported", len(shown), "subs reported", round(e["substitutions_reported"], 3),
+        e["bars"] = BARS
+        out["corpora"][f"{name} ({sens}; {bname})"] = e
+        print(name, sens, bname, "reported", len(shown), "subs reported", round(e["substitutions_reported"], 3),
               {k: (v["n"], None if v["right"] is None else round(v["right"], 3)) for k, v in e["tiers"].items()})
     Path("results/tables/sound_feedback_as_shown.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float))
 

@@ -1,4 +1,5 @@
-"""Calibration of the extra-sound evidence (pronunciada/data/coach/sound_feedback.json "extra").
+"""Calibration of the extra-sound evidence (results/tables/sound_feedback_extra_bars.json; the
+evidence was measured and left out of the package, see bench/sound_feedback/extra_sounds.py).
 
     python -m bench.sound_feedback.extra_fit collect --lang all [--clips 150] [--workers 3]
     python -m bench.sound_feedback.extra_fit fit
@@ -33,7 +34,7 @@ def collect_lang(a):
     import warnings
 
     warnings.simplefilter("ignore")
-    from pronunciada.extra_sounds import slot_gap_margins
+    from bench.sound_feedback.extra_sounds import slot_gap_margins
     from pronunciada.lattice import slots_from_reference
     from pronunciada.text import get_g2p
 
@@ -110,18 +111,19 @@ def main():
             for lg in ex.map(collect_lang, [(lg, a.clips, a.set) for lg in langs]):
                 print("collected", lg, flush=True)
         return
-    from bench.sound_feedback.fit_feedback import OUT
+    from bench.sound_feedback.extra_sounds import BARS
 
-    P = json.loads(OUT.read_text())
-    P["extra"] = {"native_gap_rate_at_bar": NATIVE_FA,
-                  "fitted_on": f"FLEURS train, {a.clips} native recordings per language, planted "
-                  "(bench/sound_feedback/extra_fit.py)", "langs": {}}
+    P = {"native_gap_rate_at_bar": NATIVE_FA,
+         "fitted_on": f"FLEURS train, {a.clips} native recordings per language, planted "
+         "(bench/sound_feedback/extra_fit.py)", "langs": {},
+         "note": "Extra-sound evidence was measured and left out of the 1.1.6 package "
+         "(results/sound_feedback_2026-12.md, part 4); these bars are kept to reproduce that measurement."}
     for lg in langs:
-        P["extra"]["langs"][lg] = fit_lang(lg, a.clips)
-        print(lg, P["extra"]["langs"][lg], flush=True)
+        P["langs"][lg] = fit_lang(lg, a.clips)
+        print(lg, P["langs"][lg], flush=True)
     if set(langs) == set(D.LANGS):
-        OUT.write_text(json.dumps(P, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print("wrote", OUT)
+        BARS.write_text(json.dumps(P, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print("wrote", BARS)
 
 
 if __name__ == "__main__":

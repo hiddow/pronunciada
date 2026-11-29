@@ -180,17 +180,17 @@ class SentenceResult:
         """Strict two-way check of one sound: "was it the expected sound or `against`?"
         (pronunciada.contrast.contrast). Without `against`, the most likely other sound of the
         language is used. Returns {expected, against, prob, margin, named}; prob is
-        P(the expected sound was said | one of the two was). It reads the cached evidence and
-        changes no score."""
+        P(the expected sound was said | one of the two was). New in 1.1.6. It reads the cached
+        evidence and changes no score."""
         from .contrast import contrast
 
         return contrast(self, word_index, phone_index, against)
 
     def sound_feedback(self, **kw) -> dict:
-        """Sound-level feedback in three tiers with confidences (which sound was off, a
-        mouth-level hint, the exact sound heard) plus extra sounds
-        (pronunciada.sound_feedback.sound_feedback). It reads the cached evidence and changes no
-        score."""
+        """Sound-level feedback in three tiers with confidences: which sound was off, a
+        mouth-level hint and the exact sound heard, the last two given only when confident
+        (pronunciada.sound_feedback.sound_feedback). New in 1.1.6 and subject to change; the
+        stable call is contrast(). It reads the cached evidence and changes no score."""
         from .sound_feedback import sound_feedback
 
         return sound_feedback(self, **kw)

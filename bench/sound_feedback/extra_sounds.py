@@ -1,5 +1,8 @@
-"""Extra sounds: something was said between two expected sounds that the text does not have
-(numpy only).
+"""Extra sounds: something was said between two expected sounds that the text does not have.
+
+MEASURED AND LEFT OUT OF THE PACKAGE (1.1.6): on real learner speech only 22 % of the annotated
+added sounds were found (results/sound_feedback_2026-12.md, part 4). This module stays under
+bench/ so that the measurement can be reproduced; nothing in pronunciada imports it.
 
     extra_sounds(result) -> [{"kind": "extra", "after": {"word_index", "phone_index"} | None,
                               "before": {...} | None, "word_index", "time", "heard",
@@ -9,30 +12,41 @@ For every gap between two neighbouring expected sounds (and before the first / a
 the reference lattice is re-scored with one more sound inserted there, for every sound of the
 language (pronunciada.contrast.chain_scores, the full sum over alignments). margin = the best
 inserted sound's log-likelihood minus the unchanged reference's; confidence is a logistic of it
-(pronunciada/data/coach/sound_feedback.json "extra", fitted on planted cases: a native recording
-whose reference lost one sound). An item is returned when confidence >= the fitted bar.
-
-Extra sounds are reported on their own: they never change a sound's probability or its entry in
-sound_feedback(), and they are not folded into the neighbouring sounds' grades.
+(results/tables/sound_feedback_extra_bars.json, fitted on planted cases by
+bench/sound_feedback/extra_fit.py). An item is returned when confidence >= the fitted bar.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from . import contrast as C
-from .lattice import slots_from_reference
-from .text.ipa import to_ids
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from pronunciada import contrast as C
+from pronunciada.lattice import slots_from_reference
+from pronunciada.text.ipa import to_ids
 
 FRAME = 0.02
 T0 = 0.03
+BARS = Path(__file__).resolve().parents[2] / "results" / "tables" / "sound_feedback_extra_bars.json"
+
+
+@lru_cache(maxsize=1)
+def bars() -> dict:
+    """Per-language slope / bias / bar of the extra-sound confidence ({} when not fitted)."""
+    try:
+        return json.loads(BARS.read_text(encoding="utf-8")).get("langs", {})
+    except (FileNotFoundError, OSError):
+        return {}
 
 
 def slot_gap_margins(lpa: np.ndarray, slots: list, lang: str, gaps=None) -> tuple[list[int], np.ndarray, list]:
     """(gaps, margin per gap, best inserted sound per gap) for a slot list: the log-likelihood
     with the best single sound of the language inserted after slot g (g = -1: before the first)
     minus the log-likelihood of the slot list itself."""
-    from .align import emission_table, forward_log
-    from .lattice import build_lattice
+    from pronunciada.align import emission_table, forward_log
+    from pronunciada.lattice import build_lattice
 
     n = len(slots)
     gaps = list(range(-1, n)) if gaps is None else list(gaps)
@@ -58,13 +72,11 @@ def confidence(margin: float, P: dict) -> float:
 def extra_sounds(result, omitted=(), min_confidence: float | None = None) -> list[dict]:
     """Extra-sound items of a SentenceResult, most confident first. [] when the calibration is
     not shipped or nothing clears the bar."""
-    from .sound_feedback import params
-
     c = getattr(result, "_pronunciada", None)
     if c is None or c.get("lpa") is None:
         return []
     ref, ev, lpa = c["ref"], c["ev"], c["lpa"]
-    P = ((params() or {}).get("extra") or {}).get("langs", {}).get(ref.lang)
+    P = bars().get(ref.lang)
     if not P:
         return []
     if not np.isfinite(ev.L_can) or ev.L_can <= -1e5 or not len(ref.phones):
@@ -98,4 +110,4 @@ def extra_sounds(result, omitted=(), min_confidence: float | None = None) -> lis
     return out
 
 
-__all__ = ["extra_sounds", "gap_margins", "slot_gap_margins", "confidence"]
+__all__ = ["extra_sounds", "gap_margins", "slot_gap_margins", "confidence", "bars"]
