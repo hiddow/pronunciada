@@ -766,7 +766,7 @@ def page() -> str:
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pronunciada.dev/benchmarks/">
-<meta property="og:image" content="https://pronunciada.dev/assets/social.jpg">
+<meta property="og:image" content="https://pronunciada.dev/assets/social-sota.jpg">
 <link rel="canonical" href="https://pronunciada.dev/benchmarks/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">

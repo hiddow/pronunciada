@@ -4,7 +4,7 @@
 
 The diagram is real output: the waveform of site/samples/en-learner-1.mp3 cut at the word
 boundaries in site/samples/en-learner-1.json, with each word's acceptance probability. Words
-below 0.5 are boxed. Outputs docs/assets/banner.jpg (1200x400) and docs/assets/social.jpg
+below 0.5 are boxed. Outputs docs/assets/banner-sota.jpg (1200x400) and docs/assets/social.jpg
 (1280x640) at 2x, and the plain gradient site/assets/gradient.jpg.
 """
 from __future__ import annotations
@@ -135,6 +135,6 @@ def backdrop() -> str:
 if __name__ == "__main__":
     render(backdrop(), ROOT / "site/assets/gradient.jpg", 1536, 520, scale=1)
 
-    render(banner(), ROOT / "docs/assets/banner.jpg", 1200, 400)
+    render(banner(), ROOT / "docs/assets/banner-sota.jpg", 1200, 400)
     render(social(), ROOT / "docs/assets/social.jpg", 1280, 640)
-    print("wrote docs/assets/banner.jpg and docs/assets/social.jpg")
+    print("wrote docs/assets/banner-sota.jpg and docs/assets/social.jpg")

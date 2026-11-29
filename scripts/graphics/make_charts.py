@@ -2,7 +2,7 @@
 
     python scripts/graphics/make_charts.py
 
-Outputs docs/assets/chart-systems.png, chart-headtohead.png, chart-languages.png, chart-speed.png and chart-tally.png (920 px wide,
+Outputs docs/assets/chart-systems.png, chart-headtohead.png, chart-detection.png, chart-speed.png and chart-azure.png (920 px wide,
 2x, so the lettering stays readable at README width). Every number is read from the scoreboard tables, which `python -m bench.scoreboard`
 generates from results/tables/*.json, so the charts cannot drift from the published results.
 """
@@ -276,7 +276,7 @@ if __name__ == "__main__":
     render(page("10 languages: changed-word detection", dumbbell(l),
                 "Native FLEURS test recordings, 150 per language, scored against a reference with one word replaced by a "
                 f"word one phoneme away. Area under the ROC curve for the replaced word, higher is better. Not a test on learner speech. {star}"),
-           out / "chart-languages.png", W, height(len(l), 38, 40 + 112))
+           out / "chart-detection.png", W, height(len(l), 38, 40 + 112))
     s = systems()
     render(page("Overall score on real learner speech", bars(s, ticks=(0, .25, .75, 1.0), chance=0.5, label_w=336),
                 "How often a system puts two learner recordings in the same order as human judges, averaged over the languages "
@@ -304,5 +304,5 @@ if __name__ == "__main__":
                 f"ahead, {total[2]} not significantly different, {total[3]} significantly behind (paired tests, p &lt; 0.05). "
                 "Learner speech with expert marks exists for English and Mandarin only; the other languages use native speech with altered prompts and Common Voice.",
                 legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Azure significantly ahead"))),
-           out / "chart-tally.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
-    print("wrote chart-systems.png, chart-headtohead.png, chart-languages.png, chart-speed.png, chart-tally.png")
+           out / "chart-azure.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
+    print("wrote chart-systems.png, chart-headtohead.png, chart-detection.png, chart-speed.png, chart-azure.png")

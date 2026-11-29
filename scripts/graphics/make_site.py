@@ -199,7 +199,7 @@ def readme_images() -> None:
     card = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{CARD_CSS.replace('GRADIENT', gradient)}</style></head><body>"
     word = head + figure_word() + "</body></html>"            # the worked example of the page, on the dark card
     render(word, ROOT / "docs/assets/word.png", 920, height_of(word, 920))
-    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/stats.jpg", 920, 196)
+    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/key-figures.jpg", 920, 196)
     langs = re.search(r'<div class="langs">.*?</div>', page, re.S).group(0)
     card_html = head.replace("url(assets/gradient.jpg)", f"url('{(ROOT / 'site/assets/gradient.jpg').as_uri()}')") + langs + "</body></html>"
     render(card_html, ROOT / "docs/assets/languages.jpg", 920, height_of(card_html, 920))
@@ -221,4 +221,4 @@ if __name__ == "__main__":
     space.write_text(re.sub(r"(<!-- gen:stats -->).*?(<!-- /gen:stats -->)", lambda m: f"{m.group(1)}\n{stats()}\n{m.group(2)}", text, flags=re.S),
                      encoding="utf-8")
     readme_images()
-    print(f"filled {len(BLOCKS)} blocks in site/index.html and the figures in huggingface/space_static/index.html; wrote docs/assets/word.png, stats.jpg and languages.jpg")
+    print(f"filled {len(BLOCKS)} blocks in site/index.html and the figures in huggingface/space_static/index.html; wrote docs/assets/word.png, key-figures.jpg and languages.jpg")

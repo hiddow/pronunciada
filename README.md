@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.jpg" alt="Pronunciada: state-of-the-art pronunciation assessment that runs on your device. The waveform of a learner saying 'It was a beautiful day for a float', cut at the word boundaries, with the probability given to each word." width="100%">
+  <img src="docs/assets/banner-sota.jpg" alt="Pronunciada: state-of-the-art pronunciation assessment that runs on your device. The waveform of a learner saying 'It was a beautiful day for a float', cut at the word boundaries, with the probability given to each word." width="100%">
 </p>
 
 <h1 align="center">Pronunciada</h1>
@@ -29,7 +29,7 @@ Pronunciada scores a language learner's pronunciation sound by sound, in 10 lang
 
 It needs no GPU and no network. A sentence is scored in about 40 ms on a laptop CPU with a 71 MB model, and the audio never leaves the machine.
 
-![Key figures: 119 significant wins and no significant loss against five other systems, 10 languages, a 71 MB small model, 41 ms per sentence on a laptop CPU.](docs/assets/stats.jpg)
+![Key figures: 119 significant wins and no significant loss against five other systems, 10 languages, a 71 MB small model, 41 ms per sentence on a laptop CPU.](docs/assets/key-figures.jpg)
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
@@ -90,11 +90,11 @@ Behind these scores are 163 single comparisons: one system, one measure, one tes
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 
-![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 15, 4, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 3, 3, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](docs/assets/chart-tally.png)
+![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 15, 4, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 3, 3, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](docs/assets/chart-azure.png)
 
 One of those tests runs the same way in all 10 languages. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch. It is not a test on learner speech.
 
-![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-languages.png)
+![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-detection.png)
 
 These results use the full 260 MB model. The 71 MB model scores 0.828 overall where the full model scores 0.831, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. A request to Azure for a nine-second sentence took about two seconds.
 

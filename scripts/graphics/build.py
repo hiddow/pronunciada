@@ -15,5 +15,5 @@ HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
     for script in ("make_logo.py", "make_banner.py", "make_charts.py", "make_site.py", "make_benchmarks.py"):      # make_video.py and make_cli_gif.py are run by hand
         runpy.run_path(str(HERE / script), run_name="__main__")
-    shutil.copy2(ROOT / "docs/assets/social.jpg", ROOT / "site/assets/social.jpg")
+    shutil.copy2(ROOT / "docs/assets/social.jpg", ROOT / "site/assets/social-sota.jpg")
     print("copied site assets")
