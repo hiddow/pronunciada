@@ -54,6 +54,8 @@ Options:
                       column
   --num-samples N     length of the recording in samples, with --posteriors
   --prosody 0         do not score tones or word stress: sound-based scores only
+  --delivery 0        skip the human-scale scores (0-10 sentence and word
+                      scores, 0-2 sound scores, nativeness)
   --repeat N          score each clip N times and report the last (timing)
   --benchmark         with --list: after one warm-up pass, score every clip
                       --repeat times and print load time, time per clip
@@ -270,6 +272,7 @@ int main(int argc, char *argv[]) {
   config.num_threads = atoi(opt.count("num-threads") ? opt["num-threads"].c_str() : "0");
   config.debug = debug;
   config.prosody = !opt.count("prosody") || opt["prosody"] != "0";
+  config.delivery = !opt.count("delivery") || opt["delivery"] != "0";
   float strictness = opt.count("strictness") ? static_cast<float>(atof(opt["strictness"].c_str())) : 0.5f;
   int repeat = opt.count("repeat") ? atoi(opt["repeat"].c_str()) : 1;
 

@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "pronunciada/csrc/pronunciation-aligner.h"
+#include "pronunciada/csrc/pronunciation-delivery.h"
 #include "pronunciada/csrc/pronunciation-lattice.h"
 #include "pronunciada/csrc/pronunciation-math.h"
 
@@ -148,7 +149,7 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
     fprintf(stderr, "pronunciada: %s\n", error.c_str());
     return false;
   }
-  if (prosody_) {
+  if (b.Has("pitch/resample_taps")) {
     pitch_taps_ = b.Doubles("pitch/resample_taps");
     pitch_skip_ = b.Ints("pitch/resample_skip")[0];
   }
@@ -171,6 +172,96 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
     prosody_word_coef_ = b.Doubles("prosody_word/coef");
     prosody_word_c_len_ = b.Scalar("prosody_word/c_len");
     prosody_word_c_str_ = b.Scalar("prosody_word/c_str");
+  }
+  // ---- human-scale scores
+  delivery_ = config.delivery && b.Has("layers/keys");
+  if (delivery_) {
+    std::vector<std::string> keys = b.Lines("layers/keys");
+    std::vector<std::string> outs = b.Lines("layers/outputs");
+    for (size_t k = 0; k != keys.size(); ++k) layer_output_[keys[k]] = outs[k];
+    has_word_score_ = b.Has("model/word_score/num");
+    if (has_word_score_) {
+      word_score_.Load(b, "word_score");
+      word_score_proj_ = LoadProjection(b, "word_score_proj/");
+    }
+    has_sound_score_ = b.Has("model/sound_score/num");
+    if (has_sound_score_) {
+      sound_score_.Load(b, "sound_score");
+      sound_score_blend_ = b.Scalar("sound_score/blend");
+      ctx_mu_ = b.Floats("sound_ctx/mu");
+      ctx_sd_ = b.Floats("sound_ctx/sd");
+      ctx_w_ = b.Floats("sound_ctx/W");
+      ctx_b_ = b.Floats("sound_ctx/b");
+      proto_mu_ = b.Floats("sound_proto/mu");
+      proto_sd_ = b.Floats("sound_proto/sd");
+      proto_p_ = b.Floats("sound_proto/P");
+      std::vector<std::string> ph = b.Lines("sound_proto/phones");
+      for (size_t i = 0; i != ph.size(); ++i) proto_index_[ph[i]] = i;
+      has_sound_rank_ = b.Has("model/sound_rank/num");
+      if (has_sound_rank_) {
+        sound_rank_.Load(b, "sound_rank");
+        sound_rank_weight_ = b.Scalar("sound_rank/weight");
+      }
+    }
+    sentence_proj_ = LoadProjection(b, "sentence_proj/");
+    for (const std::string &c : sentence_.NumColumns()) {
+      sentence_reads_delivery_ = sentence_reads_delivery_ || c == "v_int_mean";
+    }
+    seq_ = SentenceHead::Create(b, &error);
+    if (!seq_ && !error.empty()) {
+      fprintf(stderr, "pronunciada: %s\n", error.c_str());
+      return false;
+    }
+    if (seq_) {
+      seq_weight_ = b.Scalar("seq/weight");
+      seq_sound_weight_ = b.Scalar("seq/sound_weight");
+      seq_word_weight_ = b.Scalar("seq/word_weight");
+    }
+    if (b.Has("nativeness/layers")) {
+      nat_layers_ = b.Lines("nativeness/layers");
+      nat_mu_ = b.Doubles("nativeness/mu");
+      nat_sd_ = b.Doubles("nativeness/sd");
+      nat_w_ = b.Doubles("nativeness/W");
+      nat_b_ = b.Scalar("nativeness/b");
+      nat_ref_ = b.Doubles("nativeness/reference");
+      nat_calib_ = b.Doubles("nativeness/calibration");
+      if (b.Has("nativeness/penalty")) nat_penalty_ = b.Doubles("nativeness/penalty");
+    }
+    if (b.Has("sentence_recal/scores")) {
+      for (const std::string &k : b.Lines("sentence_recal/scores")) {
+        recal_[k] = b.Doubles("sentence_recal/" + k);
+      }
+    }
+    // every layer these read, plus the prosody model's
+    std::vector<std::string> need;
+    auto add_key = [&](const std::string &key) {
+      std::string k = key.substr(0, key.find('.'));
+      const std::string &name = layer_output_.at(k);
+      if (std::find(need.begin(), need.end(), name) == need.end()) need.push_back(name);
+    };
+    for (const std::string &k : word_score_proj_.layers) add_key(k);
+    for (const std::string &k : sentence_proj_.layers) add_key(k);
+    for (const std::string &k : nat_layers_) add_key(k);
+    if (seq_) {
+      for (const std::string &k : seq_->Layers()) add_key(k);
+    }
+    if (has_sound_score_) {
+      for (const char *k : {"enc1", "enc3", "enc5"}) add_key(k);
+    }
+    for (const std::string &name : need) {
+      if (model_ && !model_->HasOutput(name)) {
+        fprintf(stderr,
+                "pronunciada: the model file does not declare the internal "
+                "layer '%s'; the human-scale scores are skipped. Use the "
+                "scoring copy of the model (model.q4.scoring.onnx).\n",
+                name.c_str());
+        delivery_ = false;
+        break;
+      }
+      if (std::find(layers_.begin(), layers_.end(), name) == layers_.end()) {
+        layers_.push_back(name);
+      }
+    }
   }
   if (b.Has("stress_rel/coef")) {
     rel_mu_ = b.Doubles("stress_rel/rel_mu");
@@ -196,6 +287,19 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
             prosody_ ? (layers_.empty() ? "pitch only" : "yes") : "no");
   }
   return true;
+}
+
+PronunciationScorer::Impl::Projection PronunciationScorer::Impl::LoadProjection(
+    const Bundle &b, const std::string &prefix) {
+  Projection p;
+  if (!b.Has(prefix + "W")) return p;
+  p.layers = b.Lines(prefix + "layers");
+  p.names = b.Lines(prefix + "names");
+  p.mu = b.Doubles(prefix + "mu");
+  p.sd = b.Doubles(prefix + "sd");
+  p.w = b.Doubles(prefix + "W");
+  p.b = b.Doubles(prefix + "b");
+  return p;
 }
 
 // Word-level contrast factor (pronunciada/contrast_word.py): 1 while the
@@ -556,6 +660,176 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       zs[i] = Minimum(zs[i], cap[i]);
     }
   }
+  // ---- tones and word stress, from the audio and the alignment
+  PitchTrack track;
+  std::vector<SyllableProsody> tones;
+  bool have_track = false;
+  if ((prosody_ || delivery_) && samples) {
+    track = TrackPitch(samples, num_samples, pitch_taps_, pitch_skip_);
+    have_track = true;
+  }
+  if (prosody_ && samples) {
+    tones = prosody_->Score(track, samples, num_samples, target, ev, acoustic);
+  }
+  bool is_tone = prosody_ && prosody_->IsTone();
+
+  // ---- internal layers: per sound, per word, per utterance
+  bool scores = delivery_ && acoustic && samples && !pitch_taps_.empty();
+  auto layer = [&](const std::string &key) -> const std::vector<float> * {
+    auto it = acoustic->layers.find(layer_output_.at(key));
+    return it == acoustic->layers.end() ? nullptr : &it->second;
+  };
+  auto dim_of = [&](const std::string &key) {
+    return acoustic->layer_dim.at(layer_output_.at(key));
+  };
+  std::map<std::string, std::vector<float>> pooled;  // key -> mean ++ std
+  std::map<std::string, std::vector<float>> sound_means;
+  std::vector<std::pair<int32_t, int32_t>> segs = SpeechSegments(ev);
+  if (scores) {
+    for (const auto &kv : layer_output_) {
+      const std::vector<float> *v = layer(kv.first);
+      if (!v) continue;
+      pooled[kv.first] = PoolLayer(*v, T, dim_of(kv.first), segs);
+      int32_t dim = dim_of(kv.first);
+      std::vector<float> &m = sound_means[kv.first];
+      m.resize(static_cast<size_t>(n) * dim);
+      std::vector<std::pair<int32_t, int32_t>> win = SoundWindows(ev, T);
+      for (int32_t i = 0; i != n; ++i) {
+        MeanFrames(*v, dim, win[i].first, win[i].second, &m[static_cast<size_t>(i) * dim]);
+      }
+    }
+  }
+  // a projection of pooled vectors: z = ((x - mu) / sd) @ W + b
+  auto project = [&](const Projection &p, const std::vector<std::vector<float>> &parts,
+                     std::vector<double> *z) {
+    std::vector<double> x;
+    for (const auto &v : parts) x.insert(x.end(), v.begin(), v.end());
+    size_t no = p.names.size();
+    z->assign(no, 0.0);
+    std::vector<double> zz(x.size());
+    for (size_t i = 0; i != x.size(); ++i) zz[i] = (x[i] - p.mu[i]) / p.sd[i];
+    for (size_t j = 0; j != no; ++j) {
+      double acc = 0.0;
+      for (size_t i = 0; i != x.size(); ++i) acc += zz[i] * p.w[i * no + j];
+      (*z)[j] = acc + p.b[j];
+    }
+  };
+  auto pooled_part = [&](const std::string &key) {
+    size_t dot = key.find('.');
+    const std::vector<float> &v = pooled.at(key.substr(0, dot));
+    if (dot == std::string::npos) return v;
+    size_t h = v.size() / 2;
+    return key.substr(dot + 1) == "mean" ? std::vector<float>(v.begin(), v.begin() + h)
+                                         : std::vector<float>(v.begin() + h, v.end());
+  };
+
+  // ---- the 0-2 sound score (English): per-sound layer inputs
+  std::vector<double> sreg;      // reported 0-2 score
+  std::vector<double> sblend;    // the score the word model reads
+  std::vector<double> splen, spstr;
+  if (scores && has_sound_score_) {
+    int32_t d1 = dim_of("enc1"), d3 = dim_of("enc3"), d5 = dim_of("enc5");
+    int32_t d = d1 + d3 + d5;
+    std::vector<float> V(static_cast<size_t>(n) * d);
+    for (int32_t i = 0; i != n; ++i) {
+      float *o = &V[static_cast<size_t>(i) * d];
+      o = std::copy_n(&sound_means["enc1"][static_cast<size_t>(i) * d1], d1, o);
+      o = std::copy_n(&sound_means["enc3"][static_cast<size_t>(i) * d3], d3, o);
+      std::copy_n(&sound_means["enc5"][static_cast<size_t>(i) * d5], d5, o);
+    }
+    // cosine to the native prototype of the expected sound (best over its
+    // accepted variants), best cosine to any other sound, their margin
+    int32_t np = static_cast<int32_t>(proto_index_.size());
+    std::vector<double> pc(n, kNaN), po(n, kNaN), pm(n, kNaN), ph(n, 0.0);
+    std::vector<float> z(d);
+    for (int32_t i = 0; i != n; ++i) {
+      double norm = 0.0;
+      for (int32_t c = 0; c != d; ++c) {
+        z[c] = (V[static_cast<size_t>(i) * d + c] - proto_mu_[c]) / proto_sd_[c];
+        norm += static_cast<double>(z[c]) * z[c];
+      }
+      float nf = static_cast<float>(std::sqrt(norm)) + 1e-8f;
+      for (float &v : z) v /= nf;
+      std::vector<int32_t> acc;
+      auto it = proto_index_.find(target.sounds[i].ipa);
+      if (it != proto_index_.end()) acc.push_back(it->second);
+      for (const auto &a : target.sounds[i].alts) {
+        auto jt = proto_index_.find(a.first);
+        if (jt != proto_index_.end()) acc.push_back(jt->second);
+      }
+      if (acc.empty()) continue;
+      std::vector<float> cosv(np);
+      for (int32_t q = 0; q != np; ++q) {
+        float acc_c = 0.0f;
+        for (int32_t c = 0; c != d; ++c) acc_c += z[c] * proto_p_[static_cast<size_t>(q) * d + c];
+        cosv[q] = acc_c;
+      }
+      float ce = -INFINITY, bo = -1.0f;
+      std::vector<char> mine(np, 0);
+      for (int32_t q : acc) {
+        ce = std::max(ce, cosv[q]);
+        mine[q] = 1;
+      }
+      bool any_other = false;
+      float best_other = -INFINITY;
+      for (int32_t q = 0; q != np; ++q) {
+        if (!mine[q]) {
+          best_other = std::max(best_other, cosv[q]);
+          any_other = true;
+        }
+      }
+      if (any_other) bo = best_other;
+      pc[i] = ce;
+      po[i] = bo;
+      pm[i] = ce - bo;  // in single precision, as production
+      ph[i] = 1.0;
+    }
+    tab.num["proto_cos"] = pc;
+    tab.num["proto_other"] = po;
+    tab.num["proto_margin"] = pm;
+    tab.num["proto_has"] = ph;
+    // the sound with its neighbours, projected
+    std::vector<double> cp(n), ca(n), cc(n);
+    std::vector<float> x(3 * static_cast<size_t>(d));
+    for (int32_t i = 0; i != n; ++i) {
+      std::fill(x.begin(), x.end(), 0.0f);
+      if (i > 0) std::copy_n(&V[static_cast<size_t>(i - 1) * d], d, x.begin());
+      std::copy_n(&V[static_cast<size_t>(i) * d], d, x.begin() + d);
+      if (i + 1 < n) std::copy_n(&V[static_cast<size_t>(i + 1) * d], d, x.begin() + 2 * d);
+      double acc[3] = {0, 0, 0};
+      for (size_t c = 0; c != x.size(); ++c) {
+        float zc = (x[c] - ctx_mu_[c]) / ctx_sd_[c];
+        for (int j = 0; j != 3; ++j) acc[j] += static_cast<double>(zc) * ctx_w_[c * 3 + j];
+      }
+      cp[i] = static_cast<float>(acc[0] + ctx_b_[0]);
+      ca[i] = static_cast<float>(acc[1] + ctx_b_[1]);
+      cc[i] = static_cast<float>(acc[2] + ctx_b_[2]);
+    }
+    tab.num["ctx_proj"] = cp;
+    tab.num["ctx_any"] = ca;
+    tab.num["ctx_clear"] = cc;
+    sreg.resize(n);
+    sblend.resize(n);
+    splen.resize(n);
+    spstr.resize(n);
+    for (int32_t i = 0; i != n; ++i) {
+      std::vector<double> row = sound_score_.Row(tab, i);
+      double reg = sound_score_.Predict("reg", row);
+      double pl = sound_score_.Predict("len", row);
+      double ps = Minimum(sound_score_.Predict("str", row), pl);
+      double bl = (Clip(reg, 0.0, 2.0) + sound_score_blend_ * (pl + ps)) /
+                  (1.0 + sound_score_blend_);
+      splen[i] = pl;
+      spstr[i] = ps;
+      sblend[i] = bl;
+      sreg[i] = bl;
+      if (has_sound_rank_ && sound_rank_weight_ > 0) {
+        double lt2 = sound_rank_.Predict("lt2", row);
+        sreg[i] = (bl + sound_rank_weight_ * 2.0 * (1.0 - lt2)) / (1.0 + sound_rank_weight_);
+      }
+    }
+  }
+
   Table W = WordTable(tab, uzl, uzs, ureg);
   std::vector<double> wzl(nw), wzs(nw), wreg(nw);
   for (int32_t k = 0; k != nw; ++k) word_.Logits(word_.Row(W, k), &wzl[k], &wzs[k]);
@@ -565,8 +839,203 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     wreg[k] = word_reg_.Predict("reg", word_reg_.Row(W, k));
   }
   Table S = SentenceTable(tab, uzl, uzs, ureg, W, wzl, wzs, wreg, dur);
+  // ---- delivery measures, the 0-10 word score, the sentence inputs
+  std::vector<double> wscore = wreg;  // reported 0-10 word score
+  std::map<std::string, double> dv;
+  if (scores) {
+    DeliveryInput din;
+    din.samples = samples;
+    din.num_samples = num_samples;
+    din.fbank = acoustic->fbank.data();
+    din.num_fbank = acoustic->num_fbank;
+    din.log_probs = lp;
+    din.num_frames = T;
+    din.vocab = V;
+    din.target = &target;
+    din.ev = &ev;
+    din.token_id = &token_id_;
+    din.track = have_track ? &track : nullptr;
+    dv = DeliveryFeatures(din);
+    if (!sentence_proj_.Empty()) {
+      std::vector<std::vector<float>> parts;
+      for (const std::string &k : sentence_proj_.layers) parts.push_back(pooled_part(k));
+      std::vector<double> z;
+      project(sentence_proj_, parts, &z);
+      for (size_t j = 0; j != z.size(); ++j) dv[sentence_proj_.names[j]] = z[j];
+    }
+    for (const std::string &c : sentence_.NumColumns()) {
+      auto it = dv.find(c);
+      if (it != dv.end()) S.num[c] = {it->second};
+    }
+    if (has_word_score_) {
+      // the word's own frames of the projection's layers, mean ++ std
+      std::vector<std::pair<int32_t, int32_t>> spans = WordFrameSpans(target, ev, T);
+      size_t no = word_score_proj_.names.size();
+      std::vector<std::vector<double>> zcols(no, std::vector<double>(nw));
+      for (int32_t k = 0; k != nw; ++k) {
+        std::vector<int32_t> frames;
+        for (int32_t t = spans[k].first; t < spans[k].second; ++t) frames.push_back(t);
+        std::vector<std::vector<float>> parts;
+        for (const std::string &key : word_score_proj_.layers) {
+          int32_t dim = dim_of(key);
+          std::vector<float> v(2 * static_cast<size_t>(dim));
+          MeanStdFrames(*layer(key), dim, frames, v.data());
+          parts.push_back(std::move(v));
+        }
+        std::vector<double> z;
+        project(word_score_proj_, parts, &z);
+        for (size_t j = 0; j != no; ++j) zcols[j][k] = z[j];
+      }
+      for (size_t j = 0; j != no; ++j) W.num[word_score_proj_.names[j]] = zcols[j];
+      bool reads_ss = false;
+      for (const std::string &c : word_score_.NumColumns()) reads_ss = reads_ss || c == "ss_mean";
+      if (reads_ss) {
+        // per word, from the sound-score model: mean and lowest score, lowest
+        // P(strict) and P(lenient), share of sounds below 1.5
+        std::vector<double> c0(nw, kNaN), c1(nw, kNaN), c2(nw, kNaN), c3(nw, kNaN), c4(nw, kNaN);
+        if (!sblend.empty()) {
+          for (int32_t k = 0; k != nw; ++k) {
+            std::vector<double> b, below;
+            double ps = kInf, pl = kInf;
+            for (int32_t i = target.words[k].first_sound; i != target.words[k].end_sound; ++i) {
+              if (!IsFinite(sblend[i])) continue;
+              b.push_back(sblend[i]);
+              below.push_back(sblend[i] < 1.5 ? 1.0 : 0.0);
+              ps = std::min(ps, spstr[i]);
+              pl = std::min(pl, splen[i]);
+            }
+            if (b.empty()) continue;
+            c0[k] = SumPairwise(b) / b.size();
+            c1[k] = *std::min_element(b.begin(), b.end());
+            c2[k] = ps;
+            c3[k] = pl;
+            c4[k] = SumPairwise(below) / below.size();
+          }
+        }
+        W.num["ss_mean"] = c0;
+        W.num["ss_min"] = c1;
+        W.num["ss_pstr_min"] = c2;
+        W.num["ss_plen_min"] = c3;
+        W.num["ss_share_below"] = c4;
+      }
+      for (int32_t k = 0; k != nw; ++k) {
+        wscore[k] = word_score_.Predict("reg", word_score_.Row(W, k));
+      }
+    }
+    if (!sblend.empty()) {
+      // utterance summaries of the sound and word scores
+      auto share = [](const std::vector<double> &v, double thr) {
+        std::vector<double> b;
+        for (double x : v) b.push_back(x < thr ? 1.0 : 0.0);
+        return SumPairwise(b) / b.size();
+      };
+      auto mean = [](const std::vector<double> &v) { return SumPairwise(v) / v.size(); };
+      std::vector<double> v, ps, pl, w;
+      for (int32_t i = 0; i != n; ++i) {
+        if (!IsFinite(sblend[i])) continue;
+        v.push_back(sblend[i]);
+        ps.push_back(spstr[i]);
+        pl.push_back(splen[i]);
+      }
+      for (double x : wscore) {
+        if (IsFinite(x)) w.push_back(x);
+      }
+      auto set = [&S](const char *k, double x) { S.num[k] = {x}; };
+      if (!v.empty()) {
+        set("u_ss_mean", mean(v));
+        set("u_ss_min", *std::min_element(v.begin(), v.end()));
+        set("u_ss_p10", Quantile(v, 0.10));
+        set("u_ss_below15", share(v, 1.5));
+        set("u_ss_below10", share(v, 1.0));
+        set("u_pstr_mean", mean(ps));
+        set("u_pstr_min", *std::min_element(ps.begin(), ps.end()));
+        set("u_plen_mean", mean(pl));
+        set("u_plen_min", *std::min_element(pl.begin(), pl.end()));
+      }
+      if (!w.empty()) {
+        set("u_w_mean", mean(w));
+        set("u_w_min", *std::min_element(w.begin(), w.end()));
+        set("u_w_p10", Quantile(w, 0.10));
+        set("u_w_below5", share(w, 5.0));
+        set("u_w_below7", share(w, 7.0));
+      }
+    }
+  }
+  if (!scores) {
+    // without the speech model's layers: the sound score of the sound model
+    sblend.clear();
+  }
+  if (sreg.empty() && scores) {
+    sreg = ureg;
+    if (has_sound_) {
+      for (int32_t i = 0; i != n; ++i) sreg[i] = sound_.Predict("reg", sound_.Row(tab, i));
+    }
+  }
+  std::vector<double> srow = sentence_.Row(S, 0);
   double sent_zl = 0.0, sent_zs = 0.0;
-  sentence_.Logits(sentence_.Row(S, 0), &sent_zl, &sent_zs);
+  sentence_.Logits(srow, &sent_zl, &sent_zs);
+  double sent_reg[4] = {kNaN, kNaN, kNaN, kNaN};
+  static const char *const kHeads[4] = {"reg_accuracy", "reg_fluency", "reg_prosodic",
+                                        "reg_total"};
+  if (scores) {
+    for (int j = 0; j != 4; ++j) {
+      if (sentence_.HasHead(kHeads[j])) sent_reg[j] = sentence_.Predict(kHeads[j], srow);
+    }
+    if (seq_) {
+      // the sequence head, blended into the 0-10 scores
+      std::map<std::string, double> utt = dv;
+      for (const auto &kv : S.num) utt[kv.first] = kv.second[0];
+      std::map<std::string, std::vector<float>> means;
+      for (const std::string &k : seq_->Layers()) means[k] = sound_means.at(k);
+      SentenceHead::Output o = seq_->Run(means, tab, target, utt);
+      if (o.ok) {
+        for (int j = 0; j != 4; ++j) {
+          sent_reg[j] = Clip((1 - seq_weight_) * sent_reg[j] + seq_weight_ * o.sentence[j],
+                             0.0, 10.0);
+        }
+        if (seq_sound_weight_ != 0 && o.sound.size() == static_cast<size_t>(n)) {
+          for (int32_t i = 0; i != n; ++i) {
+            sreg[i] = Clip((1 - seq_sound_weight_) * sreg[i] + seq_sound_weight_ * o.sound[i],
+                           0.0, 2.0);
+          }
+        }
+        if (seq_word_weight_ != 0 && o.word.size() == static_cast<size_t>(nw)) {
+          for (int32_t k = 0; k != nw; ++k) {
+            if (IsFinite(o.word[k])) {
+              wscore[k] = Clip((1 - seq_word_weight_) * wscore[k] + seq_word_weight_ * o.word[k],
+                               0.0, 10.0);
+            }
+          }
+        }
+      }
+    }
+    if (!nat_layers_.empty()) {
+      // how native the recording sounds, from the pooled layers
+      std::vector<double> x;
+      bool all = true;
+      for (const std::string &k : nat_layers_) {
+        auto it = pooled.find(k);
+        if (it == pooled.end()) {
+          all = false;
+          break;
+        }
+        x.insert(x.end(), it->second.begin(), it->second.end());
+      }
+      if (all) {
+        std::vector<double> z(x.size());
+        for (size_t i = 0; i != x.size(); ++i) z[i] = (x[i] - nat_mu_[i]) / nat_sd_[i];
+        double raw = 0.0;
+        for (size_t i = 0; i != z.size(); ++i) raw += z[i] * nat_w_[i];
+        double u = ((raw + nat_b_) - nat_ref_[0]) / nat_ref_[1];
+        r.nativeness = 1.0 / (1.0 + std::exp(-(nat_calib_[0] * u + nat_calib_[1])));
+        if (!nat_penalty_.empty()) {
+          double pen = nat_penalty_[2] *
+                       Clip((nat_penalty_[0] - u) / nat_penalty_[1], 0.0, 1.0);
+          if (pen > 0) sent_reg[3] = Clip(sent_reg[3] - pen, 0.0, 10.0);
+        }
+      }
+    }
+  }
   std::vector<double> s_zl = zl, s_zs(n);
   for (int32_t i = 0; i != n; ++i) s_zs[i] = Minimum(zs[i], zl[i]);
   if (!fits) {
@@ -578,15 +1047,6 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     std::fill(wzs.begin(), wzs.end(), lo);
     sent_zl = sent_zs = lo;
   }
-
-  // ---- tones and word stress, from the audio and the alignment
-  PitchTrack track;
-  std::vector<SyllableProsody> tones;
-  if (prosody_ && samples) {
-    track = TrackPitch(samples, num_samples, pitch_taps_, pitch_skip_);
-    tones = prosody_->Score(track, samples, num_samples, target, ev, acoustic);
-  }
-  bool is_tone = prosody_ && prosody_->IsTone();
 
   // ---- result (Scorer._assemble)
   double s = ClipStrictness(strictness);
@@ -726,6 +1186,38 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
   }
   if (has_char_ && !tones.empty()) {
     CharScores(target, ev, tab, s_zl, s_zs, wzl, wzs, cap, tones, &r);
+  }
+  if (scores) {
+    for (int32_t i = 0; i != n; ++i) r.sounds[i].score = sreg[i];
+    for (int32_t k = 0; k != nw; ++k) r.words[k].score = wscore[k];
+    double sc[4];
+    for (int j = 0; j != 4; ++j) sc[j] = Clip(sent_reg[j] / 10.0, 0.0, 1.0);
+    if (!recal_.empty()) {
+      // Mandarin: accuracy and prosody recalibrated with the tone evidence
+      std::vector<double> t;
+      for (const SyllableScore &sy : r.syllables) {
+        if (sy.tone_prob >= 0) t.push_back(sy.tone_prob);
+      }
+      if (t.empty()) t.push_back(1.0);
+      std::vector<double> lt, below;
+      for (double x : t) {
+        lt.push_back(std::log(Clip(x, 1e-3, 1.0)));
+        below.push_back(x < 0.5 ? 1.0 : 0.0);
+      }
+      double f[7] = {sc[0], sc[1], sc[2], sc[3], SumPairwise(t) / t.size(),
+                     SumPairwise(lt) / lt.size(), SumPairwise(below) / below.size()};
+      for (const auto &kv : recal_) {
+        int j = kv.first == "accuracy" ? 0 : kv.first == "fluency" ? 1
+              : kv.first == "prosodic" ? 2 : 3;
+        double z = 0.0;
+        for (int q = 0; q != 7; ++q) z += kv.second[q + 1] * f[q];
+        sc[j] = Clip((kv.second[0] + z - 1) / 4, 0.0, 1.0);
+      }
+    }
+    r.accuracy = sc[0];
+    r.fluency = sc[1];
+    r.prosodic = sc[2];
+    r.total = sc[3];
   }
   r.prob = Sigmoid(BlendLogit(sent_zl, Minimum(sent_zs, sent_zl), s));
   r.completeness = nw ? 1.0 - static_cast<double>(n_omitted) / nw : 0.0;

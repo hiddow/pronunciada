@@ -4,12 +4,14 @@ set(sources
   pronunciation-aligner.cc
   pronunciation-bundle.cc
   pronunciation-calibrator.cc
+  pronunciation-delivery.cc
   pronunciation-features.cc
   pronunciation-lattice.cc
   pronunciation-pitch.cc
   pronunciation-prosody.cc
   pronunciation-scorer-impl.cc
   pronunciation-scorer.cc
+  pronunciation-sentence-head.cc
   pronunciation-target.cc
   wave-reader.cc
 )

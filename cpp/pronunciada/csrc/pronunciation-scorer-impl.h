@@ -5,6 +5,7 @@
 #ifndef PRONUNCIADA_CSRC_PRONUNCIATION_SCORER_IMPL_H_
 #define PRONUNCIADA_CSRC_PRONUNCIATION_SCORER_IMPL_H_
 
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -18,6 +19,7 @@
 #include "pronunciada/csrc/pronunciation-features.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
 #include "pronunciada/csrc/pronunciation-prosody.h"
+#include "pronunciada/csrc/pronunciation-sentence-head.h"
 
 namespace pronunciada {
 
@@ -113,6 +115,34 @@ class PronunciationScorer::Impl {
   std::vector<double> prosody_word_coef_;  // empty: no word-level factor
   double prosody_word_c_len_ = 0.0;
   double prosody_word_c_str_ = 0.0;
+  // human-scale scores (config.delivery)
+  struct Projection {
+    std::vector<std::string> layers;  // "enc1", or "enc1.std" for half of it
+    std::vector<std::string> names;
+    std::vector<double> mu, sd, w, b;  // w: [inputs][outputs]
+    bool Empty() const { return names.empty(); }
+  };
+  static Projection LoadProjection(const Bundle &b, const std::string &prefix);
+  bool delivery_ = false;
+  std::map<std::string, std::string> layer_output_;  // enc0 -> graph output name
+  LevelModel word_score_;
+  bool has_word_score_ = false;
+  Projection word_score_proj_;
+  LevelModel sound_score_, sound_rank_;
+  bool has_sound_score_ = false, has_sound_rank_ = false;
+  double sound_score_blend_ = 0.0, sound_rank_weight_ = 0.0;
+  std::vector<float> ctx_mu_, ctx_sd_, ctx_w_, ctx_b_;   // neighbour projections
+  std::vector<float> proto_mu_, proto_sd_, proto_p_;     // native prototypes
+  std::unordered_map<std::string, int32_t> proto_index_;
+  bool sentence_reads_delivery_ = false;
+  Projection sentence_proj_;
+  std::unique_ptr<SentenceHead> seq_;
+  double seq_weight_ = 0.0, seq_sound_weight_ = 0.0, seq_word_weight_ = 0.0;
+  std::vector<std::string> nat_layers_;
+  std::vector<double> nat_mu_, nat_sd_, nat_w_, nat_ref_, nat_calib_, nat_penalty_;
+  double nat_b_ = 0.0;
+  std::map<std::string, std::vector<double>> recal_;  // score -> ridge coefficients
+
   // stress reliability rule (empty coef: none)
   std::vector<double> rel_mu_, rel_sd_, rel_median_, rel_coef_;
   double rel_b0_ = 0.0;

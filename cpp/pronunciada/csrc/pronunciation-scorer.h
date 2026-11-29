@@ -32,6 +32,11 @@ struct PronunciationScorerConfig {
   /// tracker.
   bool prosody = true;
 
+  /// Compute the human-scale scores that read the delivery of the sentence
+  /// and the speech model's internal layers (0-10 sentence and word scores,
+  /// 0-2 sound scores, nativeness). false skips them: probabilities only.
+  bool delivery = true;
+
   bool debug = false;
 
   bool Validate() const;
@@ -51,6 +56,8 @@ struct SoundScore {
   std::string heard;
   /// Reserved for the per-sound contrast score; -1 = not computed.
   double contrast = -1.0;
+  /// The sound on the experts' 0-2 scale (2 = right, 0 = wrong or missing).
+  double score = -1.0;
   // evidence behind the score (natural-log likelihood ratios)
   double llr_sub = 0.0;
   double llr_del = 0.0;
@@ -81,6 +88,7 @@ struct WordScore {
   double present_prob = 0.0;  // P(the word was said at all)
   double tone_prob = -1.0;    // -1 = no tone factor
   double stress_prob = -1.0;  // P(the word's stress is right); -1 = none
+  double score = -1.0;        // the word on a 0-10 scale; -1 = not computed
   bool omitted = false;
   double start = 0.0;
   double end = 0.0;
@@ -98,6 +106,14 @@ struct PronunciationResult {
   double prob = 0.0;  // sentence
   double strictness = 0.5;
   double completeness = 0.0;  // share of words that were said
+  /// The sentence on the experts' scales, each 0-1 (the 0-10 score / 10):
+  /// accuracy, fluency, prosodic, total. -1 = not computed.
+  double accuracy = -1.0;
+  double fluency = -1.0;
+  double prosodic = -1.0;
+  double total = -1.0;
+  /// Probability that the speaker sounds native; -1 = not computed.
+  double nativeness = -1.0;
   std::vector<WordScore> words;
   std::vector<SyllableScore> syllables;
   std::vector<SoundScore> sounds;

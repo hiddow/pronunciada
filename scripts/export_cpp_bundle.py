@@ -230,7 +230,105 @@ def build(lang: str) -> Bundle:
     shift = cfg.get("uncertain_word", {}).get(lang)
     b.scalar("meta/uncertain_shift", float("nan") if shift is None else float(shift))
     add_prosody(b, lang, cfg, data)
+    add_scores(b, lang, cfg, calib)
     return b
+
+
+def _projection(b: Bundle, prefix: str, name: str, calib: Path) -> bool:
+    """The linear projection of pooled internal layers shipped inside a level file."""
+    with np.load(calib / f"{name}.npz", allow_pickle=False) as z:
+        if "proj/W" not in z.files:
+            return False
+        meta = json.loads(bytes(z["meta"]).decode("utf-8"))["projection"]
+        b.lines(prefix + "layers", meta["layers"])
+        b.lines(prefix + "names", meta["names"])
+        for k in ("mu", "sd", "W", "b"):
+            b.array(prefix + k, z[f"proj/{k}"].astype(np.float64))
+    return True
+
+
+def add_scores(b: Bundle, lang: str, cfg: dict, calib: Path) -> None:
+    """What the human-scale scores read: the 0-10 word score model with its projection of the
+    word's pooled layer, the nativeness model; for English the 0-2 sound score models with their
+    per-sound layer inputs, the sentence trees with the delivery inputs and the sequence head.
+    (English's coaching model sound_E is not written: no score reads it.)"""
+    from pronunciada import acoustic as A
+
+    keys = list(A.ALL_LAYER_OUTPUTS)
+    b.lines("layers/keys", keys)
+    b.lines("layers/outputs", [A.ALL_LAYER_OUTPUTS[k] for k in keys])
+    ws = cfg.get("word_score_model", {}).get(lang)
+    if ws and (calib / f"{ws}.npz").exists():
+        add_level_model(b, "word_score", ws, calib)
+        _projection(b, "word_score_proj/", ws, calib)
+    sname = cfg.get("sound_score_model", {}).get(lang)
+    if sname:
+        add_level_model(b, "sound_score", sname, calib)
+        meta = json.loads(bytes(np.load(calib / f"{sname}.npz")["meta"]).decode("utf-8"))
+        b.scalar("sound_score/blend", float(meta.get("blend", 0.0)))
+        with np.load(calib / f"{sname}_ctx.npz", allow_pickle=False) as z:
+            for k in ("mu", "sd", "W", "b"):
+                b.array(f"sound_ctx/{k}", z[k].astype(np.float32))
+        # native prototypes of the expected sound (the file of the detail model)
+        dname = cfg.get("sound_detail_model", {}).get(lang)
+        with np.load(calib / f"{dname}_emb.npz", allow_pickle=False) as z:
+            b.array("sound_proto/mu", z["proto_mu"].astype(np.float32))
+            b.array("sound_proto/sd", z["proto_sd"].astype(np.float32))
+            b.array("sound_proto/P", z["proto_P"].astype(np.float32))
+            b.lines("sound_proto/phones", z["proto_phones"].tolist())
+        rname = cfg.get("sound_rank_model", {}).get(lang)
+        if rname:
+            add_level_model(b, "sound_rank", rname, calib)
+            meta = json.loads(bytes(np.load(calib / f"{rname}.npz")["meta"]).decode("utf-8"))
+            b.scalar("sound_rank/weight", float(meta.get("weight", 0.0)))
+    sh = cfg.get("sentence_head", {}).get(lang)
+    if sh:
+        # the product's sentence trees replace the posteriors-only ones written above
+        for name in [n for n in b.names if n.startswith("model/sentence/")]:
+            b.names.discard(name)
+        b.entries = [e for e in b.entries if not e[0].startswith("model/sentence/")]
+        add_level_model(b, "sentence", sh["trees"], calib)
+        _projection(b, "sentence_proj/", sh["trees"], calib)
+        if sh.get("seq"):
+            with np.load(calib / f"{sh['seq']}.npz", allow_pickle=False) as z:
+                b.array("seq/onnx", np.frombuffer((calib / f"{sh['seq']}.onnx").read_bytes(), np.uint8))
+                b.lines("seq/layers", [str(x) for x in z["layers"]])
+                b.lines("seq/tab_cols", [str(x) for x in z["tab_cols"]])
+                b.lines("seq/utt_cols", [str(x) for x in z["utt_cols"]])
+                b.lines("seq/vocab", [str(x) for x in z["vocab"]])
+                for k in ("tab_mu", "tab_sd", "utt_mu", "utt_sd"):
+                    b.array(f"seq/{k}", z[k].astype(np.float64))
+                b.scalar("seq/tab_clip", float(z["tab_clip"][0]))
+                b.scalar("seq/utt_clip", float(z["utt_clip"][0]))
+                for k in z["layers"]:
+                    b.array(f"seq/lay_{k}_mu", z[f"lay_{k}_mu"].astype(np.float32))
+                    b.array(f"seq/lay_{k}_sd", z[f"lay_{k}_sd"].astype(np.float32))
+            b.scalar("seq/weight", float(sh["seq_weight"]))
+            b.scalar("seq/sound_weight", float(sh.get("sound_weight", 0.0)))
+            b.scalar("seq/word_weight", float(sh.get("word_weight", 0.0)))
+    nv = cfg.get("nativeness", {})
+    if nv.get("model") and (calib / f"{nv['model']}.npz").exists():
+        with np.load(calib / f"{nv['model']}.npz", allow_pickle=False) as z:
+            meta = json.loads(bytes(z["meta"]).decode("utf-8"))
+            if lang in meta["reference"]:
+                b.lines("nativeness/layers", meta["layers"])
+                for k in ("mu", "sd", "W"):
+                    b.array(f"nativeness/{k}", z[k].astype(np.float64))
+                b.scalar("nativeness/b", float(z["b"][0]))
+                b.array("nativeness/reference", np.asarray(meta["reference"][lang], np.float64))
+                b.array("nativeness/calibration", np.asarray(meta.get("calibration", (1.0, 0.0)), np.float64))
+                adj = nv.get("langs", {}).get(lang)
+                if adj:
+                    b.array("nativeness/penalty", np.array([adj["start"], adj["width"], adj["max"]], np.float64))
+    rc = calib / f"sentence_{lang}_recal.json"
+    if rc.exists():
+        c = json.loads(rc.read_text(encoding="utf-8"))
+        if c["inputs"] != ["accuracy", "fluency", "prosodic", "total", "mean_tone_prob", "mean_log_tone_prob",
+                           "share_tone_prob_below_0.5"]:
+            raise ValueError(f"{rc}: unexpected inputs")
+        b.lines("sentence_recal/scores", list(c["scores"]))
+        for k, m in c["scores"].items():
+            b.array(f"sentence_recal/{k}", np.asarray(m["coef"], np.float64))
 
 
 def add_prosody(b: Bundle, lang: str, cfg: dict, data: Path) -> None:
@@ -250,6 +348,13 @@ def add_prosody(b: Bundle, lang: str, cfg: dict, data: Path) -> None:
         b.array("contrast_word/knee", np.asarray(c["knee"], np.float64))
         b.scalar("contrast_word/width", float(c["width"]))
         b.scalar("contrast_word/floor", float(c["floor"]))
+    # 16 kHz -> 8 kHz low-pass of the pitch tracker (scipy's resample_poly design), with the
+    # leading zeros that centre it, as pronunciada/_resample.py builds it for float32 input;
+    # every language: the delivery measures read the pitch track too
+    h, half_len = RS.lowpass(1, 2)
+    h = h.astype(np.float32).astype(np.float64)
+    b.array("pitch/resample_taps", np.concatenate([np.zeros(2 - half_len % 2), h]))
+    b.array("pitch/resample_skip", np.array([(half_len + 2 - half_len % 2) // 2], np.int32))
     kind = PR.kind_of(lang)
     if kind is None:
         return
@@ -283,12 +388,6 @@ def add_prosody(b: Bundle, lang: str, cfg: dict, data: Path) -> None:
         b.array("prosody/lowmel_bank", np.ascontiguousarray(W, np.float32))
         win = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(400) / 399)) ** 0.85
         b.array("prosody/lowmel_window", win.astype(np.float32))
-    # 16 kHz -> 8 kHz low-pass of the pitch tracker (scipy's resample_poly design), with the
-    # leading zeros that centre it, as pronunciada/_resample.py builds it for float32 input
-    h, half_len = RS.lowpass(1, 2)
-    h = h.astype(np.float32).astype(np.float64)
-    b.array("pitch/resample_taps", np.concatenate([np.zeros(2 - half_len % 2), h]))
-    b.array("pitch/resample_skip", np.array([(half_len + 2 - half_len % 2) // 2], np.int32))
     pc = calib / "prosody" / f"{lang}.json"
     if pc.exists():
         c = json.loads(pc.read_text(encoding="utf-8"))

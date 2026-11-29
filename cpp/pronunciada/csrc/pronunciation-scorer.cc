@@ -37,6 +37,7 @@ std::string PronunciationScorerConfig::ToString() const {
   os << "num_threads=" << num_threads << ", ";
   os << "provider=\"" << provider << "\", ";
   os << "prosody=" << (prosody ? "True" : "False") << ", ";
+  os << "delivery=" << (delivery ? "True" : "False") << ", ";
   os << "debug=" << (debug ? "True" : "False") << ")";
   return os.str();
 }
@@ -65,6 +66,15 @@ std::string PronunciationResult::ToJson() const {
   Num(os, "prob", prob);
   Num(os, "strictness", strictness);
   Num(os, "completeness", completeness);
+  if (total >= 0) {
+    os << "\"scores\": {";
+    Num(os, "accuracy", accuracy);
+    Num(os, "fluency", fluency);
+    Num(os, "prosodic", prosodic);
+    Num(os, "total", total, false);
+    os << "}, ";
+  }
+  if (nativeness >= 0) Num(os, "nativeness", nativeness);
   os << "\"warnings\": [";
   for (size_t i = 0; i != warnings.size(); ++i) {
     os << (i ? ", " : "") << "\"" << JsonEscape(warnings[i]) << "\"";
@@ -83,6 +93,7 @@ std::string PronunciationResult::ToJson() const {
     Num(os, "present_prob", w.present_prob);
     if (w.tone_prob >= 0) Num(os, "tone_prob", w.tone_prob);
     if (w.stress_prob >= 0) Num(os, "stress_prob", w.stress_prob);
+    if (w.score >= 0) Num(os, "score", w.score);
     os << "\"omitted\": " << (w.omitted ? "true" : "false") << ", ";
     Num(os, "start", w.start);
     Num(os, "end", w.end);
@@ -113,6 +124,7 @@ std::string PronunciationResult::ToJson() const {
       Num(os, "start", p.start);
       Num(os, "end", p.end);
       if (p.contrast >= 0) Num(os, "contrast", p.contrast);
+      if (p.score >= 0) Num(os, "score", p.score);
       Num(os, "llr_sub", p.llr_sub);
       Num(os, "llr_del", p.llr_del);
       if (p.has_heard) {

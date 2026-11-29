@@ -118,10 +118,11 @@ class DirectCorrelation:
         return getattr(np, name)
 
 
-def as_dict(res) -> dict:
-    """The compared fields of a SentenceResult."""
+def as_dict(res, scorer=None) -> dict:
+    """The compared fields of a SentenceResult (with `scorer`: also its human-scale scores)."""
+    det = scorer.details(res) if scorer is not None else None
     words = []
-    for w in res.words:
+    for k, w in enumerate(res.words):
         words.append({
             "text": w.text, "prob": w.prob, "sounds_prob": w.sounds_prob, "present_prob": w.present_prob,
             "tone_prob": w.tone_prob, "stress_prob": w.stress_prob, "omitted": bool(w.omitted), "start": w.start,
@@ -132,11 +133,34 @@ def as_dict(res) -> dict:
             "phones": [{"ipa": p.ipa, "prob": p.prob, "p_lenient": p.features["p_lenient"],
                         "p_strict": p.features["p_strict"], "start": p.start, "end": p.end, "heard": p.heard,
                         "llr_sub": p.features["llr_sub"], "llr_del": p.features["llr_del"]} for p in w.phones]})
-    return {"prob": res.prob, "completeness": res.completeness, "words": words}
+        if det is not None:
+            words[-1]["score"] = float(det["word_accuracy"][k])
+            a = sum(len(x.phones) for x in res.words[:k])
+            for j, ph in enumerate(words[-1]["phones"]):
+                ph["score"] = float(det["phone_score"][a + j])
+    out = {"prob": res.prob, "completeness": res.completeness, "words": words}
+    if det is not None:
+        out.update({k: float(v) for k, v in res.scores.items()})
+        out["nativeness"] = res.nativeness
+    return out
+
+
+def normalise(d: dict) -> dict:
+    """The C++ result with its "scores" object flattened like as_dict."""
+    d = dict(d)
+    d.update(d.pop("scores", {}))
+    return d
 
 
 PROB_FIELDS = {  # label -> (level, key)
     "sentence probability": ("sentence", "prob"),
+    "sentence: accuracy (0-1)": ("sentence", "accuracy"),
+    "sentence: fluency (0-1)": ("sentence", "fluency"),
+    "sentence: prosody (0-1)": ("sentence", "prosodic"),
+    "sentence: total (0-1)": ("sentence", "total"),
+    "sentence: nativeness": ("sentence", "nativeness"),
+    "word score (0-10)": ("word", "score"),
+    "sound score (0-2)": ("phone", "score"),
     "word probability": ("word", "prob"),
     "word: sounds": ("word", "sounds_prob"),
     "word: was it said": ("word", "present_prob"),
@@ -227,6 +251,12 @@ def main() -> None:
     ap.add_argument("--clips", type=int, default=60)
     ap.add_argument("--tone", "--prosody", dest="tone", action="store_true",
                     help="with tones (zh) or word stress, and for zh the character score")
+    ap.add_argument("--full", action="store_true",
+                    help="everything the C++ core has: prosody and the human-scale scores, against the default "
+                         "product (implies --prosody)")
+    ap.add_argument("--off", type=lambda x: [v for v in x.split(",") if v], default=[],
+                    help="with --full: package switches set to 0 for channels the C++ core does not have, "
+                         "e.g. PRONUNCIADA_HEAD_CAPS,PRONUNCIADA_IDENTITY")
     ap.add_argument("--binary", type=Path, default=CACHE / "build/pronunciada/csrc/pronunciada-score")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--bundle", type=Path, default=None)
@@ -236,10 +266,12 @@ def main() -> None:
     ap.add_argument("--tol-arith", type=float, default=1e-7)
     ap.add_argument("--threads", type=int, default=0)
     a = ap.parse_args()
+    if a.full:
+        a.tone = True
     lang = a.lang
     model = a.model or CACHE / "model" / ("model.q4.scoring.onnx" if a.tone else "model.q4.onnx")
     bundle = a.bundle or CACHE / "bundles" / f"pronunciada-{lang}.bin"
-    work = a.work or CACHE / "parity" / (lang + ("-tone" if a.tone else ""))
+    work = a.work or CACHE / "parity" / (lang + ("-full" if a.full else "-tone" if a.tone else ""))
     out = a.out or ROOT / "results" / f"cpp_parity_{lang}.md"
     work.mkdir(parents=True, exist_ok=True)
 
@@ -252,7 +284,12 @@ def main() -> None:
     from pronunciada.scorer import Scorer
 
     # ---- Python: the reference configuration and the default product
-    if a.tone:
+    if a.full:
+        env = {k: "0" for k in a.off}
+        kw = {}
+        config = ("Scorer(lang, frontend=False): the default product" +
+                  (", with " + ", ".join(f"{k}=0" for k in a.off) if a.off else ", nothing switched off"))
+    elif a.tone:
         env = {"PRONUNCIADA_HEAD_CAPS": "0", "PRONUNCIADA_IDENTITY": "0", "PRONUNCIADA_SENTENCE_HEAD": "0"}
         kw = dict(delivery=False)
         config = ("Scorer(lang, frontend=False, delivery=False), PRONUNCIADA_HEAD_CAPS=0, PRONUNCIADA_IDENTITY=0, "
@@ -281,23 +318,26 @@ def main() -> None:
         res = score_phones(wav, 16000, target, lang, scorer=ref_scorer)
         lpa = np.ascontiguousarray(res._pronunciada["lpa"], np.float32)  # noqa: SLF001
         lpa.tofile(f"{stem}.lp.f32")
-        refs.append(as_dict(res))
+        refs.append(as_dict(res, ref_scorer if a.full else None))
         Path(f"{stem}.ref.json").write_text(json.dumps(refs[-1], ensure_ascii=False), encoding="utf-8")
         if a.tone:
             # Python against itself: the same recording one part in a million louder
             louder = (wav * np.float32(1.000001)).astype(np.float32)
-            self_diff.append(diff(refs[-1], as_dict(score_phones(louder, 16000, target, lang, scorer=ref_scorer))))
+            self_diff.append(diff(refs[-1], as_dict(score_phones(louder, 16000, target, lang, scorer=ref_scorer),
+                                                    ref_scorer if a.full else None)))
             # diagnostic reference: the pitch tracker's correlation summed directly, not by FFT
             F0.np = DirectCorrelation()
             try:
-                direct.append(as_dict(score_phones(wav.copy(), 16000, target, lang, scorer=direct_scorer)))
+                direct.append(as_dict(score_phones(wav.copy(), 16000, target, lang, scorer=direct_scorer),
+                                      direct_scorer if a.full else None))
             finally:
                 F0.np = np
         items.append({"id": c["id"], "stem": str(stem), "samples": int(len(wav)), "target": target, "wav": wav})
     for k in env:
         del os.environ[k]
     full_scorer = Scorer(lang, frontend=False)
-    product = [as_dict(score_phones(it["wav"], 16000, it["target"], lang, scorer=full_scorer)) for it in items]
+    product = [as_dict(score_phones(it["wav"], 16000, it["target"], lang, scorer=full_scorer),
+                       full_scorer if a.full else None) for it in items]
 
     # ---- C++: both modes, one process each
     def run(mode: str) -> tuple[list[dict], float]:
@@ -315,6 +355,8 @@ def main() -> None:
             cmd += ["--model", str(model)]
         if not a.tone:
             cmd += ["--prosody", "0"]
+        if not a.full:
+            cmd += ["--delivery", "0"]
         if a.threads:
             cmd += ["--num-threads", str(a.threads)]
         t = time.perf_counter()
@@ -322,7 +364,8 @@ def main() -> None:
         dt = time.perf_counter() - t
         if p.returncode != 0:
             raise SystemExit(f"{' '.join(cmd)}\nfailed:\n{p.stderr[-2000:]}")
-        return [json.loads(Path(f"{it['stem']}.{mode}.json").read_text(encoding="utf-8")) for it in items], dt
+        return [normalise(json.loads(Path(f"{it['stem']}.{mode}.json").read_text(encoding="utf-8")))
+                for it in items], dt
 
     modes = ["e2e"] if a.tone else ["arith", "e2e"]
     res_cpp = {m: run(m) for m in modes}

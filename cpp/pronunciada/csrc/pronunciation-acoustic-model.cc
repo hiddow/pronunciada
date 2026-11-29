@@ -238,8 +238,14 @@ AcousticOutput AcousticModel::Run(const float *samples, int32_t n,
   int32_t before = 0, after = 0;
   EdgePad(samples, n, pad, &before, &after);
   if (before == 0 && after == 0) {
-    return impl_->Forward(std::move(feats), num_fbank, 0, -1, extra);
+    std::vector<float> keep = feats;
+    AcousticOutput out = impl_->Forward(std::move(feats), num_fbank, 0, -1, extra);
+    out.fbank = std::move(keep);
+    out.num_fbank = num_fbank;
+    return out;
   }
+  std::vector<float> own = feats;
+  int32_t own_frames = num_fbank;
   // A clip trimmed tightly around the speech hides its first and last sounds
   // from the model. It hears the clip with silence added; its output is cut
   // back to the clip's own frames, so the timeline does not change.
@@ -251,7 +257,11 @@ AcousticOutput AcousticModel::Run(const float *samples, int32_t n,
   int32_t padded_fbank = 0;
   feats = ComputeFbank(padded.data(), static_cast<int32_t>(padded.size()),
                        &padded_fbank);
-  return impl_->Forward(std::move(feats), padded_fbank, before, n_out, extra);
+  AcousticOutput out =
+      impl_->Forward(std::move(feats), padded_fbank, before, n_out, extra);
+  out.fbank = std::move(own);
+  out.num_fbank = own_frames;
+  return out;
 }
 
 }  // namespace pronunciada

@@ -28,6 +28,9 @@ struct AcousticOutput {
   // extra graph outputs that were asked for: name -> [num_frames][dim]
   std::map<std::string, std::vector<float>> layers;
   std::map<std::string, int32_t> layer_dim;
+  // the log-mel features of the recording itself: [num_fbank][80]
+  std::vector<float> fbank;
+  int32_t num_fbank = 0;
 };
 
 // The speech model (ZIPA Zipformer CTC, an ONNX file) with its features:
