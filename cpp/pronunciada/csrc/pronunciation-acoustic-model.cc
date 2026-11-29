@@ -230,13 +230,82 @@ bool AcousticModel::HasOutput(const std::string &name) const {
   return impl_->HasOutput(name);
 }
 
+namespace {
+
+double Rms(const float *x, int32_t n) {
+  std::vector<double> sq(n);
+  for (int32_t i = 0; i != n; ++i) sq[i] = static_cast<double>(x[i]) * x[i];
+  return n ? std::sqrt(SumPairwise(sq) / n) : 0.0;
+}
+
+}  // namespace
+
 AcousticOutput AcousticModel::Run(const float *samples, int32_t n,
                                   const EdgePadOptions &pad,
-                                  const std::vector<std::string> &extra) const {
+                                  const std::vector<std::string> &extra,
+                                  const CarrierOptions *carriers) const {
   int32_t num_fbank = 0;
   std::vector<float> feats = ComputeFbank(samples, n, &num_fbank);
   int32_t before = 0, after = 0;
   EdgePad(samples, n, pad, &before, &after);
+  int32_t lead = 0, trail = 0, frames = 0;
+  if (carriers && !carriers->recordings.empty() &&
+      SpeechFrames(samples, n, pad, &lead, &trail, &frames) &&
+      (frames - lead - trail) * static_cast<double>(kEdgeFrame) / kSampleRate <=
+          carriers->max_speech_s) {
+    // each carrier at the clip's own speech level, then a gap, the clip and
+    // the trailing pad; its frames are dropped from the output
+    double ra = Rms(samples + lead * kEdgeFrame, (frames - trail - lead) * kEdgeFrame);
+    int32_t gap = std::max(before, static_cast<int32_t>(std::nearbyint(
+                                       carriers->gap_s * kSampleRate / kEdgeFrame)));
+    int32_t n_out = NumOutputFrames(num_fbank);
+    std::vector<AcousticOutput> outs;
+    for (const std::vector<float> &rec : carriers->recordings) {
+      std::vector<float> car = rec;
+      int32_t cl = 0, ct = 0, cn = 0;
+      if (ra > 0 && SpeechFrames(car.data(), car.size(), pad, &cl, &ct, &cn)) {
+        double rb = Rms(car.data() + cl * kEdgeFrame, (cn - ct - cl) * kEdgeFrame);
+        if (rb > 0) {
+          for (float &v : car) {
+            v = std::min(std::max(static_cast<float>(v * (ra / rb)), -1.0f), 1.0f);
+          }
+        }
+      }
+      std::vector<float> x(car);
+      x.resize(car.size() + static_cast<size_t>(gap) * kEdgeFrame, 0.0f);
+      int32_t head = static_cast<int32_t>(x.size()) / kEdgeFrame;
+      x.insert(x.end(), samples, samples + n);
+      x.resize(x.size() + static_cast<size_t>(after) * kEdgeFrame, 0.0f);
+      int32_t nf = 0;
+      std::vector<float> fx = ComputeFbank(x.data(), x.size(), &nf);
+      outs.push_back(impl_->Forward(std::move(fx), nf, head, n_out, extra));
+    }
+    // the model's hearing averaged over the carriers
+    AcousticOutput out = outs[0];
+    size_t m = outs.size(), len = out.log_probs.size();
+    std::vector<double> st(m);
+    for (size_t i = 0; i != len; ++i) {
+      double mx = -INFINITY;
+      for (size_t c = 0; c != m; ++c) {
+        st[c] = outs[c].log_probs[i];
+        mx = std::max(mx, st[c]);
+      }
+      std::vector<double> e(m);
+      for (size_t c = 0; c != m; ++c) e[c] = std::exp(st[c] - mx);
+      out.log_probs[i] = static_cast<float>(mx + std::log(SumPairwise(e) / m));
+    }
+    for (auto &kv : out.layers) {
+      std::vector<float> &v = kv.second;
+      for (size_t i = 0; i != v.size(); ++i) {
+        float acc = 0.0f;
+        for (size_t c = 0; c != m; ++c) acc += outs[c].layers.at(kv.first)[i];
+        v[i] = acc / static_cast<float>(m);
+      }
+    }
+    out.fbank = std::move(feats);
+    out.num_fbank = num_fbank;
+    return out;
+  }
   if (before == 0 && after == 0) {
     std::vector<float> keep = feats;
     AcousticOutput out = impl_->Forward(std::move(feats), num_fbank, 0, -1, extra);

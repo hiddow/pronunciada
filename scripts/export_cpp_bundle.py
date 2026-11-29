@@ -262,6 +262,20 @@ def _mlp_head(b: Bundle, prefix: str, path: Path) -> None:
                 b.array(prefix + q, z[q].astype(np.float32))
 
 
+def add_carriers(b: Bundle, lang: str) -> None:
+    """French: the short native recordings a short clip is heard after (pronunciada/audio.py carriers)."""
+    from pronunciada import audio as AU
+
+    cars = AU.carriers(lang)
+    b.array("carrier/count", np.array([len(cars)], np.int32))
+    if not cars:
+        return
+    b.scalar("carrier/max_speech_s", float(AU.CARRIER_MAX_SPEECH_S))
+    b.scalar("carrier/gap_s", float(AU.CARRIER_GAP_S))
+    for k, c in enumerate(cars):
+        b.array(f"carrier/{k}", np.asarray(c, np.float32))
+
+
 def add_lang_identity(b: Bundle, lang: str) -> None:
     """The language-specific identity channels of round 19: German (knee factor), Korean (a word
     log-odds change that also reads the extra-sound evidence), Japanese (the word step), and the
@@ -345,6 +359,7 @@ def add_heads(b: Bundle, lang: str) -> None:
         b.text(p + "head", e["head"])
         _attr_head(b, p + "attr/", e["head"])
     add_lang_identity(b, lang)
+    add_carriers(b, lang)
     if lang == "de" or not ID.enabled(lang):
         return
     H, cal = ID._head(lang), ID._cal(lang)

@@ -257,6 +257,9 @@ def main() -> None:
     ap.add_argument("--off", type=lambda x: [v for v in x.split(",") if v], default=[],
                     help="with --full: package switches set to 0 for channels the C++ core does not have, "
                          "e.g. PRONUNCIADA_HEAD_CAPS,PRONUNCIADA_IDENTITY")
+    ap.add_argument("--short", type=float, default=0.0,
+                    help="cut each clip to this many seconds of speech and keep the target's first two words "
+                         "(checks what only short clips trigger, e.g. the French carriers)")
     ap.add_argument("--binary", type=Path, default=CACHE / "build/pronunciada/csrc/pronunciada-score")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--bundle", type=Path, default=None)
@@ -271,7 +274,8 @@ def main() -> None:
     lang = a.lang
     model = a.model or CACHE / "model" / ("model.q4.scoring.onnx" if a.tone else "model.q4.onnx")
     bundle = a.bundle or CACHE / "bundles" / f"pronunciada-{lang}.bin"
-    work = a.work or CACHE / "parity" / (lang + ("-full" if a.full else "-tone" if a.tone else ""))
+    work = a.work or CACHE / "parity" / (lang + ("-full" if a.full else "-tone" if a.tone else "")
+                                         + ("-short" if a.short else ""))
     out = a.out or ROOT / "results" / f"cpp_parity_{lang}.md"
     work.mkdir(parents=True, exist_ok=True)
 
@@ -310,6 +314,15 @@ def main() -> None:
     for c in clips:
         wav = load_audio(c["audio"])
         target = phones_for(c["text"], lang)
+        if a.short:
+            # a short clip: the speech's first a.short seconds and the first two words of the target
+            from pronunciada.audio import speech_frames
+
+            sp = speech_frames(wav)
+            lead = sp[0] if sp else 0
+            wav = wav[: (lead + int(round(a.short * 50)) + 10) * 320].copy()
+            target["words"] = target["words"][:2]
+            c = dict(c, id=c["id"] + "-short")
         rft = reference_from_target(target, lang)
         flags = UW.flags(rft)
         for w, f, o in zip(target["words"], flags, WL.oov_words(rft)):

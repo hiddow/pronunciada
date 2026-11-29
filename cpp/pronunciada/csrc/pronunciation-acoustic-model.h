@@ -21,6 +21,15 @@ struct EdgePadOptions {
   double noise_db = 12.0;
 };
 
+// French: a clip whose speech is short is heard after each of a few native
+// recordings (pronunciada/audio.py carriers); the model's output is averaged
+// over them and cut back to the clip's own frames.
+struct CarrierOptions {
+  std::vector<std::vector<float>> recordings;  // 16 kHz, whole 20 ms frames
+  double max_speech_s = 1.2;  // longer clips are not touched
+  double gap_s = 0.1;         // silence between the carrier and the clip
+};
+
 struct AcousticOutput {
   int32_t num_frames = 0;
   int32_t vocab = 0;
@@ -55,7 +64,8 @@ class AcousticModel {
 
   // extra: names of further graph outputs to return (step 2; may be empty)
   AcousticOutput Run(const float *samples, int32_t n, const EdgePadOptions &pad,
-                     const std::vector<std::string> &extra) const;
+                     const std::vector<std::string> &extra,
+                     const CarrierOptions *carriers = nullptr) const;
 
  private:
   AcousticModel();

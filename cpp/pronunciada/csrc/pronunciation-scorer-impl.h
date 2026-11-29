@@ -92,6 +92,7 @@ class PronunciationScorer::Impl {
   std::vector<std::string> tokens_;
   std::unordered_map<std::string, int32_t> token_id_;
   EdgePadOptions pad_;
+  CarrierOptions carriers_;
   Adapter adapter_;
   bool has_adapter_ = false;
   PhoneClasses classes_;

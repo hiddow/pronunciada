@@ -106,6 +106,16 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   pad_.trigger_s = b.Scalar("meta/edge_trigger_s");
   pad_.rel_db = b.Scalar("meta/edge_rel_db");
   pad_.noise_db = b.Scalar("meta/edge_noise_db");
+  if (b.Has("carrier/count")) {
+    int32_t nc = b.Ints("carrier/count")[0];
+    for (int32_t k = 0; k != nc; ++k) {
+      carriers_.recordings.push_back(b.Floats("carrier/" + std::to_string(k)));
+    }
+    if (nc) {
+      carriers_.max_speech_s = b.Scalar("carrier/max_speech_s");
+      carriers_.gap_s = b.Scalar("carrier/gap_s");
+    }
+  }
   has_adapter_ = adapter_.Load(b);
   classes_.Load(b);
   has_native_ = native_.Load(b);
@@ -614,7 +624,8 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
   for (float &v : wav) v = std::min(std::max(v, -1.0f), 1.0f);
 
   double t0 = NowMs();
-  AcousticOutput ac = model_->Run(wav.data(), n, pad_, layers_);
+  AcousticOutput ac = model_->Run(wav.data(), n, pad_, layers_,
+                                  carriers_.recordings.empty() ? nullptr : &carriers_);
   double t1 = NowMs();
   if (has_adapter_) adapter_.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
   double t2 = NowMs();

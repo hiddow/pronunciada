@@ -1,0 +1,413 @@
+{
+ "lang": "fr",
+ "tone": true,
+ "package": "1.1.5",
+ "clips": [
+  "fleurs-fr-train-1011790536043503843-short",
+  "fleurs-fr-train-1036478463679784760-short",
+  "fleurs-fr-train-10871145867575125586-short",
+  "fleurs-fr-train-11074935047247152645-short",
+  "fleurs-fr-train-1116466640828320580-short",
+  "fleurs-fr-train-11620684344079350397-short",
+  "fleurs-fr-train-1189903780295183153-short",
+  "fleurs-fr-train-11975519717037478995-short",
+  "fleurs-fr-train-1221853642798676695-short",
+  "fleurs-fr-train-12387483084428747422-short",
+  "fleurs-fr-train-12506796614422878357-short",
+  "fleurs-fr-train-12512655679684234308-short",
+  "fleurs-fr-train-12562361594500941084-short",
+  "fleurs-fr-train-12572224505981109376-short",
+  "fleurs-fr-train-13020665465997909323-short",
+  "fleurs-fr-train-130759363752831982-short",
+  "fleurs-fr-train-13407345127822624947-short",
+  "fleurs-fr-train-13637419500911018382-short",
+  "fleurs-fr-train-14423254677327389598-short",
+  "fleurs-fr-train-14587816458566471466-short",
+  "fleurs-fr-train-12369197372853338644-short",
+  "fleurs-fr-train-14390809313305678490-short",
+  "fleurs-fr-train-10399579183574672611-short",
+  "fleurs-fr-train-13551311266714701239-short",
+  "fleurs-fr-train-13258380704362771864-short",
+  "fleurs-fr-train-13944951535749757134-short",
+  "fleurs-fr-train-10461016022479738151-short",
+  "fleurs-fr-train-13387256734336022930-short",
+  "fleurs-fr-train-14488715147561836665-short",
+  "fleurs-fr-train-12805226550815105188-short"
+ ],
+ "python_config": "Scorer(lang, frontend=False): the default product, nothing switched off",
+ "summary": {
+  "e2e": {
+   "rows": {
+    "sentence probability": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: accuracy (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: fluency (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: prosody (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: total (0-1)": {
+     "values": 30,
+     "max": 5.570899708207122e-08,
+     "mean": 3.7867225096318196e-09,
+     "over_tol": 0
+    },
+    "sentence: nativeness": {
+     "values": 30,
+     "max": 2.0469924921773242e-07,
+     "mean": 4.247056961622044e-08,
+     "over_tol": 0
+    },
+    "word score (0-10)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound score (0-2)": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 60,
+     "max": 1.12484890368858e-06,
+     "mean": 3.058705659186584e-08,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 60,
+     "max": 1.5183868200541184e-06,
+     "mean": 8.872962442644146e-08,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 732,
+    "timestamp_mismatch": 0,
+    "heard": 215,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 1.5183868200541184e-06,
+   "tol": 0.0001,
+   "pass": true,
+   "clips_over_tol": 0,
+   "python_self_unstable_clips": 0,
+   "python_self_max": [
+    2.9464514783583695e-07,
+    8.496248401490547e-07,
+    4.990493308182353e-08,
+    4.036132585372165e-07,
+    4.4184818881465304e-07,
+    1.619565474092477e-08,
+    9.604406139840371e-08,
+    1.1978385205946296e-07,
+    6.7496665617783336e-09,
+    1.3242185100195702e-09,
+    1.0663829031476446e-06,
+    1.5197588243420768e-08,
+    5.38979920930438e-07,
+    5.612012854427917e-08,
+    5.667885225046909e-08,
+    1.4547546384191534e-07,
+    3.8934840906890145e-09,
+    2.910629244567975e-07,
+    3.9457496825434646e-08,
+    1.7181854798653529e-07,
+    2.524343863524736e-07,
+    9.471022188733969e-09,
+    1.1908977645691543e-07,
+    1.526030647402976e-07,
+    1.265587948884317e-07,
+    5.5889431638256326e-08,
+    9.436498882298139e-08,
+    4.007401555039536e-08,
+    1.624728329652214e-08,
+    2.5273619141952253e-07
+   ]
+  },
+  "direct": {
+   "rows": {
+    "sentence probability": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: accuracy (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: fluency (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: prosody (0-1)": {
+     "values": 30,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: total (0-1)": {
+     "values": 30,
+     "max": 5.570899708207122e-08,
+     "mean": 3.7867225096318196e-09,
+     "over_tol": 0
+    },
+    "sentence: nativeness": {
+     "values": 30,
+     "max": 2.0469924921773242e-07,
+     "mean": 4.247056961622044e-08,
+     "over_tol": 0
+    },
+    "word score (0-10)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound score (0-2)": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 60,
+     "max": 1.12484890368858e-06,
+     "mean": 3.058705659186584e-08,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 60,
+     "max": 1.5183868200541184e-06,
+     "mean": 8.872962442644146e-08,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 215,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 732,
+    "timestamp_mismatch": 0,
+    "heard": 215,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 1.5183868200541184e-06,
+   "tol": 0.0001,
+   "pass": true,
+   "clips_over_tol": 0
+  }
+ },
+ "gap_to_product": {
+  "rows": {
+   "sentence probability": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: accuracy (0-1)": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: fluency (0-1)": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: prosody (0-1)": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: total (0-1)": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: nativeness": {
+    "values": 30,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word score (0-10)": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound score (0-2)": {
+    "values": 215,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word probability": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: sounds": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: was it said": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound probability": {
+    "values": 215,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: lenient": {
+    "values": 215,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: strict": {
+    "values": 215,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   }
+  },
+  "other": {
+   "timestamps": 732,
+   "timestamp_mismatch": 0,
+   "heard": 215,
+   "heard_mismatch": 0,
+   "omitted_mismatch": 0,
+   "tone_heard_mismatch": 0,
+   "missing": 0
+  },
+  "max": 0.0,
+  "tol": 0.0001,
+  "pass": true
+ },
+ "per_clip_max": {
+  "e2e": [
+   1.4269462300653402e-07,
+   1.5183868200541184e-06,
+   2.203784935095321e-08,
+   1.7345241926092214e-07,
+   6.1210158608382415e-09,
+   2.1049747847556866e-09,
+   4.28120636442042e-08,
+   5.99931810896237e-08,
+   1.4084348937126734e-08,
+   5.576581518611234e-09,
+   5.793830293865376e-07,
+   6.82656613043564e-08,
+   1.3997845588198388e-06,
+   4.9127231727119636e-08,
+   5.322010969421864e-08,
+   7.067444429686986e-08,
+   6.33132968275163e-09,
+   7.551416392193033e-08,
+   1.9345386648161877e-07,
+   8.984215699170406e-08,
+   2.4838693990503202e-08,
+   1.3844728363743286e-08,
+   6.27215757109667e-09,
+   4.3956438489090033e-10,
+   1.7753042796941898e-07,
+   2.0469924921773242e-07,
+   3.779361668065917e-08,
+   1.2438296781436264e-08,
+   9.082328444875998e-09,
+   8.239466020576458e-08
+  ]
+ },
+ "cpp_seconds": {
+  "e2e": 7.299393540946767
+ },
+ "audio_seconds": 59.1
+}
