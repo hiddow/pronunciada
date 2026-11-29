@@ -17,13 +17,23 @@ off through switches the package already has; no scoring code is changed.
 
 Two checks:
     arithmetic   the C++ tool reads Python's adapted frame posteriors (no speech model);
-                 tolerance --tol-arith (1e-9)
+                 tolerance --tol-arith (1e-7; one input, a float32 exponential, can differ from
+                 NumPy's in its last bit, which moves a capped Mandarin sound by about 2e-8)
     end to end   the C++ tool starts from the WAV file; tolerance --tol (1e-4)
 Compared: sentence probability; per word prob, sounds_prob, present_prob (and tone_prob); per sound
 prob, p_lenient, p_strict; per syllable tone_prob and the character score; timestamps and "heard".
 
 The report also says how far the reference configuration is from the default product
 (Scorer(lang, frontend=False) with nothing switched off), per output.
+
+Tones (--tone). The Python pitch tracker computes a correlation with NumPy's single-precision FFT.
+In digital silence (a constant signal) the true value of its difference function is zero and the
+FFT's rounding noise decides what Python reports, so no other implementation can reproduce those
+frames, and Python does not reproduce them itself when the recording is one part in a million
+louder. The tone report therefore has three Python runs per clip: the unchanged scorer, the unchanged
+scorer on the louder copy, and a diagnostic reference in which the tracker's correlation is summed
+directly (DirectCorrelation below; the package is not changed). The gate for tones is against the
+diagnostic reference; the comparison with the unchanged scorer is reported next to it.
 """
 from __future__ import annotations
 
@@ -58,6 +68,54 @@ def pick_clips(lang: str, n: int) -> list[dict]:
             break
         out.append(rest[i])
     return out[:n]
+
+
+class _Frames:
+    """Stands in for the FFT of a batch of frames inside pronunciada.prosody.f0.track."""
+
+    def __init__(self, x):
+        self.x = np.asarray(x)
+
+    def __mul__(self, other):
+        return _Product(self.x, other.x)
+
+
+class _Product:
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def corr(self) -> np.ndarray:
+        """r[t, tau] = sum_j a[t, j] * b[t, j + tau], summed directly in double precision and
+        rounded to float32 (what the FFT route returns, without its rounding noise)."""
+        a = self.a.astype(np.float64)
+        b = self.b.astype(np.float64)
+        w = a.shape[1]
+        out = np.empty((a.shape[0], b.shape[1] - w + 1), np.float32)
+        for tau in range(out.shape[1]):
+            out[:, tau] = np.einsum("ij,ij->i", a, b[:, tau:tau + w])
+        return out
+
+
+class DirectCorrelation:
+    """A stand-in for NumPy inside the pitch tracker: everything is NumPy's, except that
+    irfft(conj(rfft(a)) * rfft(b)) becomes the directly summed correlation. Used only by the
+    diagnostic reference of this script; the package is not changed."""
+
+    class fft:  # noqa: N801
+        @staticmethod
+        def rfft(x, n=None):
+            return _Frames(x)
+
+        @staticmethod
+        def irfft(p, n=None):
+            return p.corr()
+
+    @staticmethod
+    def conj(x):
+        return x
+
+    def __getattr__(self, name):
+        return getattr(np, name)
 
 
 def as_dict(res) -> dict:
@@ -170,7 +228,7 @@ def main() -> None:
     ap.add_argument("--work", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--tol", type=float, default=1e-4)
-    ap.add_argument("--tol-arith", type=float, default=1e-9)
+    ap.add_argument("--tol-arith", type=float, default=1e-7)
     ap.add_argument("--threads", type=int, default=0)
     a = ap.parse_args()
     lang = a.lang
@@ -200,7 +258,11 @@ def main() -> None:
     os.environ.update(env)
     ref_scorer = Scorer(lang, frontend=False, **kw)
     clips = pick_clips(lang, a.clips)
-    refs, items = [], []
+    refs, items, self_diff, direct = [], [], [], []
+    if a.tone:
+        from pronunciada.prosody import f0 as F0
+
+        direct_scorer = Scorer(lang, frontend=False, **kw)     # its own cache of posteriors
     for c in clips:
         wav = load_audio(c["audio"])
         target = phones_for(c["text"], lang)
@@ -214,6 +276,17 @@ def main() -> None:
         lpa = np.ascontiguousarray(res._pronunciada["lpa"], np.float32)  # noqa: SLF001
         lpa.tofile(f"{stem}.lp.f32")
         refs.append(as_dict(res))
+        Path(f"{stem}.ref.json").write_text(json.dumps(refs[-1], ensure_ascii=False), encoding="utf-8")
+        if a.tone:
+            # Python against itself: the same recording one part in a million louder
+            louder = (wav * np.float32(1.000001)).astype(np.float32)
+            self_diff.append(diff(refs[-1], as_dict(score_phones(louder, 16000, target, lang, scorer=ref_scorer))))
+            # diagnostic reference: the pitch tracker's correlation summed directly, not by FFT
+            F0.np = DirectCorrelation()
+            try:
+                direct.append(as_dict(score_phones(wav.copy(), 16000, target, lang, scorer=direct_scorer)))
+            finally:
+                F0.np = np
         items.append({"id": c["id"], "stem": str(stem), "samples": int(len(wav)), "target": target, "wav": wav})
     for k in env:
         del os.environ[k]
@@ -234,6 +307,8 @@ def main() -> None:
         cmd = [str(a.binary), "--bundle", str(bundle), "--list", str(lst)]
         if mode == "e2e" or a.tone:
             cmd += ["--model", str(model)]
+        if not a.tone:
+            cmd += ["--tones", "0"]
         if a.threads:
             cmd += ["--num-threads", str(a.threads)]
         t = time.perf_counter()
@@ -253,6 +328,10 @@ def main() -> None:
         summ[m] = summarise(ds, tol)
         per_clip[m] = [max((max(v) for v in d["fields"].values() if v), default=0.0) for d in ds]
     gap = summarise([diff(p, r) for p, r in zip(product, refs)], a.tol)
+    # clips on which Python itself is stable (tone mode): the gate is on these
+    clip_max = lambda d: max((max(v) for v in d["fields"].values() if v), default=0.0)  # noqa: E731
+    self_max = [clip_max(d) for d in self_diff]
+    stable = [v <= a.tol for v in self_max] if a.tone else [True] * len(items)
 
     n_words = sum(len(r["words"]) for r in refs)
     n_sounds = sum(len(w["phones"]) for r in refs for w in r["words"])
@@ -269,12 +348,51 @@ def main() -> None:
     for m in modes:
         s = summ[m]
         title, what = names[m]
-        L += [f"## {title}: {'PASS' if s['pass'] else 'FAIL'}", "",
+        verdict = "see the gate below" if a.tone else ("PASS" if s["pass"] else "FAIL")
+        L += [f"## {title}: {verdict}", "",
               f"{what} Tolerance {s['tol']:g}; largest difference {s['max']:.2e}.", "", table(s), ""]
-        if not s["pass"]:
+        if not s["pass"] and not a.tone:
             bad = sorted(((v, items[i]["id"]) for i, v in enumerate(per_clip[m]) if v > s["tol"]), reverse=True)
             L += [f"Clips over the tolerance: {len(bad)} of {len(items)}.", ""]
             L += [f"- `{cid}`: {v:.2e}" for v, cid in bad[:10]] + [""]
+    if a.tone:
+        pc = per_clip["e2e"]
+        dd = [diff(r, c) for r, c in zip(direct, res_cpp["e2e"][0])]
+        sd = summarise(dd, a.tol)
+        dc = [clip_max(d) for d in dd]
+        over = [i for i in range(len(items)) if pc[i] > a.tol]
+        d_over = [i for i in range(len(items)) if dc[i] > a.tol]
+        un = [i for i in range(len(items)) if not stable[i]]
+        L += ["## Where the differences come from", "",
+              f"{len(items) - len(over)} of {len(items)} clips are within the tolerance. Every difference above it is "
+              "in the tone numbers (and the word and character scores that read them), and it has one cause. In a "
+              "stretch of digital silence the pitch tracker's input is constant, its difference function is zero at "
+              "every lag, and what Python then reports there (a voicing probability, sometimes a pitch) is decided by "
+              "the rounding noise of NumPy's single-precision FFT. The C++ tracker sums the same correlation directly, "
+              "finds no pitch in a constant signal and reports the frame as unvoiced.", "",
+              "Two checks of that explanation:", "",
+              "1. **Python with the correlation summed directly.** The same Python scorer, with one change made inside "
+              "this script only: the tracker's correlation is summed term by term instead of through the FFT "
+              "(`DirectCorrelation` in `scripts/cpp_parity.py`). Against that reference the C++ core is "
+              f"**{'within the tolerance on all ' + str(len(items)) + ' clips' if not d_over else 'over the tolerance on ' + str(len(d_over)) + ' clips'}** "
+              f"(largest difference {sd['max']:.2e}).", "", table(sd), "",
+              "2. **Python against itself.** Every recording is scored a second time by the unchanged Python scorer, "
+              f"one part in a million louder. On {len(un)} of {len(items)} clips its own probabilities move by more "
+              f"than {a.tol:g}" + (f", by up to {max(self_max):.2f}." if un else "."), ""]
+        if over:
+            L += ["Clips over the tolerance, largest difference in any probability:", "",
+                  "| clip | C++ against Python | C++ against Python with direct correlation | Python against itself, "
+                  "one part in a million louder |", "|---|---|---|---|"]
+            L += [f"| `{items[i]['id']}` | {pc[i]:.2e} | {dc[i]:.2e} | {self_max[i]:.2e} |"
+                  for i in sorted(over, key=lambda i: -pc[i])] + [""]
+        L += [f"Gate: every probability within {a.tol:g} of Python with the correlation summed directly: "
+              f"**{'PASS' if not d_over else 'FAIL'}**.", ""]
+        summ["e2e"]["clips_over_tol"] = len(over)
+        summ["direct"] = sd
+        summ["direct"]["clips_over_tol"] = len(d_over)
+        summ["e2e"]["python_self_unstable_clips"] = len(un)
+        summ["e2e"]["python_self_max"] = self_max
+        summ["e2e"]["pass"] = not d_over
     L += ["## How far this configuration is from the default product", "",
           "Python against Python: the configuration above compared with `Scorer(lang, frontend=False)` and nothing "
           f"switched off. \"Over the tolerance\" counts values that differ by more than {a.tol:g}.", "", table(gap), ""]
@@ -290,6 +408,9 @@ def main() -> None:
     for m in modes:
         print(f"{m}: {'PASS' if summ[m]['pass'] else 'FAIL'}  max {summ[m]['max']:.3e}  ({res_cpp[m][1]:.1f} s for "
               f"{len(items)} clips)")
+    if a.tone:
+        print(f"against Python with direct correlation: max {summ['direct']['max']:.3e}; against unchanged Python: "
+              f"{len(items) - summ['e2e']['clips_over_tol']} of {len(items)} clips within {a.tol:g}")
     print(out)
     if not all(summ[m]["pass"] for m in modes):
         raise SystemExit(1)

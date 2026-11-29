@@ -6,9 +6,11 @@ set(sources
   pronunciation-calibrator.cc
   pronunciation-features.cc
   pronunciation-lattice.cc
+  pronunciation-pitch.cc
   pronunciation-scorer-impl.cc
   pronunciation-scorer.cc
   pronunciation-target.cc
+  pronunciation-tone.cc
   wave-reader.cc
 )
 

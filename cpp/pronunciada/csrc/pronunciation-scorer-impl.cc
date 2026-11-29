@@ -117,11 +117,84 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   omission_clip_ = b.Scalar("omission/clip");
   uncertain_shift_ = b.Scalar("meta/uncertain_shift");
   has_uncertain_shift_ = uncertain_shift_ == uncertain_shift_;
+  // ---- tones
+  std::string error;
+  if (config.tones) tone_ = ToneScorer::Create(b, config.num_threads, &error);
+  if (!tone_ && !error.empty()) {
+    fprintf(stderr, "pronunciada: %s\n", error.c_str());
+    return false;
+  }
+  if (tone_ && model_) {
+    tone_layers_ = tone_->LayerOutputs();
+    for (const std::string &name : tone_layers_) {
+      if (!model_->HasOutput(name)) {
+        fprintf(stderr,
+                "pronunciada: the model file does not declare the internal "
+                "layer '%s' that the tone model reads; tones are scored from "
+                "pitch alone. Use the scoring copy of the model "
+                "(model.q4.scoring.onnx).\n",
+                name.c_str());
+        tone_layers_.clear();
+        break;
+      }
+    }
+  }
+  if (b.Has("tone_word/coef")) {
+    tone_word_coef_ = b.Doubles("tone_word/coef");
+    tone_word_c_len_ = b.Scalar("tone_word/c_len");
+    tone_word_c_str_ = b.Scalar("tone_word/c_str");
+  }
+  if (b.Has("contrast_word/knee")) {
+    contrast_knee_ = b.Doubles("contrast_word/knee");
+    contrast_width_ = b.Scalar("contrast_word/width");
+    contrast_floor_ = b.Scalar("contrast_word/floor");
+  }
+  has_char_ = config.tones && b.Has("model/char/num");
+  if (has_char_) char_.Load(b, "char");
   if (config.debug) {
-    fprintf(stderr, "pronunciada: language %s, %zu tokens, adapter %s, %d cap(s)\n",
-            lang_.c_str(), tokens_.size(), has_adapter_ ? "yes" : "no", n_caps);
+    fprintf(stderr,
+            "pronunciada: language %s, %zu tokens, adapter %s, %d cap(s), "
+            "tones %s\n",
+            lang_.c_str(), tokens_.size(), has_adapter_ ? "yes" : "no", n_caps,
+            tone_ ? (tone_layers_.empty() ? "pitch only" : "yes") : "no");
   }
   return true;
+}
+
+// Word-level contrast factor (pronunciada/contrast_word.py): 1 while the
+// lowest contrast log-odds of the word's judged sounds is above a knee placed
+// at a low native quantile, then falling to `floor` over `width`.
+bool PronunciationScorer::Impl::ContrastWordFactor(const std::vector<double> &cap,
+                                                   int32_t a, int32_t b,
+                                                   double s,
+                                                   double *factor) const {
+  if (contrast_knee_.empty()) return false;
+  double lo = kInf;
+  for (int32_t i = a; i != b; ++i) {
+    if (IsFinite(cap[i])) lo = std::min(lo, cap[i]);
+  }
+  if (lo == kInf) return false;
+  const std::vector<double> &k = contrast_knee_;
+  s = std::min(std::max(s, 0.0), 1.0);
+  double knee = s <= 0.5 ? k[0] + (k[1] - k[0]) * 2 * s
+                         : k[1] + (k[2] - k[1]) * (2 * s - 1);
+  double t = std::min(std::max((knee - lo) / contrast_width_, 0.0), 1.0);
+  *factor = 1.0 - (1.0 - contrast_floor_) * t;
+  return true;
+}
+
+// P(the word's tones are right) from the lowest and second-lowest tone
+// log-odds over its scored syllables (pronunciada/scorer.py _pros_prob)
+double PronunciationScorer::Impl::ToneWordFactor(
+    const std::vector<double> &tone_probs, double s) const {
+  std::vector<double> q;
+  for (double p : tone_probs) q.push_back(Logit(p));
+  std::sort(q.begin(), q.end());
+  const std::vector<double> &c = tone_word_coef_;
+  double z = c[0] + c[1] * q[0] + c[2] * (q.size() > 1 ? q[1] : q[0]) +
+             c[3] * static_cast<double>(q.size());
+  double zl = z + tone_word_c_len_, zs = z + tone_word_c_str_;
+  return Sigmoid(BlendLogit(zl, std::min(zs, zl), s));
 }
 
 bool PronunciationScorer::Impl::CheckTarget(const Target &target,
@@ -199,6 +272,117 @@ double PronunciationScorer::Impl::PresentProb(const std::vector<double> &llr_del
   return Sigmoid(z);
 }
 
+// Mandarin: one score per character (pronunciada/char_score.py). Trees on
+// the syllable's tone evidence, its sounds' evidence and its word's sound
+// evidence, read at strictness 0.5 whatever the strictness of the call;
+// the score is 1 - P(a teacher marks the character wrong).
+void PronunciationScorer::Impl::CharScores(
+    const Target &target, const Evidence &ev, const Table &tab,
+    const std::vector<double> &s_zl, const std::vector<double> &s_zs,
+    const std::vector<double> &wzl, const std::vector<double> &wzs,
+    const std::vector<double> &cap, const std::vector<SyllableTone> &tones,
+    PronunciationResult *r) const {
+  auto lg = [](double p) {
+    return std::log(Clip(p, 1e-6, 1 - 1e-6) / Clip(1 - p, 1e-6, 1.0));
+  };
+  // np.min / np.mean of a possibly empty selection
+  auto mn = [](const std::vector<double> &x) {
+    if (x.empty()) return kNaN;
+    double m = kInf;
+    for (double v : x) {
+      if (v != v) return kNaN;
+      m = std::min(m, v);
+    }
+    return m;
+  };
+  auto me = [](const std::vector<double> &x) {
+    return x.empty() ? kNaN : SumPairwise(x) / x.size();
+  };
+  int32_t n = static_cast<int32_t>(target.syllables.size());
+  int32_t np = static_cast<int32_t>(target.sounds.size());
+  std::vector<double> p05(np);
+  for (int32_t i = 0; i != np; ++i) {
+    p05[i] = Sigmoid(BlendLogit(s_zl[i], s_zs[i], 0.5));
+  }
+  const std::vector<double> &llr = tab.num.at("llr_sub");
+  const std::vector<double> &z = tab.num.at("z_llr_sub");
+  const std::vector<double> &pk = tab.num.at("peak_post");
+  const std::vector<double> &llr_del = tab.num.at("llr_del");
+  auto one_hot = [](int32_t tone, std::vector<double> *row) {
+    int32_t t = std::min(std::max(tone, 0), 5);
+    for (int32_t k = 0; k != 6; ++k) row->push_back(k == t ? 1.0 : 0.0);
+  };
+  for (int32_t si = 0; si != n; ++si) {
+    const TargetSyllable &sy = target.syllables[si];
+    if (sy.tone <= 0 || !tones[si].scored) continue;
+    int32_t a = sy.first_sound, b = sy.end_sound;
+    std::vector<double> row;
+    // tone: its log-odds, the five tone posteriors, the expected tone and
+    // the tones around it, length and position
+    row.push_back(lg(tones[si].prob));
+    for (int k = 0; k != 5; ++k) row.push_back(lg(tones[si].probs[k]));
+    one_hot(sy.tone, &row);
+    one_hot(si > 0 ? target.syllables[si - 1].tone : 0, &row);
+    one_hot(si + 1 < n ? target.syllables[si + 1].tone : 0, &row);
+    int32_t frames =
+        b > a ? std::max(ev.slots[b - 1].end_frame - ev.slots[a].start_frame, 1)
+              : 1;
+    row.push_back(std::log1p(static_cast<double>(frames)));
+    row.push_back(static_cast<double>(si) / std::max(n - 1, 1));
+    row.push_back(si == n - 1 ? 1.0 : 0.0);
+    row.push_back(si == 0 ? 1.0 : 0.0);
+    // sounds: all of them, the onset, the nucleus and the coda
+    std::vector<int32_t> idx, nuc, on, co;
+    for (int32_t i = a; i != b; ++i) {
+      idx.push_back(i);
+      if (target.sounds[i].nucleus) nuc.push_back(i);
+    }
+    for (int32_t i : idx) {
+      if (nuc.empty() || i < nuc.front()) on.push_back(i);
+      if (!nuc.empty() && i > nuc.back()) co.push_back(i);
+    }
+    auto take = [](const std::vector<double> &x, const std::vector<int32_t> &ix) {
+      std::vector<double> out;
+      for (int32_t i : ix) out.push_back(x[i]);
+      return out;
+    };
+    std::vector<double> lgp;
+    for (int32_t i : idx) lgp.push_back(lg(p05[i]));
+    row.push_back(lg(mn(take(p05, idx))));
+    row.push_back(lg(mn(take(p05, on))));
+    row.push_back(lg(mn(take(p05, nuc))));
+    row.push_back(lg(mn(take(p05, co))));
+    row.push_back(me(lgp));
+    row.push_back(mn(take(llr, idx)));
+    row.push_back(me(take(llr, idx)));
+    row.push_back(mn(take(z, idx)));
+    row.push_back(me(take(z, idx)));
+    row.push_back(mn(take(pk, idx)));
+    row.push_back(me(take(pk, idx)));
+    row.push_back(mn(take(llr, on)));
+    row.push_back(mn(take(llr, nuc)));
+    row.push_back(mn(take(llr, co)));
+    row.push_back(mn(take(z, on)));
+    row.push_back(mn(take(z, nuc)));
+    row.push_back(static_cast<double>(idx.size()));
+    row.push_back(on.empty() ? 0.0 : 1.0);
+    row.push_back(co.empty() ? 0.0 : 1.0);
+    // the word
+    const TargetWord &tw = target.words[sy.word];
+    double w05 = Sigmoid(BlendLogit(wzl[sy.word],
+                                    Minimum(wzs[sy.word], wzl[sy.word]), 0.5));
+    double present = PresentProb(llr_del, tw.first_sound, tw.end_sound);
+    double con = 1.0;
+    ContrastWordFactor(cap, tw.first_sound, tw.end_sound, 0.5, &con);
+    row.push_back(lg(w05));
+    row.push_back(lg(present));
+    row.push_back(lg(con));
+    row.push_back(static_cast<double>(tw.end_syllable - tw.first_syllable));
+    if (!IsFinite(row[0])) continue;
+    r->syllables[si].prob = 1.0 - char_.Predict("err", row);
+  }
+}
+
 PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
                                                      int32_t n,
                                                      int32_t sample_rate,
@@ -219,7 +403,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
   for (float &v : wav) v = std::min(std::max(v, -1.0f), 1.0f);
 
   double t0 = NowMs();
-  AcousticOutput ac = model_->Run(wav.data(), n, pad_, {});
+  AcousticOutput ac = model_->Run(wav.data(), n, pad_, tone_layers_);
   double t1 = NowMs();
   if (has_adapter_) adapter_.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
   double t2 = NowMs();
@@ -246,9 +430,6 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     const float *lp, int32_t T, double dur, const Target &target,
     float strictness, const AcousticOutput *acoustic, const float *samples,
     int32_t num_samples) const {
-  (void)acoustic;
-  (void)samples;
-  (void)num_samples;
   PronunciationResult r;
   if (!CheckTarget(target, &r.error)) return r;
   int32_t V = static_cast<int32_t>(tokens_.size());
@@ -324,6 +505,12 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     sent_zl = sent_zs = lo;
   }
 
+  // ---- tones, from the audio and the alignment
+  std::vector<SyllableTone> tones;
+  if (tone_ && samples) {
+    tones = tone_->Score(samples, num_samples, target, ev, acoustic);
+  }
+
   // ---- result (Scorer._assemble)
   double s = ClipStrictness(strictness);
   r.strictness = s;
@@ -380,14 +567,39 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       span(ts.first_sound, ts.end_sound, w.start, &sy.start, &sy.end);
     }
     w.sounds_prob = Sigmoid(BlendLogit(wzl[k], Minimum(wzs[k], wzl[k]), s));
+    double prob = w.sounds_prob;
+    // tone factor: from the word's scored syllables
+    std::vector<double> tone_p;
+    for (int32_t si = tw.first_syllable; si != tw.end_syllable; ++si) {
+      if (si < static_cast<int32_t>(tones.size()) && tones[si].scored) {
+        r.syllables[si].tone_heard = tones[si].heard;
+        r.syllables[si].tone_prob = tones[si].prob;
+        tone_p.push_back(tones[si].prob);
+      }
+    }
+    if (!tone_p.empty()) {
+      if (!tone_word_coef_.empty()) {
+        w.tone_prob = ToneWordFactor(tone_p, s);
+        prob = prob * w.tone_prob;
+      } else {
+        w.tone_prob = *std::min_element(tone_p.begin(), tone_p.end());
+      }
+    }
+    double p_con = 1.0;
+    if (ContrastWordFactor(cap, tw.first_sound, tw.end_sound, s, &p_con)) {
+      prob *= p_con;
+    }
     w.present_prob = PresentProb(llr_del, tw.first_sound, tw.end_sound);
-    double prob = w.sounds_prob * w.present_prob;
+    prob = prob * w.present_prob;
     w.omitted = w.present_prob < 0.5;
     if (has_uncertain_shift_ && tw.uncertain) {
       prob = ApplyShift(prob, uncertain_shift_);
     }
     w.prob = prob;
     if (w.omitted) ++n_omitted;
+  }
+  if (has_char_ && !tones.empty()) {
+    CharScores(target, ev, tab, s_zl, s_zs, wzl, wzs, cap, tones, &r);
   }
   r.prob = Sigmoid(BlendLogit(sent_zl, Minimum(sent_zs, sent_zl), s));
   r.completeness = nw ? 1.0 - static_cast<double>(n_omitted) / nw : 0.0;

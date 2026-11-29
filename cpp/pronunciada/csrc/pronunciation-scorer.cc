@@ -36,6 +36,7 @@ std::string PronunciationScorerConfig::ToString() const {
   os << "bundle=\"" << bundle << "\", ";
   os << "num_threads=" << num_threads << ", ";
   os << "provider=\"" << provider << "\", ";
+  os << "tones=" << (tones ? "True" : "False") << ", ";
   os << "debug=" << (debug ? "True" : "False") << ")";
   return os.str();
 }

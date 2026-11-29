@@ -21,6 +21,8 @@
 #include <string>
 #include <vector>
 
+#include "pronunciada/csrc/pronunciation-bundle.h"
+#include "pronunciada/csrc/pronunciation-pitch.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
 #include "pronunciada/csrc/wave-reader.h"
 
@@ -47,6 +49,7 @@ Options:
                       needs --num-samples; in a list: a fourth and a fifth
                       column
   --num-samples N     length of the recording in samples, with --posteriors
+  --tones 0           do not score tones (Mandarin): sound-based scores only
   --repeat N          score each clip N times and report the last (timing)
   --debug             print what is loaded
 )usage";
@@ -116,6 +119,40 @@ int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
   return 0;
 }
 
+int DumpPitch(const std::string &bundle_path, const std::string &wav,
+              const std::string &out) {
+  std::string error;
+  auto bundle = pronunciada::Bundle::FromFile(bundle_path, &error);
+  std::vector<float> samples;
+  int32_t sample_rate = 0;
+  if (!bundle || !pronunciada::ReadWave(wav, &samples, &sample_rate, &error)) {
+    fprintf(stderr, "%s\n", error.c_str());
+    return 1;
+  }
+  int32_t n = static_cast<int32_t>(samples.size());
+  pronunciada::PitchTrack tr = pronunciada::TrackPitch(
+      samples.data(), n, bundle->Doubles("pitch/resample_taps"),
+      bundle->Ints("pitch/resample_skip")[0]);
+  int32_t T = tr.NumFrames();
+  std::vector<float> ff = pronunciada::PitchFrameFeatures(tr);
+  std::vector<float> reg = pronunciada::RegisterFeatures(ff, T);
+  int32_t bins = bundle->Shape("tone/lowmel_bank")[0];
+  std::vector<float> bank = bundle->Floats("tone/lowmel_bank");
+  int32_t cols = static_cast<int32_t>(bank.size()) / bins;
+  std::vector<float> mel = pronunciada::LowMelFeatures(
+      samples.data(), n, T, bank, bins, bundle->Floats("tone/lowmel_window"));
+  std::ofstream os(out, std::ios::binary);
+  for (int32_t i = 0; i != T; ++i) {
+    float row[4] = {tr.f0[i], tr.voiced[i] ? 1.0f : 0.0f, tr.voicing[i],
+                    tr.energy_db[i]};
+    os.write(reinterpret_cast<const char *>(row), sizeof(row));
+    os.write(reinterpret_cast<const char *>(&ff[i * 5]), 5 * sizeof(float));
+    os.write(reinterpret_cast<const char *>(&reg[i * 2]), 2 * sizeof(float));
+    os.write(reinterpret_cast<const char *>(&mel[i * cols]), cols * sizeof(float));
+  }
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
@@ -142,8 +179,16 @@ int main(int argc, char *argv[]) {
   config.bundle = opt["bundle"];
   config.num_threads = atoi(opt.count("num-threads") ? opt["num-threads"].c_str() : "0");
   config.debug = debug;
+  config.tones = !opt.count("tones") || opt["tones"] != "0";
   float strictness = opt.count("strictness") ? static_cast<float>(atof(opt["strictness"].c_str())) : 0.5f;
   int repeat = opt.count("repeat") ? atoi(opt["repeat"].c_str()) : 1;
+
+  if (opt.count("dump-pitch")) {
+    // development aid: the pitch track and the tone model's frame features of
+    // one recording as raw float32 rows (f0, voiced, voicing, energy, the 5
+    // pitch features, the 2 register features, the low-mel columns)
+    return DumpPitch(config.bundle, opt["wav"], opt["dump-pitch"]);
+  }
 
   std::vector<Job> jobs;
   if (opt.count("list")) {

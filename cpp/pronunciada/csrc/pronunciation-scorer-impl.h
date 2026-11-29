@@ -17,6 +17,7 @@
 #include "pronunciada/csrc/pronunciation-calibrator.h"
 #include "pronunciada/csrc/pronunciation-features.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
+#include "pronunciada/csrc/pronunciation-tone.h"
 
 namespace pronunciada {
 
@@ -61,6 +62,18 @@ class PronunciationScorer::Impl {
   std::vector<double> CapLogits(const Table &tab) const;
   double PresentProb(const std::vector<double> &llr_del, int32_t a,
                      int32_t b) const;
+  // false when no sound of the word is judged by a contrast cap
+  bool ContrastWordFactor(const std::vector<double> &cap, int32_t a, int32_t b,
+                          double s, double *factor) const;
+  double ToneWordFactor(const std::vector<double> &tone_probs, double s) const;
+  void CharScores(const Target &target, const Evidence &ev, const Table &tab,
+                  const std::vector<double> &s_zl,
+                  const std::vector<double> &s_zs,
+                  const std::vector<double> &wzl,
+                  const std::vector<double> &wzs,
+                  const std::vector<double> &cap,
+                  const std::vector<SyllableTone> &tones,
+                  PronunciationResult *r) const;
 
   PronunciationScorerConfig config_;
   std::unique_ptr<Bundle> bundle_;
@@ -85,6 +98,18 @@ class PronunciationScorer::Impl {
   double omission_clip_ = 20.0;
   double uncertain_shift_ = 0.0;
   bool has_uncertain_shift_ = false;
+
+  // tones (Mandarin)
+  std::unique_ptr<ToneScorer> tone_;
+  std::vector<std::string> tone_layers_;  // empty: the model does not have them
+  std::vector<double> tone_word_coef_;    // empty: no word-level tone factor
+  double tone_word_c_len_ = 0.0;
+  double tone_word_c_str_ = 0.0;
+  std::vector<double> contrast_knee_;     // empty: no word-level contrast factor
+  double contrast_width_ = 1.0;
+  double contrast_floor_ = 1.0;
+  LevelModel char_;                       // per-character score
+  bool has_char_ = false;
 };
 
 }  // namespace pronunciada

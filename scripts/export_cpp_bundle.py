@@ -229,7 +229,67 @@ def build(lang: str) -> Bundle:
     b.scalar("omission/clip", float(om["clip"]))
     shift = cfg.get("uncertain_word", {}).get(lang)
     b.scalar("meta/uncertain_shift", float("nan") if shift is None else float(shift))
+    add_tone(b, lang, cfg, data)
     return b
+
+
+def add_tone(b: Bundle, lang: str, cfg: dict, data: Path) -> None:
+    """Step 2 (Mandarin): the tone model with what it reads, the tone factor of the word
+    probability, the word-level contrast factor and the per-character score."""
+    from pronunciada import _resample as RS
+    from pronunciada import acoustic as A
+    from pronunciada import prosody as PR
+    from pronunciada.prosody import features as PF
+
+    if PR.kind_of(lang) != "tone":
+        return
+    stem = PR.default_model(lang)
+    meta = json.loads((data / "prosody" / f"{stem}.json").read_text(encoding="utf-8"))
+    if not meta.get("sequence"):
+        raise ValueError("the C++ core runs the utterance-level tone model only")
+    b.text("tone/model", stem)
+    b.array("tone/onnx", np.frombuffer((data / "prosody" / f"{stem}.onnx").read_bytes(), np.uint8))
+    b.scalar("tone/temperature", float(meta["temperature"]))
+    b.array("tone/platt", np.asarray(meta["platt"], np.float64))
+    b.array("tone/ctx_len", np.array([int(meta["ctx_len"])], np.int32))
+    inputs = meta.get("inputs", {})
+    b.lines("tone/inputs", [k for k in ("reg", "lowmel", "zemb") if inputs.get(k)])
+    b.lines("tone/leniency", meta.get("leniency", ["neutral4"]))
+    if inputs.get("zemb"):
+        with np.load(data / "prosody" / f"{stem}.zemb.npz", allow_pickle=False) as z:
+            b.array("tone/zemb_mu", z["mu"].astype(np.float32))
+            b.array("tone/zemb_W", z["W"].astype(np.float32))
+        # the model outputs (internal layers) whose per-syllable mean is projected
+        b.lines("tone/zemb_outputs", [A.ALL_LAYER_OUTPUTS[k] for k in meta["zemb_layers"]])
+    if inputs.get("lowmel"):
+        W, hb = PF._low_mel_bank()                      # [bins, 20] float32
+        b.array("tone/lowmel_bank", np.ascontiguousarray(W, np.float32))
+        win = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(400) / 399)) ** 0.85
+        b.array("tone/lowmel_window", win.astype(np.float32))
+    # 16 kHz -> 8 kHz low-pass of the pitch tracker (scipy's resample_poly design), with the
+    # leading zeros that centre it, as pronunciada/_resample.py builds it for float32 input
+    h, half_len = RS.lowpass(1, 2)
+    h = h.astype(np.float32).astype(np.float64)
+    b.array("pitch/resample_taps", np.concatenate([np.zeros(2 - half_len % 2), h]))
+    b.array("pitch/resample_skip", np.array([(half_len + 2 - half_len % 2) // 2], np.int32))
+    calib = data / "calib"
+    pc = calib / "prosody" / f"{lang}.json"
+    if pc.exists():
+        c = json.loads(pc.read_text(encoding="utf-8"))
+        if c.get("kind") != "tone" or c.get("tone_model", stem) != stem:
+            raise ValueError(f"{pc} was not fitted on {stem}")
+        b.array("tone_word/coef", np.asarray(c["coef"], np.float64))
+        b.scalar("tone_word/c_len", float(c["c_len"]))
+        b.scalar("tone_word/c_str", float(c["c_str"]))
+    cw = calib / "contrast_word" / f"{lang}.json"
+    if cw.exists():
+        c = json.loads(cw.read_text(encoding="utf-8"))
+        b.array("contrast_word/knee", np.asarray(c["knee"], np.float64))
+        b.scalar("contrast_word/width", float(c["width"]))
+        b.scalar("contrast_word/floor", float(c["floor"]))
+    name = cfg.get("char_score", {}).get(lang)
+    if name:
+        add_level_model(b, "char", name, calib)
 
 
 def main() -> None:

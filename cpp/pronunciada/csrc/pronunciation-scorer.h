@@ -27,6 +27,10 @@ struct PronunciationScorerConfig {
 
   std::string provider = "cpu";
 
+  /// Score tones when the bundle has a tone model (Mandarin). false gives
+  /// the sound-based scores alone and skips the pitch tracker.
+  bool tones = true;
+
   bool debug = false;
 
   bool Validate() const;

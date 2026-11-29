@@ -6,7 +6,7 @@ Python side: `Scorer(lang, frontend=False, prosody=False, delivery=False), PRONU
 
 ## Arithmetic check: PASS
 
-The C++ tool reads Python's frame probabilities, so only the ported scoring code is compared. Tolerance 1e-09; largest difference 0.00e+00.
+The C++ tool reads Python's frame probabilities, so only the ported scoring code is compared. Tolerance 1e-07; largest difference 0.00e+00.
 
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|

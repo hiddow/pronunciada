@@ -235,6 +235,24 @@ speech model's output (another ONNX Runtime version, another CPU) can in rare ca
 and move one probability by more than 1e-4. The arithmetic check separates that from a porting
 mistake. If it happens the report shows the clip and the size.
 
+### Results (29 November 2026, package 1.1.5, 60 FLEURS train clips per language)
+
+| check | English | Mandarin, sounds only | Mandarin with tones |
+|---|---|---|---|
+| arithmetic (Python's frame probabilities in) | identical | largest difference 2.4e-8 | |
+| end to end from the WAV file | 3.3e-7 | 6.6e-5 | 6.6e-5 against Python with the tracker's correlation summed directly |
+| verdict | pass | pass | pass on that reference; 51 of 60 clips against the unchanged Python |
+
+Reports: `results/cpp_parity_en.md`, `results/cpp_parity_zh_posteriors.md`, `results/cpp_parity_zh.md`.
+
+The Mandarin tone result needs one sentence of explanation, and it is a finding about the Python
+package, not about the port. In digital silence the Python pitch tracker's output is decided by
+rounding noise of NumPy's FFT: on 4 of the 60 clips its own tone probabilities move by more than
+1e-4 (by up to 0.30) when the recording is made one part in a million louder. The C++ tracker
+computes the same quantity without that noise. Against a Python reference that does the same, all
+60 clips agree to 1.1e-6 in the tone numbers; against the unchanged Python, 51 do, and the nine
+others are the clips where the noise mattered.
+
 ## 7. Merge plan for sherpa-onnx, in small steps
 
 Nothing is posted without Bill's yes; drafts live in `issue-replies/`.
