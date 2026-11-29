@@ -185,7 +185,7 @@ def logistic(model: dict, x: list[float]) -> float:
     """P = sigmoid(((x - mean) / scale) . coef + intercept) of a fitted model dict."""
     z = float(((np.asarray(x) - np.asarray(model["mean"])) / np.asarray(model["scale"])) @ np.asarray(model["coef"])
               + model["intercept"])
-    return 1.0 / (1.0 + np.exp(-min(max(z, -60.0), 60.0)))
+    return float(1.0 / (1.0 + np.exp(-min(max(z, -60.0), 60.0))))
 
 
 __all__ = ["heard_evidence", "feature_evidence", "claim_right", "canon", "value", "EQUIV", "heard_inputs",

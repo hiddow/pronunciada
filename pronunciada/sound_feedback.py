@@ -78,12 +78,12 @@ def tiers_for(names, L, n_alt, alt_w, lang: str, expected: str, span_cand, greed
     out["contrast"] = {"against": he["heard"], "prob": round(C.pair_prob(lang, expected, he["heard"], m, False), 4),
                        "margin": round(m, 3)}
     if P.get("heard"):
-        conf = SE.logistic(P["heard"], SE.heard_inputs(he, expected, span_cand, greedy, lang))
+        conf = float(SE.logistic(P["heard"], SE.heard_inputs(he, expected, span_cand, greedy, lang)))
         out["heard"] = {"ipa": he["heard"], "confidence": round(conf, 3), "runner_up": he["next"]}
     if P.get("hint"):
         best = None
         for cl in SE.feature_evidence(names, L, n_alt, alt_w, lang):
-            conf = SE.logistic(P["hint"], SE.hint_inputs(cl, he))
+            conf = float(SE.logistic(P["hint"], SE.hint_inputs(cl, he)))
             d = {"feature": cl["feature"], "expected": cl["expected"], "heard": cl["heard"],
                  "direction": cl["direction"], "confidence": round(conf, 3), "via": cl["via"]}
             out["claims"].append(d)

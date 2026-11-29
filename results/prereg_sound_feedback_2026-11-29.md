@@ -78,3 +78,110 @@ recordings are scored.
 
 One run of `python -m bench.sound_feedback.contrast_eval --split test` at the commit that adds this
 section's calibration file. No refit and no change of candidate sounds after it.
+
+## Parts 2 to 4. "What it sounded like", mouth-level hints, extra sounds
+
+Written and committed before any recording of L2-ARCTIC, EpaDB or the speechocean762 test part was
+scored with the new code. (While building the label reader, the annotation labels of four L2-ARCTIC
+test recordings were printed to check that they line up with our sounds; no score was looked at.)
+
+### What is tested
+
+`result.sound_feedback()` (`pronunciada/sound_feedback.py`). For a sound that was replaced by
+another one it gives
+
+- **heard**: the sound of the language that fits best at that position when put into the reference
+  in place of the expected one, with a confidence;
+- **hint**: one articulatory feature that changed (voicing, place, manner, lateral, vowel height,
+  backness, rounding, r-colouring, glide ...) and which way, with a confidence. The candidates are
+  grouped by their value of the feature; the hint holds when changing the feature explains the audio
+  better than keeping it, even if the model cannot tell which of several sounds it was.
+
+Extra sounds (`pronunciada/extra_sounds.py`) are reported as their own items: a place between two
+expected sounds, the best-fitting inserted sound and a confidence.
+
+### What was fitted, and on what
+
+- Both confidences: logistic regressions fitted on **speechocean762 train**, the 860 sounds whose
+  expert annotation names the sound said instead (`bench/sound_feedback/fit_feedback.py`). Chosen
+  by cross-validation over speakers on the same data. Cross-validated there: the exact sound is
+  right 47 % of the time when always named; with confidence at least 0.8 it is named for 7 % of the
+  substitutions and right 84 % of the time. The hint is right 78 % of the time when always given;
+  with confidence at least 0.9 it is given for 40 % of the substitutions and right 93 % of the time.
+- Extra sounds: slope and reporting bar per language on **FLEURS train** native recordings with
+  planted cases (a sound taken out of the reference), `bench/sound_feedback/extra_fit.py`. The bar
+  (confidence 0.5) is the evidence that 0.5 % of native gaps reach.
+- The default bars of the `tier` field are 0.8 (hint) and 0.8 (heard), fixed here.
+- Tried on speechocean762 train and dropped (reported in the write-up): re-ranking the candidates
+  with the articulatory attribute heads, a prior on the distance between expected and heard sound,
+  a softmax over the candidates as confidence, adding the contrast margin to the "which sound was
+  off" score.
+
+### Held-out data
+
+L2-ARCTIC test (6 speakers, 900 recordings), EpaDB test (20 speakers, 1,263 recordings),
+speechocean762 test (2,500 recordings). Evaluation only; no audio leaves the machine.
+
+A *substitution* is an expected sound that the annotation says was replaced by a named sound which
+maps to our symbols and differs from the expected one after the comparison folds (ʌ = ə, ɚ = ɝ,
+ɒ = ɑ, dark l = l). Our sounds are aligned to the annotators' as in `bench/coach/eval_learners.py`.
+Deletions, unclear sounds and sounds the annotation calls correct are not substitutions.
+
+### Measures and pass rules
+
+**Part 2, the exact sound.** Per corpus and pooled:
+
+1. Share right when a sound is named for every substitution, next to the released method's
+   candidate (`pronunciada.coach.heard_candidate`) and to what `result.coaching()` names at
+   "balanced" (share named, share of those right).
+2. Coverage and accuracy at confidence at least 0.9, 0.8, 0.7 and 0.5; and the largest coverage at
+   which accuracy is at least 90 %, 80 %, 70 % when claims are taken in order of confidence.
+
+Pass: (a) named for every substitution, the new evidence is right at least as often as the released
+candidate in each corpus. (b) Pooled over the three corpora, claims with confidence at least 0.8 are
+right at least 75 % of the time and claims with confidence at least 0.9 at least 85 % of the time
+(a level counts only with 30 or more claims). If (b) fails, the confidence is reported as
+optimistic and the documentation gives the measured accuracy instead of the nominal one. The
+coverage is reported as measured, whatever it is; no minimum is set, because the practice data
+already says it is small.
+
+**Part 3, the hint.** A hint is right when the annotated sound differs from the expected one in the
+claimed way: same direction for vowel height and backness, same value for place and manner, a
+changed value for the two-valued features (`pronunciada.sound_evidence.claim_right`). Per corpus
+and pooled: share right when always given; coverage and accuracy at confidence at least 0.9, 0.8,
+0.7; the same restricted to substitutions whose exact sound has confidence below 0.8 (the cases the
+hint is the fallback for). Next to it, the released feature claims of `result.coaching()` at
+"balanced" (share of substitutions with a claim, share of first claims right).
+
+Pass: pooled, hints with confidence at least 0.9 are right at least 85 % of the time and are given
+for at least 25 % of the substitutions; hints with confidence at least 0.8 are right at least 75 %
+of the time.
+
+**The strict contrast score on real learners (reported, no pass rule).** For every annotated
+substitution "expected E, said C": the share with `contrast(E, against=C)` below 0.5. For the same
+(E, C) pairs, the share of sounds annotated as correct E that fall below 0.5 against C.
+
+**Part 4, extra sounds (reported, no pass rule).**
+
+- L2-ARCTIC test and EpaDB test mark added sounds. At the shipped bar: the share of annotated added
+  sounds with an extra item at that gap or a neighbouring one; the share of our extra items that sit
+  at or next to an annotated added sound; how often the named sound is the annotated one.
+- speechocean762 test, whether to fold extras into the neighbouring sounds: the released coaching
+  score per sound against the expert marks (sounds scored below 2; sounds in the experts'
+  mispronunciation lists), area under the ROC curve and errors caught at the false-alarm rate of the
+  "balanced" setting, (a) as released and (b) with the two sounds next to every reported extra
+  raised to the top score. Extras stay separate items whichever is higher; this is a measurement of
+  what folding costs or gains.
+- Isolated short English words and carrier priming are examined on practice data only
+  (FLEURS train); nothing is switched on.
+
+**Nine other languages (reported, no pass rule).** No annotated learner substitutions exist for
+them here. On the FLEURS test clips of part 1, one near sound per position is planted as the
+expected sound: share of positions where the heard sound is the native sound and where the hint is
+right. This is native speech and an upper bound, not a learner result.
+
+### Stopping rule
+
+One run of `python -m bench.sound_feedback.learner_eval` on the three held-out dumps at the commit
+that adds this section. No refit, no change of bars or candidate sounds afterwards. Whatever fails
+is reported as failing.
