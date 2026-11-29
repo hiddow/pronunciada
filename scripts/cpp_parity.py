@@ -414,7 +414,8 @@ def main() -> None:
         un = [i for i in range(len(items)) if not stable[i]]
         L += ["## Where the differences come from", "",
               f"{len(items) - len(over)} of {len(items)} clips are within the tolerance. Every difference above it is "
-              "in the tone numbers (and the word and character scores that read them), and it has one cause. In a "
+              "in the pitch-based numbers (tones or word stress, and the word, character and sentence scores that read "
+              "them), and it has one cause. In a "
               "stretch of digital silence the pitch tracker's input is constant, its difference function is zero at "
               "every lag, and what Python then reports there (a voicing probability, sometimes a pitch) is decided by "
               "the rounding noise of NumPy's single-precision FFT. The C++ tracker sums the same correlation directly, "
@@ -427,7 +428,7 @@ def main() -> None:
               f"(largest difference {sd['max']:.2e}).", "", table(sd), "",
               "2. **Python against itself.** Every recording is scored a second time by the unchanged Python scorer, "
               f"one part in a million louder. On {len(un)} of {len(items)} clips its own probabilities move by more "
-              f"than {a.tol:g}" + (f", by up to {max(self_max):.2f}." if un else "."), ""]
+              f"than {a.tol:g}" + (f", by up to {max(self_max):.2g}." if un else "."), ""]
         if over:
             L += ["Clips over the tolerance, largest difference in any probability:", "",
                   "| clip | C++ against Python | C++ against Python with direct correlation | Python against itself, "

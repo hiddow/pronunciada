@@ -264,6 +264,23 @@ computes the same quantity without that noise. Against a Python reference that d
 60 clips agree to 1.1e-6 in the tone numbers; against the unchanged Python, 51 do, and the nine
 others are the clips where the noise mattered.
 
+### Step 1 of the second round: stress, delivery and the 0-10 scores (29 November, afternoon)
+
+The C++ core now also has word stress (the stress model, the word-level stress channel and the
+reliability rule that reads the audio check's signal-to-noise estimate), the delivery measures, the
+0-2 sound score (per-sound layer inputs, native prototypes, the rank head), the 0-10 word score, the
+product's sentence trees, the English sequence head, nativeness and the Mandarin sentence
+recalibration. `--prosody 0` and `--delivery 0` switch them off.
+
+| | against | every output within 1e-4 | largest difference |
+|---|---|---|---|
+| English, 60 clips | the default product, nothing switched off | 59 of 60 clips; all 60 against Python with the pitch tracker's correlation summed directly | 1.3e-6 on that reference |
+| Mandarin, 60 clips | the default product with the round-17 contrast heads and the identity factor off | 51 of 60; all 60 on that reference | 6.6e-5 on that reference |
+
+Reports: `results/cpp_parity_en_full.md`, `results/cpp_parity_zh_full.md`. English is now the whole
+product: every sound, word and sentence probability and every human-scale score. What Mandarin
+still lacks is the two channels that read internal layers per sound (contrast heads, identity).
+
 ## 7. Merge plan for sherpa-onnx, in small steps
 
 Nothing is posted without Bill's yes; drafts live in `issue-replies/`.
