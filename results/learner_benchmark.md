@@ -19,7 +19,7 @@ with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect).
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
 
-## Added on 28 November 2026: a new Pronunciada, two more corpora, French
+## Added on 28 November 2026: a new Pronunciada, three more corpora, French and Italian
 
 **Read this first.** Everything from "Added on 25 November 2026" down describes the run of 25 November
 (Pronunciada 1.1.0) and keeps its numbers. The current number of every row, with intervals and paired
@@ -51,22 +51,32 @@ each committed before the step it describes. Every system was scored once and th
   each rated for nativeness by native listeners. About a third of the learners were set aside for
   fitting before any scoring (`bench.learners.l3hk.part`); nothing fitted on them was kept, and the
   figures are on the other 455 learners. Open systems only in this round.
-- **Overall multilingual score**: four languages. Spanish is the mean of Heroico and SPLLOC2. As
-  fixed before the run it also had the three L3HK tests (French as a fifth language, German the mean
-  of LeaP and L3HK German, Spanish the mean of three). They were taken out after the results were
-  seen, because no system is far from chance on them (`results/prereg_2026-11-28.md`, amendment 6).
-  Both versions are in the results file and in the tables below.
+- **L2FOC** (French and Italian; ORTOLANG, CC BY-SA), added the same evening under amendment 7 of the
+  plan, written before any of it was scored: native speakers and learners read the same 18-turn
+  dialogue. French: 18 natives, 18 Italian-speaking learners, 562 turns. Italian: 14 natives, 18
+  French-speaking learners, 505 turns. Open systems only. For it the Italian sentence total also
+  reads the nativeness score (decided before any Italian learner recording was scored); the released
+  1.1.2 has that setting. Every other row was scored at 62989b7, which gives the same scores on
+  them as 1.1.2.
+- **Overall multilingual score**: six languages. Spanish is the mean of Heroico and SPLLOC2; French
+  and Italian are their L2FOC tests. As fixed before the first run the score had the three L3HK
+  tests instead (French through L3HK alone, German the mean of LeaP and L3HK German, Spanish the mean
+  of three). They were taken out after the results were seen, because no system is far from chance
+  on them (`results/prereg_2026-11-28.md`, amendment 6). Both versions are in the results file and in
+  the tables below.
 
 **Outcome.**
 
 - The overall multilingual score is higher than every other system's, and the difference is
-  significant against each: OpenPronounce +0.119 (0.859 against 0.741, p < 0.001; not significant on
-  25 November), Azure +0.107, Lingolix +0.119, TonePerfect +0.095, Chivox +0.111. With L3HK in the
-  score, as fixed before the run, the difference to OpenPronounce is +0.044 (0.709 against 0.665,
-  p < 0.001). It stays significant in every other construction of the score
+  significant against each: OpenPronounce +0.171 (0.845 against 0.674 over the five languages both
+  support, p < 0.001; not significant on 25 November), Azure +0.107, Lingolix +0.119, TonePerfect
+  +0.095, Chivox +0.111. With L3HK in the score and without L2FOC, as fixed before the first run, the
+  difference to OpenPronounce is +0.044 (0.709 against 0.665, p < 0.001). It stays significant in every other construction of the score
   (`tables/learner_benchmark_combined_variants*.json`).
-- Of the 159 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
-  Chivox, Pronunciada is significantly better in 112 and significantly worse in 3 (25 November: 89
+- L2FOC: French 0.910 against 0.669 for OpenPronounce and 0.705 for ZIPA alone; Italian 0.738 against
+  0.480 and 0.518 (all differences p < 0.001).
+- Of the 163 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
+  Chivox, Pronunciada is significantly better in 116 and significantly worse in 3 (25 November: 89
   and 9). The three: English sounds by rank order against OpenPronounce's distilled model (0.477
   against 0.496), and two Mandarin character rows against TonePerfect.
 - Where it is behind without significance: the three L3HK tests, where no system is far from chance
@@ -86,6 +96,14 @@ each committed before the step it describes. Every system was scored once and th
 | SPLLOC2: native vs Year 13 learners | AUC | 35 | 2269 | 0.923 [0.885, 0.954] | 0.923 [0.886, 0.953]; Δ +0.000, p 0.996 | 0.783 [0.736, 0.827]; Δ +0.140, p < 0.001 | 0.627 [0.561, 0.691]; Δ +0.295, p < 0.001 |
 | SPLLOC2: native vs undergraduate learners | AUC | 35 | 2343 | 0.810 [0.740, 0.870] | 0.807 [0.738, 0.868]; Δ +0.003, p 0.095 | 0.622 [0.556, 0.683]; Δ +0.188, p < 0.001 | 0.505 [0.438, 0.568]; Δ +0.305, p < 0.001 |
 | SPLLOC2: native vs learner, learner audio not MP3-equalised | AUC | 75 | 4486 | 0.884 [0.835, 0.924] | 0.883 [0.834, 0.923]; Δ +0.001, p 0.305 | 0.747 [0.697, 0.793]; Δ +0.137, p < 0.001 | 0.614 [0.554, 0.670]; Δ +0.270, p < 0.001 |
+### French and Italian: L2FOC
+
+| test | metric | speakers | items | Pronunciada | Pronunciada int8 | OpenPronounce 1.1.0 | ZIPA alone |
+|---|---|---|---|---|---|---|---|
+| L2FOC French read-aloud: native vs learner, same turn | AUC | 36 | 562 | 0.910 [0.863, 0.951] | 0.898 [0.847, 0.942]; Δ +0.012, p 0.039 | 0.669 [0.595, 0.742]; Δ +0.242, p < 0.001 | 0.705 [0.626, 0.782]; Δ +0.205, p < 0.001 |
+| L2FOC French read-aloud: native vs learner, same turn | speaker_AUC | 36 | 562 | 0.991 [0.963, 1.000] | 0.991 [0.963, 1.000]; Δ +0.000, p 1.000 | 0.769 [0.598, 0.916]; Δ +0.222, p < 0.001 | 0.843 [0.698, 0.954]; Δ +0.148, p 0.004 |
+| L2FOC Italian read-aloud: native vs learner, same turn | AUC | 32 | 505 | 0.738 [0.638, 0.824] | 0.737 [0.637, 0.823]; Δ +0.000, p 0.989 | 0.480 [0.380, 0.578]; Δ +0.258, p < 0.001 | 0.518 [0.405, 0.631]; Δ +0.220, p < 0.001 |
+| L2FOC Italian read-aloud: native vs learner, same turn | speaker_AUC | 32 | 505 | 0.901 [0.766, 0.992] | 0.885 [0.745, 0.988]; Δ +0.016, p 0.594 | 0.480 [0.271, 0.698]; Δ +0.421, p < 0.001 | 0.524 [0.318, 0.733]; Δ +0.377, p < 0.001 |
 
 ### French, German, Spanish: L3HK
 
@@ -159,19 +177,19 @@ each committed before the step it describes. Every system was scored once and th
 | speechocean762 test | C | sentence accuracy | 0.849 | 0.854 |
 | OMPAL test (Mandarin, French L1) | C | sentence accuracy | 0.761 | 0.761 |
 
-### Overall multilingual score (as published: without L3HK)
+### Overall multilingual score (as published: six languages, without L3HK)
 
 | compared with | languages | Pronunciada | other | Δ [95 % CI] | p |
 |---|---|---|---|---|---|
-| pronunciada-int8 | de, en, es, zh | 0.835 | 0.833 | +0.002 [-0.006, +0.010] | 0.5619 |
-| openpronounce-1.1.0 | de, en, es | 0.859 | 0.741 | +0.119 [+0.075, +0.169] | 0.0002 |
+| pronunciada-int8 | de, en, es, fr, it, zh | 0.831 | 0.828 | +0.003 [-0.003, +0.010] | 0.2818 |
+| openpronounce-1.1.0 | de, en, es, fr, it | 0.845 | 0.674 | +0.171 [+0.138, +0.207] | 0.0002 |
 | openpronounce-1.1.0-student | en | 0.854 | 0.828 | +0.026 [+0.017, +0.037] | 0.0002 |
-| openpronounce-0.4.0 | de, en, es | 0.837 | 0.745 | +0.091 [+0.048, +0.137] | 0.0002 |
-| azure | en, es, zh | 0.788 | 0.681 | +0.107 [+0.067, +0.150] | 0.0002 |
-| lingolix | en, es | 0.802 | 0.682 | +0.119 [+0.057, +0.185] | 0.0006 |
-| zipa-alone | de, en, es, zh | 0.835 | 0.625 | +0.209 [+0.162, +0.241] | 0.0002 |
+| openpronounce-0.4.0 | de, en, es | 0.837 | 0.745 | +0.091 [+0.050, +0.136] | 0.0002 |
+| azure | en, es, zh | 0.788 | 0.681 | +0.107 [+0.068, +0.150] | 0.0002 |
+| lingolix | en, es | 0.802 | 0.682 | +0.119 [+0.056, +0.184] | 0.0002 |
+| zipa-alone | de, en, es, fr, it, zh | 0.831 | 0.621 | +0.210 [+0.174, +0.239] | 0.0002 |
 
-### Overall multilingual score as fixed before the run (with L3HK)
+### Overall multilingual score as fixed before the first run (five languages, with L3HK, without L2FOC)
 
 | compared with | languages | Pronunciada | other | Δ [95 % CI] | p |
 |---|---|---|---|---|---|
