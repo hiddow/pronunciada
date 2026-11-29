@@ -105,6 +105,43 @@ def feature_tip(claim: dict, expected: str, word: str) -> dict:
     return {"tip_key": key, "text": {**TEMPLATES, **FEATURE_TEMPLATES}[key].format(**P), "params": P}
 
 
+# sound-feedback hints (pronunciada.sound_feedback, tier 2): the feature tips above plus these
+HINT_TEMPLATES = {
+    "hint.place": "Make /{expected}/ in “{word}” with {expected_place}; it sounded as if made with {heard_place}.",
+    "feature.rhotic.add": "Add the r-color to /{expected}/ in “{word}”; it sounded like a plain vowel.",
+    "feature.rhotic.remove": "Say /{expected}/ in “{word}” without r-color; it sounded r-colored.",
+    "feature.glide.add": "Let /{expected}/ in “{word}” glide from one vowel quality to the next; it sounded like one steady vowel.",
+    "feature.glide.remove": "Keep /{expected}/ in “{word}” steady; it sounded as if it glided to another vowel.",
+}
+_HINT_BOOL = ("aspirated", "lateral", "palatalised", "long", "rounded", "nasal", "rhotic", "glide")
+
+
+def hint_tip(hint: dict, expected: str, word: str) -> dict:
+    """{"tip_key", "text"} for a mouth-level hint of pronunciada.sound_feedback: {feature,
+    expected, heard, direction} with the fine values of pronunciada.articulatory (height and
+    backness by direction: +1 = it sounded more open / further back than expected)."""
+    from .attr_heads import MANNER
+
+    f, e, x = hint["feature"], hint["expected"], hint["heard"]
+    P = {"expected": expected, "word": word}
+    if f == "voicing":
+        key = "feature.voicing.add" if e == "voiced" else "feature.voicing.remove"
+    elif f in _HINT_BOOL:
+        key = f"feature.{f}.add" if e else f"feature.{f}.remove"
+    elif f == "height":
+        key = "feature.height.close" if hint["direction"] > 0 else "feature.height.open"
+    elif f == "backness":
+        key = "feature.backness.front" if hint["direction"] > 0 else "feature.backness.back"
+    elif f == "place":
+        key = "hint.place"
+        P.update(expected_place=PLACE_WORDS.get(e, e), heard_place=PLACE_WORDS.get(x, x))
+    elif f == "manner":
+        key, _ = feature_tip_key({"feature": "manner", "expected": MANNER.get(e, e), "heard": MANNER.get(x, x)})
+    else:
+        key = "sound.unclear"
+    return {"tip_key": key, "text": {**TEMPLATES, **FEATURE_TEMPLATES, **HINT_TEMPLATES}[key].format(**P)}
+
+
 TEMPLATES = {
     "voicing.add": "Let your voice buzz on /{expected}/ in “{word}”; it sounded like /{heard}/, without voice.",
     "voicing.remove": "Say /{expected}/ in “{word}” without voice (no buzz); it sounded like /{heard}/.",

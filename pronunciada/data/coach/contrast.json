@@ -1,0 +1,147 @@
+{
+ "version": 1,
+ "margin_clip": 40.0,
+ "fitted_on": "FLEURS train native speech, planted two-way contrasts (bench/sound_feedback/contrast_fit.py)",
+ "langs": {
+  "en": {
+   "clips": 400,
+   "named": {
+    "slope": 0.8461,
+    "bias": -0.0491,
+    "n": 822148
+   },
+   "open": {
+    "slope": 0.8041,
+    "bias": 1.8252,
+    "n": 71550
+   }
+  },
+  "zh": {
+   "clips": 400,
+   "named": {
+    "slope": 0.749,
+    "bias": -0.0038,
+    "n": 717858
+   },
+   "open": {
+    "slope": 0.7249,
+    "bias": 1.868,
+    "n": 68198
+   }
+  },
+  "ja": {
+   "clips": 400,
+   "named": {
+    "slope": 0.9321,
+    "bias": -0.0805,
+    "n": 853318
+   },
+   "open": {
+    "slope": 0.8964,
+    "bias": 1.7655,
+    "n": 80158
+   }
+  },
+  "es": {
+   "clips": 400,
+   "named": {
+    "slope": 1.0242,
+    "bias": -0.0036,
+    "n": 1099512
+   },
+   "open": {
+    "slope": 0.9242,
+    "bias": 1.3758,
+    "n": 95812
+   }
+  },
+  "fr": {
+   "clips": 400,
+   "named": {
+    "slope": 0.87,
+    "bias": -0.0189,
+    "n": 770732
+   },
+   "open": {
+    "slope": 0.825,
+    "bias": 1.8759,
+    "n": 73868
+   }
+  },
+  "de": {
+   "clips": 400,
+   "named": {
+    "slope": 0.848,
+    "bias": -0.1407,
+    "n": 1365250
+   },
+   "open": {
+    "slope": 0.8268,
+    "bias": 2.4145,
+    "n": 89744
+   }
+  },
+  "it": {
+   "clips": 400,
+   "named": {
+    "slope": 0.9179,
+    "bias": -0.017,
+    "n": 946928
+   },
+   "open": {
+    "slope": 0.9092,
+    "bias": 1.8733,
+    "n": 94136
+   }
+  },
+  "pt": {
+   "clips": 400,
+   "named": {
+    "slope": 0.9312,
+    "bias": -0.0496,
+    "n": 1035024
+   },
+   "open": {
+    "slope": 0.8782,
+    "bias": 2.1881,
+    "n": 85352
+   }
+  },
+  "ru": {
+   "clips": 400,
+   "named": {
+    "slope": 0.8714,
+    "bias": -0.1351,
+    "n": 1224104
+   },
+   "open": {
+    "slope": 0.894,
+    "bias": 1.6185,
+    "n": 92817
+   }
+  },
+  "ko": {
+   "clips": 400,
+   "named": {
+    "slope": 0.978,
+    "bias": -0.0652,
+    "n": 494890
+   },
+   "open": {
+    "slope": 0.9633,
+    "bias": 1.6883,
+    "n": 82368
+   }
+  }
+ },
+ "default": {
+  "named": {
+   "slope": 0.8957,
+   "bias": -0.0542
+  },
+  "open": {
+   "slope": 0.8487,
+   "bias": 1.7329
+  }
+ }
+}
