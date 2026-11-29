@@ -53,12 +53,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pronunciada/models
-          key: zipa-small-crctc-500k-int8-v1
+          key: zipa-small-crctc-500k-q4-v1
       - name: Score a sample end to end
         run: |
           cd /tmp
           /tmp/venv/bin/pronunciada --version
           /tmp/venv/bin/pronunciada langs
-          /tmp/venv/bin/pronunciada check "$GITHUB_WORKSPACE/site/samples/en-clean.mp3" "It was good for me" --lang en --precision int8 --json > out.json
+          /tmp/venv/bin/pronunciada check "$GITHUB_WORKSPACE/site/samples/en-clean.mp3" "It was good for me" --lang en --json > out.json
           /tmp/venv/bin/python -c "import json; r = json.load(open('out.json')); assert r['prob'] > 0.8, r['prob']; print('sentence probability', r['prob'])"
-          /tmp/venv/bin/pronunciada check "$GITHUB_WORKSPACE/site/samples/zh-learner-1.mp3" "我家有四口人" --lang zh --precision int8
+          /tmp/venv/bin/pronunciada check "$GITHUB_WORKSPACE/site/samples/zh-learner-1.mp3" "我家有四口人" --lang zh
