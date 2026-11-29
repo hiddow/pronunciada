@@ -1,5 +1,10 @@
 # Coaching feedback and audio-quality gate
 
+**New in 1.1.6:** `result.contrast()` (a strict "this sound or that one?" score; the stable part)
+and `result.sound_feedback()` (which sound was off, plus a mouth-level hint and the exact sound
+heard when the system is confident; new and subject to change). They are described first, in
+section 0; the rest of this page is `coaching()`, which is unchanged.
+
 `SentenceResult.coaching()` returns the detected errors as a list of items. Each item gives the
 expected phoneme, the phoneme recognized (only when it can be named reliably), the articulatory
 features that differ and a confidence. `SentenceResult.audio` reports whether the recording is
@@ -39,12 +44,196 @@ Shipped files (`pronunciada/data/coach/`, all read at runtime; what each was fit
 | `attr_heads.npz` | `attr_heads.py` | articulatory attribute heads (section 3d) |
 | `contrast_heads.json` | `contrast_heads.py` | contrast-evidence settings for ko / zh aspiration, ru soft / hard, ja length (section 3e) |
 | `ko_tense.npz` | `contrast_heads.py` | Korean lax / tense head (section 3e) |
+| `contrast.json` | `contrast.py` | slope and bias of the strict contrast score, per language (section 0a) |
+| `sound_feedback.json` | `sound_feedback.py` | confidence models of the hint and heard tiers (section 0b) |
 
 The audio-quality thresholds live in `pronunciada/quality.py` (fitted values from
 `bench/coach/audio_gate.py`). Current output carries `schema_version` 2, `schema_minor` 6
 (`pronunciada.coach.SCHEMA_VERSION` / `SCHEMA_MINOR`). The example items further down were recorded
 when they were introduced and show the minor version of that time (3–5); the same kinds today
 carry `"schema_minor": 6` and the `features` key.
+
+## 0. Strict contrast score and sound-level feedback in three tiers (new in 1.1.6)
+
+Two calls were added on top of `coaching()`. Neither changes a score, and `coaching()` itself is
+unchanged. All the measurements are in
+[results/sound_feedback_2026-12.md](../results/sound_feedback_2026-12.md).
+
+| call | status |
+|---|---|
+| `result.contrast(word_index, phone_index, against=None)` | new in 1.1.6, **stable**: the returned keys and their meaning will not change |
+| `result.sound_feedback(...)` | new in 1.1.6, **subject to change**: keys and default bars may still move in a later release |
+
+```python
+res = scorer.score("clip.wav", "Look at the ship")
+
+# 1. "Was it this sound or that one?"  (word 3 = "ship", sound 1 = /ɪ/)
+res.contrast(3, 1, against="i")
+# {"expected": "ɪ", "against": "i", "prob": 0.04, "margin": -6.1, "named": True}
+res.contrast(3, 1)                       # no competitor named: the best other sound of the language
+
+# 2. The sounds that were off, with a hint or the sound heard where the system is confident
+fb = res.sound_feedback()                # sounds an expert would mark, as in coaching("balanced")
+fb = res.sound_feedback(strict=True)     # also sounds that another sound fits better than
+fb = res.sound_feedback(sounds=[(3, 1)]) # also report this sound whatever it scored
+```
+
+### 0a. `result.contrast(word_index, phone_index, against=None)`
+
+`prob` is the probability that the expected sound was said, given that the expected sound or
+`against` was said. It is a two-way acoustic decision. `PhoneResult.prob` answers a different
+question, "would a rater accept this sound?", and raters accept some substitutions, so it can stay
+high when the wrong sound of a pair was said. Use `contrast` when the app knows the pair it is
+teaching (ship / sheep, think / sink): flag the sound when `prob < 0.5`.
+
+- `margin` is the raw evidence in nats: the log-likelihood of the recording with the expected sound
+  at that position minus the same with `against` there, everything else in the reference unchanged.
+- The expected side keeps the position's accepted alternatives (weak forms, flaps), except the
+  competitor itself. `against` may be any sound written in the model's symbols, also one outside
+  the language.
+- Without `against`, the best-fitting other sound of the language is used and `named` is false.
+  This open form is looser: about 2.5 % of native English sounds fall below 0.5.
+
+What to expect (held-out, rules written beforehand):
+
+| | flagged at `prob < 0.5` | correct sounds flagged |
+|---|---|---|
+| English swaps planted in native sentences (FLEURS test), 24 directions | 94 % to 100 % | 0 % to 3.8 % |
+| the same on lone words cut out of sentences (practice data) | 93 % | 6.9 % |
+| speechocean762 test, substitutions the experts wrote down | 79 % | 6.2 % |
+| L2-ARCTIC test, substitutions phoneticians marked | 20 % | 2.4 % |
+| EpaDB test, the same | 25 % | 5.9 % |
+
+The last two rows matter. A swap planted in native speech, like a scripted error read by a
+synthetic voice, is a clean example of the other sound, and the score catches it. Most
+substitutions that phoneticians mark in real learner speech are not clean: a /ð/ made as a stop at
+the teeth, a final /z/ with little voicing, an /ɪ/ that is a little too close. The speech model
+still hears those as the expected sound more often than not, and so does this score. It answers
+"which of the two sounds was this closer to", not "would a phonetician mark it".
+
+Other languages: the same recipe passes (at least 85 % of planted swaps at 5 % native false alarms)
+in 108 of 119 directions. It does not for German final devoicing and vowel length, Italian and
+Portuguese open / close mid vowels, Portuguese s for ʃ, Russian final devoicing and unstressed
+vowels, and Korean aspiration; for Korean and Mandarin aspiration and Russian soft / hard, the
+contrast evidence of section 3e stays the better source. Italian doubling, Portuguese nasal vowels
+and Mandarin tone are not two-sound contrasts and are not covered.
+
+### 0b. `result.sound_feedback()` (subject to change)
+
+```python
+{"schema_version": 1, "lang": "en", "sensitivity": "balanced", "bars": {"hint": 0.9, "heard": 0.8},
+ "sounds": [
+   {"word": "LAYLA", "word_index": 0, "phone_index": 1, "syllable_index": 0, "position": "medial",
+    "expected": "eɪ", "kind": "substitution", "flagged_by": ["rating"], "prob": 0.419,
+    "start": 0.55, "end": 0.67,
+    "off":      {"confidence": 0.7199},
+    "hint":     {"feature": "height", "expected": "close-mid", "heard": "close", "direction": -1,
+                 "confidence": 0.943, "tip_key": "feature.height.open",
+                 "text": "Open your mouth a little more for /eɪ/ in “LAYLA”; it sounded too closed."},
+    "heard":    None,
+    "contrast": {"against": "i", "prob": 0.0596, "margin": -5.701},
+    "tier": 2, "tip_key": "feature.height.open",
+    "text": "Open your mouth a little more for /eɪ/ in “LAYLA”; it sounded too closed."},
+   {"word": "LOVE", "word_index": 1, "phone_index": 2, "expected": "v", "kind": "substitution", ...
+    "off":      {"confidence": 0.5428},
+    "hint":     None,
+    "heard":    {"ipa": "f", "confidence": 0.819, "runner_up": "t"},
+    "contrast": {"against": "f", "prob": 0.547, "margin": -2.035},
+    "tier": 3, "tip_key": "voicing.add",
+    "text": "Let your voice buzz on /v/ in “LOVE”; it sounded like /f/, without voice."}]}
+```
+
+(A real speechocean762 recording of "Layla love brown"; the expert wrote that /eɪ/ was said as
+/i/. The exact sound was guessed right there, with confidence 0.57, which is under the bar, so
+only the hint is given.)
+
+Three statements about one sound, from the weakest claim to the strongest:
+
+| tier | field | says | confidence means |
+|---|---|---|---|
+| 1 | `off` | this sound was off | probability that an expert would mark it (the coaching score) |
+| 2 | `hint` | one mouth-level feature changed, and which way: voicing, place, manner, lateral, vowel height (`direction` +1 = it sounded more open), backness (+1 = further back), rounding, r-colour, glide | probability that the sound said differs from the expected one in that way, **given that it was replaced by another sound** |
+| 3 | `heard` | the exact sound it sounded like | probability that an annotator would write that sound, **given that it was replaced** |
+
+**The hint and the exact sound stay silent unless they are confident.** `hint` is `None` under
+`bars["hint"]` and `heard` is `None` under `bars["heard"]`. The defaults are the levels the
+held-out check supports (three English learner sets the models never saw, 6,498 annotated
+substitutions):
+
+| default bar | right when given | given for |
+|---|---|---|
+| exact sound: confidence at least **0.8** | 94 % (94 %, 94 % and 94 % on the three sets) | 4.1 % of the substitutions |
+| hint: confidence at least **0.9** | 94 % (93 %, 92 % and 97 %) | 9.4 % of the substitutions (42 % on speechocean762, 6 % on L2-ARCTIC and EpaDB) |
+
+- `tier` is 3 when `heard` is given, otherwise 2 when `hint` is given, otherwise 1. `text` /
+  `tip_key` are the default English sentence for that tier; tier 1 says "listen and try again".
+- To hear more, lower the bars and accept the measured accuracy of that level (table below):
+  `bars={"hint": 0.8}`; `bars={"hint": 0.0, "heard": 0.0}` returns every tier with its confidence.
+- `flagged_by`: `"rating"` (the coaching flag at the chosen `sensitivity`), `"contrast"` (only with
+  `strict=True`: the open contrast score is below 0.5) or `"requested"` (listed in `sounds=`).
+- `kind` is `"missing"` when the sound was skipped; `hint` and `heard` are then `None`.
+- `contrast.against` is the competitor of the strict test, not a statement of what was said.
+- The hint is built from the same evidence as the contrast score: the candidates are grouped by
+  their value of a feature, and the hint holds when the best group that changes the feature fits
+  better than the group that keeps it. It can be sure that the sound came out voiceless without
+  being sure which voiceless sound it was.
+
+Accuracy and coverage at every level (pooled over the three held-out sets):
+
+| confidence | exact sound: given for | right | hint: given for | right |
+|---|---|---|---|---|
+| any (bars at 0) | 100 % | 52 % | 100 % | 62 % |
+| at least 0.5 | 26 % | 77 % | 47 % | 72 % |
+| at least 0.7 | 8.5 % | 86 % | 28 % | 84 % |
+| at least 0.8 | **4.1 %** | **94 %** | 20 % | 88 % |
+| at least 0.9 | 0.5 % | 97 % | **9.4 %** | **94 %** |
+
+Both confidences can be trusted (they are, if anything, cautious). The price is coverage, and
+coverage depends on how gross the errors are: where experts wrote down clear replacements
+(speechocean762) a confident hint is available for 42 % of them; where phoneticians marked fine
+deviations (L2-ARCTIC, EpaDB), for 6 %. The released `coaching()` names a sound for 2 % to 9 % of
+the substitutions and attaches a feature claim to 1 % to 14 %.
+
+**Both tier confidences assume that the sound really was replaced.** Whether it was is tier 1, and
+tier 1 is far from certain: of the sounds reported at "balanced" on L2-ARCTIC and EpaDB, annotators
+call 42 % and 27 % correct. Counting those as wrong, what the default bars put on screen agrees
+with the annotator this often (computed after the pre-registered run, descriptive):
+
+| | L2-ARCTIC test | EpaDB test |
+|---|---|---|
+| tier 3 given (exact sound) | 64 % of 100 | 89 % of 79 |
+| tier 2 given (hint) | 46 % of 186 | 66 % of 132 |
+| tier 1 only ("this sound was off") | 57 % of 1,110 | 71 % of 653 |
+
+So a confident hint is right 94 % of the time about a sound that was replaced, and right about
+half to two thirds of the time once the sounds a phonetician found nothing wrong with are counted
+against it. Word hints as suggestions ("it may have sounded too closed"), and use
+`sensitivity="careful"` where advice must be right (hints then agree 52 % and 66 % of the time).
+
+Other languages: the two confidences were fitted on English learners. The formula is the same
+everywhere and has not been checked against annotated learner speech outside English. On native
+recordings with a planted near sound, the exact sound is right 91 % to 98 % of the time and the
+hint 96 % to 98 % in all ten languages; that is an upper bound, not a learner result.
+
+### 0c. Measured and left out of the package
+
+- **Extra sounds** (a sound said between two expected ones). On real learner speech only 22 % of
+  the annotated added sounds were found, so there is no `extras` in `sound_feedback()` and nothing
+  in the package reports them. The measurement and its code are kept
+  ([results/sound_feedback_2026-12.md](../results/sound_feedback_2026-12.md), part 4;
+  `bench/sound_feedback/extra_sounds.py`). One finding from it applies to any app that detects
+  extra speech itself: do not lower the neighbouring sounds because of it. On speechocean762 test
+  that lowered the agreement with the experts (area under the ROC curve 0.820 to 0.807).
+- **Native speech played before a lone English word** (as Pronunciada does for French). It helped
+  on practice data (section 0d) and stays an experiment.
+
+### 0d. Lone words
+
+On a single short word the speech model has less to go on. On English words cut out of native
+sentences (practice data), the contrast score still flags 93 % of planted swaps but its false
+alarms rise from 1.4 % inside the sentence to 6.9 %; the shown probability flags 29 % of the swaps.
+Playing a second and a half of native speech before the word brought the contrast score to 96 %
+with 3.9 % false alarms in that experiment. It is not in the package.
 
 ## 1. Item schema (`schema_version` 2, `schema_minor` 6)
 
@@ -559,6 +748,11 @@ own or localized copy from `tip_key`.
 | `feature.long.remove` | Make /{expected}/ in “{word}” shorter; it sounded long. |
 | `feature.tense.add` | Make /{expected}/ in “{word}” tighter and stronger, with no puff of air. |
 | `feature.tense.remove` | Relax /{expected}/ in “{word}”; it sounded tense. |
+| `hint.place` | Make /{expected}/ in “{word}” with {expected_place}; it sounded as if made with {heard_place}. (`sound_feedback()` hints only, as are the four below) |
+| `feature.rhotic.add` | Add the r-color to /{expected}/ in “{word}”; it sounded like a plain vowel. |
+| `feature.rhotic.remove` | Say /{expected}/ in “{word}” without r-color; it sounded r-colored. |
+| `feature.glide.add` | Let /{expected}/ in “{word}” glide from one vowel quality to the next; it sounded like one steady vowel. |
+| `feature.glide.remove` | Keep /{expected}/ in “{word}” steady; it sounded as if it glided to another vowel. |
 
 ## 5. Audio-quality gate (`pronunciada/quality.py`, `result.audio`)
 
@@ -592,14 +786,29 @@ was not added: the gate reports `lead_sil_s` / `trail_sil_s` instead.
 1. Check `result.audio["retry_recommended"]` first. `clipped`, `too_quiet`, `mostly_silence`,
    `too_short`: ask for a new recording before showing pronunciation feedback; `too_noisy`:
    suggest a quieter place. Low scores on such audio are more often the recording than the speaker.
-2. Take `result.coaching(sensitivity=...)`. "balanced" means: about two in three flagged sounds
-   are real errors to an expert (speechocean762 test 0.65); "careful" three in four; "eager"
-   finds 2.4× more of the errors at 0.55.
-3. Show `heard` only when it is not null ("it sounded like /s/"); otherwise say "this sound was
-   off, listen and try again". Do not invent a replacement sound.
-4. Use `tip_key` + `params` for localized tips, or `pronunciada.tips.tips(items, 3, result)` for
-   English; at most 3 per utterance. If you consume the items directly, apply the same gate as
-   `tips()` so the advice never contradicts the scores:
+2. **If the app knows which pair of sounds it is teaching** (a minimal-pair drill: ship / sheep,
+   bed / bad): call `result.contrast(word_index, phone_index, against=...)` on the target sound and
+   flag it when `prob < 0.5`. This is the sharpest tool here; do not use `PhoneResult.prob` for it,
+   and there is no need to compare raw scores by hand. On a lone word expect a few more false
+   alarms than inside a sentence (section 0d).
+3. **For open feedback on a sentence**, take `result.sound_feedback()` (section 0b; new in 1.1.6
+   and subject to change). For each sound it reports:
+   - always safe: "this sound was off, listen and try again" (tier 1);
+   - when `entry["hint"]` is given, show `entry["hint"]["text"]`, worded as a suggestion. It is
+     given only at confidence 0.9 or more: right 94 % of the time when the sound really was
+     replaced, 46 % to 66 % once the sounds that were fine after all are counted against it;
+   - when `entry["heard"]` is given, the sound can be named. That is rare (about one substitution
+     in twenty-five) and then right 94 % of the time.
+   `entry["text"]` is the default sentence for the strongest tier given. Do not lower the bars to
+   show more unless the measured accuracy of that level (section 0b) is acceptable.
+   "balanced" means about two in three flagged sounds are real errors to an expert (speechocean762
+   test 0.65); "careful" three in four; "eager" finds 2.4× more of the errors at 0.55.
+4. If the app detects extra speech itself (`extra_speech` items of `coaching()`), report it as its
+   own item and never lower the neighbouring sounds because of it (section 0c).
+5. `result.coaching()` and `pronunciada.tips.tips(items, 3, result)` keep working as before and
+   also carry tones, stress, length, reading miscues and delivery, which `sound_feedback()` does
+   not. If you consume the coaching items directly, apply the same gate as `tips()` so the advice
+   never contradicts the scores:
 
    ```python
    def not_accepted(it, res):
@@ -612,11 +821,12 @@ was not added: the gate reports `lead_sil_s` / `trail_sil_s` instead.
 
    (`tips()` additionally lets a `mispronounced_word` through when one of the sounds flagged in
    its word is below 0.5.)
-5. Outside English and Mandarin tones, treat coaching as unverified on learners (section 3).
-   Word-level `extra_speech` / `missing_word` can drive "read only the words shown" prompts;
-   `long_pause`, `pause_mid_phrase` and `fast` go with lower expert fluency on English learners,
-   the others are native-derived only (section 3b).
-6. Log `schema_version`, `error_prob` and `gate` with the app's events to monitor drift.
+6. Outside English and Mandarin tones, treat coaching and the tier confidences as unverified on
+   learners (sections 0b and 3). Word-level `extra_speech` / `missing_word` can drive "read only
+   the words shown" prompts; `long_pause`, `pause_mid_phrase` and `fast` go with lower expert
+   fluency on English learners, the others are native-derived only (section 3b).
+7. Log `schema_version`, `error_prob` and `gate` (coaching) or the three confidences
+   (`sound_feedback`) with the app's events to monitor drift.
 
 ## 7. Example outputs
 
