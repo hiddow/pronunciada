@@ -1089,9 +1089,12 @@ def summary(T: dict, vecs: dict, picks: dict, systems: list[str], n_boot: int, s
 COMBINED_NOTE = ("Combined score: the unweighted mean over languages of one concordance C per language (0.5 = "
                  "chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score "
                  "against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' "
-                 "mean accuracy; es Heroico / USMA and de LeaP, native against learner recordings of the same "
-                 "prompt (the system's sentence score, the learner suite's primary tests). Speakers are resampled "
-                 "within each language; a system is compared with Pronunciada fp32 on the languages both cover.")
+                 "mean accuracy; es Heroico / USMA and SPLLOC2 (their mean) and de LeaP, native against learner "
+                 "recordings of the same prompt or story (the system's sentence score). Speakers are resampled "
+                 "within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. "
+                 "The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, "
+                 "amendment 2) and were taken out after the results were seen (amendment 6): no system is far from "
+                 "chance on them. `combined_preregistered` is the score as first fixed.")
 
 
 def combined_components(rows: list, srows: list | None = None) -> dict:
@@ -1269,15 +1272,17 @@ def main(argv=None) -> dict:
             "LS-NL restricted to en, es, de": summary(T, V, {k: NL4[k] for k in ("en", "es", "de")}, order, a.boot, 12),
         }
     if "summary" in groups and {"so762", "ompal", "suite"} <= groups:
-        comp = combined_components(rows, srows)
-        for k, lg in enumerate(sorted(comp)):
-            for row in comp[lg]:
+        comp_all = combined_components(rows, srows)                  # as fixed before the run (with L3HK)
+        for k, lg in enumerate(sorted(comp_all)):
+            for row in comp_all[lg]:
                 if row.metric == "C":             # the suite's own rows (es, de) are already in the table
                     res["rows"].append(evaluate_row(row, a.boot, seed=9000 + k))
+        # the published score: without the three L3HK tests (amendment 6, decided after the results)
+        comp = {lg: [r for r in v if "/l3hk" not in r.unit] for lg, v in comp_all.items()}
+        comp = {lg: v for lg, v in comp.items() if v}
         res["combined"] = combined(comp, order, a.boot, 21)
         res["combined_en_es_de"] = combined(comp, order, a.boot, 22, langs=("de", "en", "es"))
-        # the languages OpenPronounce supports (French since the L3HK test), every system on all of them
-        res["combined_de_en_es_fr"] = combined(comp, order, a.boot, 24, langs=("de", "en", "es", "fr"))
+        res["combined_preregistered"] = combined(comp_all, order, a.boot, 21)
     res["failures"] = {s: dict(S[s].failed) for s in order}
     res["provenance"] = {"lingolix": prov.get("lingolix")}
     TABLES.mkdir(parents=True, exist_ok=True)

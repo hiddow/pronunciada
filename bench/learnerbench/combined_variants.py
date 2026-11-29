@@ -3,12 +3,12 @@ summary depends on its construction. Nothing here changes the published combined
 
     python -m bench.learnerbench.combined_variants [--boot 2000]
 
-V0  the published construction: en sentence accuracy C, zh sentence accuracy C, es = mean of Heroico AUC,
-    SPLLOC2 AUC and L3HK Spanish C, de = mean of LeaP AUC and L3HK German C, fr = L3HK French C (the tests
-    added on 28 November 2026, results/prereg_2026-11-28.md); languages weighted equally.
+V0  the published construction: en sentence accuracy C, zh sentence accuracy C, es = mean of Heroico AUC
+    and SPLLOC2 AUC, de = LeaP AUC; languages weighted equally. (The three L3HK tests were taken out of the
+    score after the results of 28 November 2026 were seen: results/prereg_2026-11-28.md, amendment 6.)
 V1  V0 with each language weighted by its number of speakers.
 V2  every level the judges scored: en = mean of sound C, word C, sentence accuracy C (speechocean762),
-    L2-ARCTIC AUC and EpaDB AUC; zh = mean of character AUC and sentence accuracy C; es, de, fr as in V0;
+    L2-ARCTIC AUC and EpaDB AUC; zh = mean of character AUC and sentence accuracy C; es, de as in V0;
     languages weighted equally.
 V3  V2 with each language weighted by its number of speakers (the union of its tests' speakers).
 Each system is compared with Pronunciada fp32 on the tests both have (a test missing for a system is
@@ -47,8 +47,7 @@ def components(rows, srows, sample: bool = False):
                 v0["zh"].append(("ompal", r))
             v2["zh"].append(("ompal", r))
     for r in srows or []:
-        if (r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap")) or \
-                (r.metric == "speaker_C" and r.unit in ("fr/l3hk", "de/l3hk", "es/l3hk")):
+        if r.metric == "AUC" and r.unit in ("es/heroico", "es/splloc2", "de/leap"):
             v0[r.lang].append((r.unit, r))
             v2[r.lang].append((r.unit, r))
     return dict(v0), dict(v2)

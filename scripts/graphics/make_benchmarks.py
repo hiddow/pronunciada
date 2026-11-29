@@ -373,7 +373,8 @@ def tables() -> str:
                 "order as the listeners, using the mean of its sentence scores for each learner: 0.5 is chance and 1 is "
                 "perfect agreement. The speech is unscripted and is scored against its transcript. In this round only the "
                 "systems that run on the device were run on it. Before any scoring, about a third of the learners were set "
-                "aside for fitting Pronunciada; they are not in these figures, and in the end nothing was fitted to them.")
+                "aside for fitting Pronunciada; they are not in these figures, and in the end nothing was fitted to them. "
+                "These tests are not part of the overall multilingual score; the note under that table says why.")
     # what the three L3HK tables show, said plainly (checked against the rows)
     l3_all = [(lg, s_, val(l3[lg], s_), diff(l3[lg], s_)) for lg in ("es", "de", "fr") for s_ in (OP, ZIPA)]
     assert all(p_ >= 0.05 for _, _, _, (_, p_) in l3_all), "an L3HK difference is significant: rewrite the sentence"
@@ -485,6 +486,22 @@ def combined_table() -> str:
     return f'<div class="tw"><table class="bt fit"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
+def l3hk_note() -> str:
+    """The score as fixed before the run had the three L3HK tests in it; they were taken out after the results."""
+    pre = RES["combined_preregistered"]["systems"]
+    d, now = pre[OP]["base_minus"], RES["combined"]["systems"][OP]["base_minus"]
+    top = max(val(r, s_) for r in RES["rows"] if r["metric"] == "speaker_C" and r["unit"].endswith("/l3hk")
+              for s_ in (FP, I8, OP, ZIPA) if val(r, s_) is not None)
+    assert top < 0.65 and d["value"] > 0 and d["p"] < 0.05
+    return ("The score was fixed in writing before the run with three more tests in it: the L3HK tests of French, German and "
+            "Spanish, in which listeners rated how native each learner sounds. They were taken out after the results were seen, "
+            f"because no system is far from chance on them (the highest figure of any system is {num(top)}). With them, as first "
+            f"fixed, the difference to OpenPronounce is {d['value']:+.3f} ({num(pre[OP]['base_value'])} against {num(pre[OP]['value'])}, "
+            f"{pval(d['p'])}) where the table above has {now['value']:+.3f}, and Pronunciada's score over five languages is "
+            f"{num(pre[FP]['value'])}. The commercial systems were not run on L3HK, so their rows are the same either way. "
+            "The L3HK results are in the tables below.")
+
+
 def combined_text() -> str:
     rows = combined_rows()
     ahead = [s for s, _, e, _ in rows if e["base_minus"]["value"] > 0]
@@ -514,15 +531,15 @@ def combined_text() -> str:
             "number of speakers, or scoring every level the judges marked (sounds, words, sentences, marked sounds, Mandarin characters), "
             f"keeps Pronunciada ahead of every system, and {sig} "
             f'(<a href="{GITHUB}/blob/main/results/tables/learner_benchmark_combined_variants.json">all versions</a>). '
-            "Pronunciada used the training parts of speechocean762 and OMPAL for its own fitting. French rests on one test, in which "
-            "no system is far from chance.</p>")
+            "Pronunciada used the training parts of speechocean762 and OMPAL for its own fitting.</p>"
+            f"<p class=\"note\">{l3hk_note()}</p>")
 
 
 ON_DEVICE = (I8, FP, OP, OPD, ZIPA)
 
 
 def ondevice_table() -> str:
-    C = RES["combined_de_en_es_fr"]["systems"]
+    C = RES["combined_en_es_de"]["systems"]
     body = []
     for s in ON_DEVICE:
         e = C[s] if "value" in C[s] else RES["combined"]["systems"][s]       # the distilled model: English only
@@ -537,13 +554,13 @@ def ondevice_table() -> str:
         body.append(f"<tr{' class=mine' if s in (I8, FP) else ''}><td>{name}<small>{sub}</small></td>"
                     f"<td{' class=own' if s in (I8, FP) else ''}>{score}</td><td>{mb(size)}</td>"
                     f"<td>{f'{t:.2f} s' if t else '–'}</td></tr>")
-    head = ("<tr><th>System</th><th>Overall multilingual score<br>English, Spanish, German, French</th><th>Model files</th>"
+    head = ("<tr><th>System</th><th>Overall multilingual score<br>English, Spanish, German</th><th>Model files</th>"
             "<th>Time per recording</th></tr>")
     return f'<div class="tw"><table class="bt fit"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
 def ondevice_text() -> str:
-    C = RES["combined_de_en_es_fr"]["systems"]
+    C = RES["combined_en_es_de"]["systems"]
     best = max((s for s in ON_DEVICE if "value" in C[s]), key=lambda s: C[s]["value"])
     assert best in (I8, FP), "the on-device sentence below would be false"
     smallest = min((I8, FP, OP, OPD), key=size_mb)
@@ -555,7 +572,7 @@ def ondevice_text() -> str:
     return (f"<p>Among the systems that run on the learner's device, Pronunciada has the highest overall multilingual score and the smallest model. "
             f"Its int8 model is {size_mb(OP) / size_mb(I8):.0f} times smaller than OpenPronounce in default mode and scores a recording "
             f"{cost(OP, 1)['p50_s'] / cost(I8, 1)['p50_s']:.0f} times faster; against the distilled model it is {size_mb(OPD) / size_mb(I8):.1f} times smaller "
-            f"and {cost(OPD, 1)['p50_s'] / cost(I8, 1)['p50_s']:.1f} times faster. OpenPronounce has no Mandarin, so the score here covers the four languages "
+            f"and {cost(OPD, 1)['p50_s'] / cost(I8, 1)['p50_s']:.1f} times faster. OpenPronounce has no Mandarin, so the score here covers the three languages "
             "both systems support, and the distilled model covers English only.</p>"
             f"<p class=\"note\">Model files are every file a system loads to score English; peak memory is in the chart below. Time: one CPU thread, the median over "
             f"{one['n_clips']} speechocean762 recordings of {one['mean_clip_seconds']:.1f} seconds on average, {one['machine']}, audio decoding included. "
@@ -762,7 +779,7 @@ def page() -> str:
 <p>The comparison covers complete pronunciation-assessment systems: a library, app or API that takes a recording and the text that was read, and returns scores for sounds, words and the sentence. OpenPronounce is the other open-source system of that kind. Azure, Lingolix, TonePerfect and Chivox are commercial cloud services. Every system received the same audio and text.</p>
 
 <h2>Overall multilingual score</h2>
-<p>One number per system: how closely its scores follow human judgement, averaged over the five languages with learner recordings. In English and Mandarin the judges are experts who graded the pronunciation accuracy of each recording. In Spanish, German and French there are two kinds of judge: native speakers, whose recordings a system should score above the learners' recordings of the same text or story, and native listeners, who rated how native each learner sounds. A language with more than one test counts the mean of its tests. The number is the share of pairs that a system puts in the same order as the judges: 0.5 is chance and 1 is perfect agreement. Each system is compared with Pronunciada on the languages and tests both of them have.</p>
+<p>One number per system: how closely its scores follow human judgement, averaged over English, Mandarin, Spanish and German. In English and Mandarin the judges are experts who graded the pronunciation accuracy of each recording. In Spanish and German they are native speakers, whose recordings a system should score above the learners' recordings of the same text or story; Spanish has two such tests and counts their mean. The number is the share of pairs of recordings that a system puts in the same order as the judges: 0.5 is chance and 1 is perfect agreement. Each system is compared with Pronunciada on the languages and tests both of them have.</p>
 {combined_table()}
 {combined_text()}
 

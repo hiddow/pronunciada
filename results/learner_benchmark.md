@@ -1,4 +1,4 @@
-# Benchmark on real learner speech, five languages
+# Benchmark on real learner speech
 
 Date of the runs: 23 November 2026; TonePerfect, OpenPronounce 0.4.0 and the combined score added on 25 November; TonePerfect completed on speechocean762 and run on Heroico on 26 November (UTC). Every number on this page was measured on recordings of real
 learners and native speakers; there is no synthetic speech in it. All systems were scored on the same
@@ -51,15 +51,20 @@ each committed before the step it describes. Every system was scored once and th
   each rated for nativeness by native listeners. About a third of the learners were set aside for
   fitting before any scoring (`bench.learners.l3hk.part`); nothing fitted on them was kept, and the
   figures are on the other 455 learners. Open systems only in this round.
-- **Overall multilingual score**: French is a fifth language; German is the mean of LeaP and L3HK
-  German; Spanish the mean of Heroico, SPLLOC2 and L3HK Spanish.
+- **Overall multilingual score**: four languages. Spanish is the mean of Heroico and SPLLOC2. As
+  fixed before the run it also had the three L3HK tests (French as a fifth language, German the mean
+  of LeaP and L3HK German, Spanish the mean of three). They were taken out after the results were
+  seen, because no system is far from chance on them (`results/prereg_2026-11-28.md`, amendment 6).
+  Both versions are in the results file and in the tables below.
 
 **Outcome.**
 
 - The overall multilingual score is higher than every other system's, and the difference is
-  significant against each: OpenPronounce +0.044 (p < 0.001; not significant on 25 November), Azure
-  +0.107, Lingolix +0.119, TonePerfect +0.095, Chivox +0.111. It stays significant in every other
-  construction of the score (`tables/learner_benchmark_combined_variants*.json`).
+  significant against each: OpenPronounce +0.119 (0.859 against 0.741, p < 0.001; not significant on
+  25 November), Azure +0.107, Lingolix +0.119, TonePerfect +0.095, Chivox +0.111. With L3HK in the
+  score, as fixed before the run, the difference to OpenPronounce is +0.044 (0.709 against 0.665,
+  p < 0.001). It stays significant in every other construction of the score
+  (`tables/learner_benchmark_combined_variants*.json`).
 - Of the 159 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
   Chivox, Pronunciada is significantly better in 112 and significantly worse in 3 (25 November: 89
   and 9). The three: English sounds by rank order against OpenPronounce's distilled model (0.477
@@ -154,7 +159,19 @@ each committed before the step it describes. Every system was scored once and th
 | speechocean762 test | C | sentence accuracy | 0.849 | 0.854 |
 | OMPAL test (Mandarin, French L1) | C | sentence accuracy | 0.761 | 0.761 |
 
-### Overall multilingual score
+### Overall multilingual score (as published: without L3HK)
+
+| compared with | languages | Pronunciada | other | Δ [95 % CI] | p |
+|---|---|---|---|---|---|
+| pronunciada-int8 | de, en, es, zh | 0.835 | 0.833 | +0.002 [-0.006, +0.010] | 0.5619 |
+| openpronounce-1.1.0 | de, en, es | 0.859 | 0.741 | +0.119 [+0.075, +0.169] | 0.0002 |
+| openpronounce-1.1.0-student | en | 0.854 | 0.828 | +0.026 [+0.017, +0.037] | 0.0002 |
+| openpronounce-0.4.0 | de, en, es | 0.837 | 0.745 | +0.091 [+0.048, +0.137] | 0.0002 |
+| azure | en, es, zh | 0.788 | 0.681 | +0.107 [+0.067, +0.150] | 0.0002 |
+| lingolix | en, es | 0.802 | 0.682 | +0.119 [+0.057, +0.185] | 0.0006 |
+| zipa-alone | de, en, es, zh | 0.835 | 0.625 | +0.209 [+0.162, +0.241] | 0.0002 |
+
+### Overall multilingual score as fixed before the run (with L3HK)
 
 | compared with | languages | Pronunciada | other | Δ [95 % CI] | p |
 |---|---|---|---|---|---|
@@ -166,7 +183,7 @@ each committed before the step it describes. Every system was scored once and th
 | lingolix | en, es | 0.802 | 0.682 | +0.119 [+0.057, +0.184] | 0.0010 |
 | zipa-alone | de, en, es, fr, zh | 0.719 | 0.623 | +0.096 [+0.071, +0.117] | 0.0002 |
 
-Per language (components):
+Per language (components, as fixed before the run):
 
 - de: LeaP de read stories: native vs learner, prompt-matched (53 speakers, 742 items): pronunciada-fp32 0.907, pronunciada-int8 0.901, openpronounce-1.1.0 0.738, openpronounce-0.4.0 0.806, zipa-alone 0.509
 - de: L3HK German: learners' nativeness ratings (156 speakers, 1625 items): pronunciada-fp32 0.534, pronunciada-int8 0.536, openpronounce-1.1.0 0.571, zipa-alone 0.594

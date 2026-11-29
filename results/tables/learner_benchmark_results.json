@@ -7456,10 +7456,683 @@
    "de",
    "en",
    "es",
+   "zh"
+  ],
+  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and SPLLOC2 (their mean) and de LeaP, native against learner recordings of the same prompt or story (the system's sentence score). Speakers are resampled within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, amendment 2) and were taken out after the results were seen (amendment 6): no system is far from chance on them. `combined_preregistered` is the score as first fixed.",
+  "per_language": {
+   "de": {
+    "test": "LeaP de read stories: native vs learner, prompt-matched",
+    "items": 742,
+    "speakers": 53,
+    "values": {
+     "openpronounce-0.4.0": 0.805916,
+     "openpronounce-1.1.0": 0.737734,
+     "pronunciada-fp32": 0.907287,
+     "pronunciada-int8": 0.901154,
+     "zipa-alone": 0.50938
+    },
+    "parts": [
+     {
+      "test": "LeaP de read stories: native vs learner, prompt-matched",
+      "unit": "de/leap",
+      "items": 742,
+      "speakers": 53,
+      "values": {
+       "pronunciada-fp32": 0.907287,
+       "pronunciada-int8": 0.901154,
+       "openpronounce-1.1.0": 0.737734,
+       "openpronounce-0.4.0": 0.805916,
+       "zipa-alone": 0.50938
+      }
+     }
+    ]
+   },
+   "en": {
+    "test": "speechocean762 test",
+    "items": 2500,
+    "speakers": 125,
+    "values": {
+     "azure": 0.795034,
+     "lingolix": 0.762331,
+     "openpronounce-0.4.0": 0.793019,
+     "openpronounce-1.1.0": 0.819646,
+     "openpronounce-1.1.0-student": 0.827639,
+     "pronunciada-fp32": 0.854077,
+     "pronunciada-int8": 0.851055,
+     "zipa-alone": 0.769851
+    },
+    "parts": [
+     {
+      "test": "speechocean762 test",
+      "unit": "sentence accuracy",
+      "items": 2500,
+      "speakers": 125,
+      "values": {
+       "pronunciada-fp32": 0.854077,
+       "pronunciada-int8": 0.851055,
+       "openpronounce-1.1.0": 0.819646,
+       "openpronounce-1.1.0-student": 0.827639,
+       "openpronounce-0.4.0": 0.793019,
+       "zipa-alone": 0.769851,
+       "azure": 0.795034,
+       "lingolix": 0.762331
+      }
+     }
+    ]
+   },
+   "es": {
+    "test": "Heroico USMA: native vs learner, prompt-matched + SPLLOC2 picture stories: native vs learner, same story",
+    "items": 4936,
+    "speakers": 93,
+    "values": {
+     "azure": 0.58082,
+     "lingolix": 0.602533,
+     "openpronounce-0.4.0": 0.637515,
+     "openpronounce-1.1.0": 0.664629,
+     "pronunciada-fp32": 0.816722,
+     "pronunciada-int8": 0.818635,
+     "zipa-alone": 0.602449
+    },
+    "parts": [
+     {
+      "test": "Heroico USMA: native vs learner, prompt-matched",
+      "unit": "es/heroico",
+      "items": 450,
+      "speakers": 18,
+      "values": {
+       "pronunciada-fp32": 0.749095,
+       "pronunciada-int8": 0.75392,
+       "openpronounce-1.1.0": 0.586852,
+       "openpronounce-0.4.0": 0.637515,
+       "azure": 0.58082,
+       "lingolix": 0.602533,
+       "zipa-alone": 0.589867
+      }
+     },
+     {
+      "test": "SPLLOC2 picture stories: native vs learner, same story",
+      "unit": "es/splloc2",
+      "items": 4486,
+      "speakers": 75,
+      "values": {
+       "pronunciada-fp32": 0.884348,
+       "pronunciada-int8": 0.88335,
+       "openpronounce-1.1.0": 0.742406,
+       "zipa-alone": 0.615032
+      }
+     }
+    ]
+   },
+   "zh": {
+    "test": "OMPAL test (Mandarin, French L1)",
+    "items": 663,
+    "speakers": 18,
+    "values": {
+     "azure": 0.665673,
+     "pronunciada-fp32": 0.760656,
+     "pronunciada-int8": 0.760403,
+     "zipa-alone": 0.619825
+    },
+    "parts": [
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "unit": "sentence accuracy",
+      "items": 663,
+      "speakers": 18,
+      "values": {
+       "pronunciada-fp32": 0.760656,
+       "pronunciada-int8": 0.760403,
+       "zipa-alone": 0.619825,
+       "azure": 0.665673
+      }
+     }
+    ]
+   }
+  },
+  "systems": {
+   "pronunciada-fp32": {
+    "languages": [
+     "de",
+     "en",
+     "es",
+     "zh"
+    ],
+    "value": 0.834685,
+    "ci": [
+     0.792152,
+     0.861726
+    ],
+    "base_value": 0.834685,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ],
+     "zh": [
+      "sentence accuracy"
+     ]
+    }
+   },
+   "pronunciada-int8": {
+    "languages": [
+     "de",
+     "en",
+     "es",
+     "zh"
+    ],
+    "value": 0.832812,
+    "ci": [
+     0.789902,
+     0.860906
+    ],
+    "base_value": 0.834685,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ],
+     "zh": [
+      "sentence accuracy"
+     ]
+    },
+    "base_minus": {
+     "value": 0.001874,
+     "ci": [
+      -0.006047,
+      0.009693
+     ],
+     "p": 0.561856
+    }
+   },
+   "openpronounce-1.1.0": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.74067,
+    "ci": [
+     0.673574,
+     0.790964
+    ],
+    "base_value": 0.859362,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ]
+    },
+    "base_minus": {
+     "value": 0.118692,
+     "ci": [
+      0.074928,
+      0.168864
+     ],
+     "p": 0.0002
+    }
+   },
+   "openpronounce-1.1.0-student": {
+    "languages": [
+     "en"
+    ],
+    "value": 0.827639,
+    "ci": [
+     0.802737,
+     0.847533
+    ],
+    "base_value": 0.854077,
+    "components": {
+     "en": [
+      "sentence accuracy"
+     ]
+    },
+    "base_minus": {
+     "value": 0.026438,
+     "ci": [
+      0.016811,
+      0.036605
+     ],
+     "p": 0.0002
+    }
+   },
+   "openpronounce-0.4.0": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.745483,
+    "ci": [
+     0.669694,
+     0.806044
+    ],
+    "base_value": 0.83682,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico"
+     ]
+    },
+    "base_minus": {
+     "value": 0.091336,
+     "ci": [
+      0.048275,
+      0.13688
+     ],
+     "p": 0.0002
+    }
+   },
+   "azure": {
+    "languages": [
+     "en",
+     "es",
+     "zh"
+    ],
+    "value": 0.680509,
+    "ci": [
+     0.621302,
+     0.727059
+    ],
+    "base_value": 0.787943,
+    "components": {
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico"
+     ],
+     "zh": [
+      "sentence accuracy"
+     ]
+    },
+    "base_minus": {
+     "value": 0.107434,
+     "ci": [
+      0.066632,
+      0.150412
+     ],
+     "p": 0.0002
+    }
+   },
+   "lingolix": {
+    "languages": [
+     "en",
+     "es"
+    ],
+    "value": 0.682432,
+    "ci": [
+     0.631125,
+     0.729395
+    ],
+    "base_value": 0.801586,
+    "components": {
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico"
+     ]
+    },
+    "base_minus": {
+     "value": 0.119154,
+     "ci": [
+      0.056988,
+      0.185015
+     ],
+     "p": 0.0006
+    }
+   },
+   "zipa-alone": {
+    "languages": [
+     "de",
+     "en",
+     "es",
+     "zh"
+    ],
+    "value": 0.625376,
+    "ci": [
+     0.590914,
+     0.656849
+    ],
+    "base_value": 0.834685,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ],
+     "zh": [
+      "sentence accuracy"
+     ]
+    },
+    "base_minus": {
+     "value": 0.209309,
+     "ci": [
+      0.162489,
+      0.240861
+     ],
+     "p": 0.0002
+    }
+   }
+  }
+ },
+ "combined_en_es_de": {
+  "languages": [
+   "de",
+   "en",
+   "es"
+  ],
+  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and SPLLOC2 (their mean) and de LeaP, native against learner recordings of the same prompt or story (the system's sentence score). Speakers are resampled within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, amendment 2) and were taken out after the results were seen (amendment 6): no system is far from chance on them. `combined_preregistered` is the score as first fixed.",
+  "per_language": {
+   "de": {
+    "test": "LeaP de read stories: native vs learner, prompt-matched",
+    "items": 742,
+    "speakers": 53,
+    "values": {
+     "openpronounce-0.4.0": 0.805916,
+     "openpronounce-1.1.0": 0.737734,
+     "pronunciada-fp32": 0.907287,
+     "pronunciada-int8": 0.901154,
+     "zipa-alone": 0.50938
+    },
+    "parts": [
+     {
+      "test": "LeaP de read stories: native vs learner, prompt-matched",
+      "unit": "de/leap",
+      "items": 742,
+      "speakers": 53,
+      "values": {
+       "pronunciada-fp32": 0.907287,
+       "pronunciada-int8": 0.901154,
+       "openpronounce-1.1.0": 0.737734,
+       "openpronounce-0.4.0": 0.805916,
+       "zipa-alone": 0.50938
+      }
+     }
+    ]
+   },
+   "en": {
+    "test": "speechocean762 test",
+    "items": 2500,
+    "speakers": 125,
+    "values": {
+     "azure": 0.795034,
+     "lingolix": 0.762331,
+     "openpronounce-0.4.0": 0.793019,
+     "openpronounce-1.1.0": 0.819646,
+     "openpronounce-1.1.0-student": 0.827639,
+     "pronunciada-fp32": 0.854077,
+     "pronunciada-int8": 0.851055,
+     "zipa-alone": 0.769851
+    },
+    "parts": [
+     {
+      "test": "speechocean762 test",
+      "unit": "sentence accuracy",
+      "items": 2500,
+      "speakers": 125,
+      "values": {
+       "pronunciada-fp32": 0.854077,
+       "pronunciada-int8": 0.851055,
+       "openpronounce-1.1.0": 0.819646,
+       "openpronounce-1.1.0-student": 0.827639,
+       "openpronounce-0.4.0": 0.793019,
+       "zipa-alone": 0.769851,
+       "azure": 0.795034,
+       "lingolix": 0.762331
+      }
+     }
+    ]
+   },
+   "es": {
+    "test": "Heroico USMA: native vs learner, prompt-matched + SPLLOC2 picture stories: native vs learner, same story",
+    "items": 4936,
+    "speakers": 93,
+    "values": {
+     "azure": 0.58082,
+     "lingolix": 0.602533,
+     "openpronounce-0.4.0": 0.637515,
+     "openpronounce-1.1.0": 0.664629,
+     "pronunciada-fp32": 0.816722,
+     "pronunciada-int8": 0.818635,
+     "zipa-alone": 0.602449
+    },
+    "parts": [
+     {
+      "test": "Heroico USMA: native vs learner, prompt-matched",
+      "unit": "es/heroico",
+      "items": 450,
+      "speakers": 18,
+      "values": {
+       "pronunciada-fp32": 0.749095,
+       "pronunciada-int8": 0.75392,
+       "openpronounce-1.1.0": 0.586852,
+       "openpronounce-0.4.0": 0.637515,
+       "azure": 0.58082,
+       "lingolix": 0.602533,
+       "zipa-alone": 0.589867
+      }
+     },
+     {
+      "test": "SPLLOC2 picture stories: native vs learner, same story",
+      "unit": "es/splloc2",
+      "items": 4486,
+      "speakers": 75,
+      "values": {
+       "pronunciada-fp32": 0.884348,
+       "pronunciada-int8": 0.88335,
+       "openpronounce-1.1.0": 0.742406,
+       "zipa-alone": 0.615032
+      }
+     }
+    ]
+   }
+  },
+  "systems": {
+   "pronunciada-fp32": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.859362,
+    "ci": [
+     0.81047,
+     0.889731
+    ],
+    "base_value": 0.859362,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ]
+    }
+   },
+   "pronunciada-int8": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.856948,
+    "ci": [
+     0.806925,
+     0.888515
+    ],
+    "base_value": 0.859362,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ]
+    },
+    "base_minus": {
+     "value": 0.002414,
+     "ci": [
+      -0.008389,
+      0.012402
+     ],
+     "p": 0.58275
+    }
+   },
+   "openpronounce-1.1.0": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.74067,
+    "ci": [
+     0.673311,
+     0.791256
+    ],
+    "base_value": 0.859362,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ]
+    },
+    "base_minus": {
+     "value": 0.118692,
+     "ci": [
+      0.073755,
+      0.167771
+     ],
+     "p": 0.0002
+    }
+   },
+   "openpronounce-1.1.0-student": {
+    "status": "not every language: de, es"
+   },
+   "openpronounce-0.4.0": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.745483,
+    "ci": [
+     0.669611,
+     0.805653
+    ],
+    "base_value": 0.83682,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico"
+     ]
+    },
+    "base_minus": {
+     "value": 0.091336,
+     "ci": [
+      0.049151,
+      0.135727
+     ],
+     "p": 0.0004
+    }
+   },
+   "azure": {
+    "status": "not every language: de"
+   },
+   "lingolix": {
+    "status": "not every language: de"
+   },
+   "zipa-alone": {
+    "languages": [
+     "de",
+     "en",
+     "es"
+    ],
+    "value": 0.627227,
+    "ci": [
+     0.594607,
+     0.663533
+    ],
+    "base_value": 0.859362,
+    "components": {
+     "de": [
+      "de/leap"
+     ],
+     "en": [
+      "sentence accuracy"
+     ],
+     "es": [
+      "es/heroico",
+      "es/splloc2"
+     ]
+    },
+    "base_minus": {
+     "value": 0.232135,
+     "ci": [
+      0.172496,
+      0.271065
+     ],
+     "p": 0.0002
+    }
+   }
+  }
+ },
+ "combined_preregistered": {
+  "languages": [
+   "de",
+   "en",
+   "es",
    "fr",
    "zh"
   ],
-  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and de LeaP, native against learner recordings of the same prompt (the system's sentence score, the learner suite's primary tests). Speakers are resampled within each language; a system is compared with Pronunciada fp32 on the languages both cover.",
+  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and SPLLOC2 (their mean) and de LeaP, native against learner recordings of the same prompt or story (the system's sentence score). Speakers are resampled within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, amendment 2) and were taken out after the results were seen (amendment 6): no system is far from chance on them. `combined_preregistered` is the score as first fixed.",
   "per_language": {
    "de": {
     "test": "LeaP de read stories: native vs learner, prompt-matched + L3HK German: learners' nativeness ratings",
@@ -7912,643 +8585,6 @@
      "ci": [
       0.071392,
       0.11702
-     ],
-     "p": 0.0002
-    }
-   }
-  }
- },
- "combined_en_es_de": {
-  "languages": [
-   "de",
-   "en",
-   "es"
-  ],
-  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and de LeaP, native against learner recordings of the same prompt (the system's sentence score, the learner suite's primary tests). Speakers are resampled within each language; a system is compared with Pronunciada fp32 on the languages both cover.",
-  "per_language": {
-   "de": {
-    "test": "LeaP de read stories: native vs learner, prompt-matched + L3HK German: learners' nativeness ratings",
-    "items": 2367,
-    "speakers": 209,
-    "values": {
-     "openpronounce-0.4.0": 0.805916,
-     "openpronounce-1.1.0": 0.654362,
-     "pronunciada-fp32": 0.720673,
-     "pronunciada-int8": 0.718439,
-     "zipa-alone": 0.551787
-    },
-    "parts": [
-     {
-      "test": "LeaP de read stories: native vs learner, prompt-matched",
-      "unit": "de/leap",
-      "items": 742,
-      "speakers": 53,
-      "values": {
-       "pronunciada-fp32": 0.907287,
-       "pronunciada-int8": 0.901154,
-       "openpronounce-1.1.0": 0.737734,
-       "openpronounce-0.4.0": 0.805916,
-       "zipa-alone": 0.50938
-      }
-     },
-     {
-      "test": "L3HK German: learners' nativeness ratings",
-      "unit": "de/l3hk",
-      "items": 1625,
-      "speakers": 156,
-      "values": {
-       "pronunciada-fp32": 0.53406,
-       "pronunciada-int8": 0.535723,
-       "openpronounce-1.1.0": 0.570989,
-       "zipa-alone": 0.594194
-      }
-     }
-    ]
-   },
-   "en": {
-    "test": "speechocean762 test",
-    "items": 2500,
-    "speakers": 125,
-    "values": {
-     "azure": 0.795034,
-     "lingolix": 0.762331,
-     "openpronounce-0.4.0": 0.793019,
-     "openpronounce-1.1.0": 0.819646,
-     "openpronounce-1.1.0-student": 0.827639,
-     "pronunciada-fp32": 0.854077,
-     "pronunciada-int8": 0.851055,
-     "zipa-alone": 0.769851
-    },
-    "parts": [
-     {
-      "test": "speechocean762 test",
-      "unit": "sentence accuracy",
-      "items": 2500,
-      "speakers": 125,
-      "values": {
-       "pronunciada-fp32": 0.854077,
-       "pronunciada-int8": 0.851055,
-       "openpronounce-1.1.0": 0.819646,
-       "openpronounce-1.1.0-student": 0.827639,
-       "openpronounce-0.4.0": 0.793019,
-       "zipa-alone": 0.769851,
-       "azure": 0.795034,
-       "lingolix": 0.762331
-      }
-     }
-    ]
-   },
-   "es": {
-    "test": "Heroico USMA: native vs learner, prompt-matched + SPLLOC2 picture stories: native vs learner, same story + L3HK Spanish: learners' nativeness ratings",
-    "items": 6267,
-    "speakers": 266,
-    "values": {
-     "azure": 0.58082,
-     "lingolix": 0.602533,
-     "openpronounce-0.4.0": 0.637515,
-     "openpronounce-1.1.0": 0.606138,
-     "pronunciada-fp32": 0.708779,
-     "pronunciada-int8": 0.708191,
-     "zipa-alone": 0.581265
-    },
-    "parts": [
-     {
-      "test": "Heroico USMA: native vs learner, prompt-matched",
-      "unit": "es/heroico",
-      "items": 450,
-      "speakers": 18,
-      "values": {
-       "pronunciada-fp32": 0.749095,
-       "pronunciada-int8": 0.75392,
-       "openpronounce-1.1.0": 0.586852,
-       "openpronounce-0.4.0": 0.637515,
-       "azure": 0.58082,
-       "lingolix": 0.602533,
-       "zipa-alone": 0.589867
-      }
-     },
-     {
-      "test": "SPLLOC2 picture stories: native vs learner, same story",
-      "unit": "es/splloc2",
-      "items": 4486,
-      "speakers": 75,
-      "values": {
-       "pronunciada-fp32": 0.884348,
-       "pronunciada-int8": 0.88335,
-       "openpronounce-1.1.0": 0.742406,
-       "zipa-alone": 0.615032
-      }
-     },
-     {
-      "test": "L3HK Spanish: learners' nativeness ratings",
-      "unit": "es/l3hk",
-      "items": 1331,
-      "speakers": 173,
-      "values": {
-       "pronunciada-fp32": 0.492894,
-       "pronunciada-int8": 0.487304,
-       "openpronounce-1.1.0": 0.489156,
-       "zipa-alone": 0.538897
-      }
-     }
-    ]
-   }
-  },
-  "systems": {
-   "pronunciada-fp32": {
-    "languages": [
-     "de",
-     "en",
-     "es"
-    ],
-    "value": 0.761177,
-    "ci": [
-     0.732657,
-     0.782582
-    ],
-    "base_value": 0.761177,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ]
-    }
-   },
-   "pronunciada-int8": {
-    "languages": [
-     "de",
-     "en",
-     "es"
-    ],
-    "value": 0.759228,
-    "ci": [
-     0.729494,
-     0.781365
-    ],
-    "base_value": 0.761177,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.001948,
-     "ci": [
-      -0.004588,
-      0.008313
-     ],
-     "p": 0.508251
-    }
-   },
-   "openpronounce-1.1.0": {
-    "languages": [
-     "de",
-     "en",
-     "es"
-    ],
-    "value": 0.693382,
-    "ci": [
-     0.65236,
-     0.726524
-    ],
-    "base_value": 0.761177,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.067795,
-     "ci": [
-      0.038854,
-      0.098285
-     ],
-     "p": 0.0002
-    }
-   },
-   "openpronounce-1.1.0-student": {
-    "status": "not every language: de, es"
-   },
-   "openpronounce-0.4.0": {
-    "languages": [
-     "de",
-     "en",
-     "es"
-    ],
-    "value": 0.745483,
-    "ci": [
-     0.669675,
-     0.806694
-    ],
-    "base_value": 0.83682,
-    "components": {
-     "de": [
-      "de/leap"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico"
-     ]
-    },
-    "base_minus": {
-     "value": 0.091336,
-     "ci": [
-      0.049642,
-      0.134994
-     ],
-     "p": 0.0002
-    }
-   },
-   "azure": {
-    "status": "not every language: de"
-   },
-   "lingolix": {
-    "status": "not every language: de"
-   },
-   "zipa-alone": {
-    "languages": [
-     "de",
-     "en",
-     "es"
-    ],
-    "value": 0.634301,
-    "ci": [
-     0.611913,
-     0.657538
-    ],
-    "base_value": 0.761177,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.126876,
-     "ci": [
-      0.092494,
-      0.151808
-     ],
-     "p": 0.0002
-    }
-   }
-  }
- },
- "combined_de_en_es_fr": {
-  "languages": [
-   "de",
-   "en",
-   "es",
-   "fr"
-  ],
-  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and de LeaP, native against learner recordings of the same prompt (the system's sentence score, the learner suite's primary tests). Speakers are resampled within each language; a system is compared with Pronunciada fp32 on the languages both cover.",
-  "per_language": {
-   "de": {
-    "test": "LeaP de read stories: native vs learner, prompt-matched + L3HK German: learners' nativeness ratings",
-    "items": 2367,
-    "speakers": 209,
-    "values": {
-     "openpronounce-0.4.0": 0.805916,
-     "openpronounce-1.1.0": 0.654362,
-     "pronunciada-fp32": 0.720673,
-     "pronunciada-int8": 0.718439,
-     "zipa-alone": 0.551787
-    },
-    "parts": [
-     {
-      "test": "LeaP de read stories: native vs learner, prompt-matched",
-      "unit": "de/leap",
-      "items": 742,
-      "speakers": 53,
-      "values": {
-       "pronunciada-fp32": 0.907287,
-       "pronunciada-int8": 0.901154,
-       "openpronounce-1.1.0": 0.737734,
-       "openpronounce-0.4.0": 0.805916,
-       "zipa-alone": 0.50938
-      }
-     },
-     {
-      "test": "L3HK German: learners' nativeness ratings",
-      "unit": "de/l3hk",
-      "items": 1625,
-      "speakers": 156,
-      "values": {
-       "pronunciada-fp32": 0.53406,
-       "pronunciada-int8": 0.535723,
-       "openpronounce-1.1.0": 0.570989,
-       "zipa-alone": 0.594194
-      }
-     }
-    ]
-   },
-   "en": {
-    "test": "speechocean762 test",
-    "items": 2500,
-    "speakers": 125,
-    "values": {
-     "azure": 0.795034,
-     "lingolix": 0.762331,
-     "openpronounce-0.4.0": 0.793019,
-     "openpronounce-1.1.0": 0.819646,
-     "openpronounce-1.1.0-student": 0.827639,
-     "pronunciada-fp32": 0.854077,
-     "pronunciada-int8": 0.851055,
-     "zipa-alone": 0.769851
-    },
-    "parts": [
-     {
-      "test": "speechocean762 test",
-      "unit": "sentence accuracy",
-      "items": 2500,
-      "speakers": 125,
-      "values": {
-       "pronunciada-fp32": 0.854077,
-       "pronunciada-int8": 0.851055,
-       "openpronounce-1.1.0": 0.819646,
-       "openpronounce-1.1.0-student": 0.827639,
-       "openpronounce-0.4.0": 0.793019,
-       "zipa-alone": 0.769851,
-       "azure": 0.795034,
-       "lingolix": 0.762331
-      }
-     }
-    ]
-   },
-   "es": {
-    "test": "Heroico USMA: native vs learner, prompt-matched + SPLLOC2 picture stories: native vs learner, same story + L3HK Spanish: learners' nativeness ratings",
-    "items": 6267,
-    "speakers": 266,
-    "values": {
-     "azure": 0.58082,
-     "lingolix": 0.602533,
-     "openpronounce-0.4.0": 0.637515,
-     "openpronounce-1.1.0": 0.606138,
-     "pronunciada-fp32": 0.708779,
-     "pronunciada-int8": 0.708191,
-     "zipa-alone": 0.581265
-    },
-    "parts": [
-     {
-      "test": "Heroico USMA: native vs learner, prompt-matched",
-      "unit": "es/heroico",
-      "items": 450,
-      "speakers": 18,
-      "values": {
-       "pronunciada-fp32": 0.749095,
-       "pronunciada-int8": 0.75392,
-       "openpronounce-1.1.0": 0.586852,
-       "openpronounce-0.4.0": 0.637515,
-       "azure": 0.58082,
-       "lingolix": 0.602533,
-       "zipa-alone": 0.589867
-      }
-     },
-     {
-      "test": "SPLLOC2 picture stories: native vs learner, same story",
-      "unit": "es/splloc2",
-      "items": 4486,
-      "speakers": 75,
-      "values": {
-       "pronunciada-fp32": 0.884348,
-       "pronunciada-int8": 0.88335,
-       "openpronounce-1.1.0": 0.742406,
-       "zipa-alone": 0.615032
-      }
-     },
-     {
-      "test": "L3HK Spanish: learners' nativeness ratings",
-      "unit": "es/l3hk",
-      "items": 1331,
-      "speakers": 173,
-      "values": {
-       "pronunciada-fp32": 0.492894,
-       "pronunciada-int8": 0.487304,
-       "openpronounce-1.1.0": 0.489156,
-       "zipa-alone": 0.538897
-      }
-     }
-    ]
-   },
-   "fr": {
-    "test": "L3HK French: learners' nativeness ratings",
-    "items": 946,
-    "speakers": 126,
-    "values": {
-     "openpronounce-1.1.0": 0.579235,
-     "pronunciada-fp32": 0.553183,
-     "pronunciada-int8": 0.546194,
-     "zipa-alone": 0.594485
-    },
-    "parts": [
-     {
-      "test": "L3HK French: learners' nativeness ratings",
-      "unit": "fr/l3hk",
-      "items": 946,
-      "speakers": 126,
-      "values": {
-       "pronunciada-fp32": 0.553183,
-       "pronunciada-int8": 0.546194,
-       "openpronounce-1.1.0": 0.579235,
-       "zipa-alone": 0.594485
-      }
-     }
-    ]
-   }
-  },
-  "systems": {
-   "pronunciada-fp32": {
-    "languages": [
-     "de",
-     "en",
-     "es",
-     "fr"
-    ],
-    "value": 0.709178,
-    "ci": [
-     0.682507,
-     0.731317
-    ],
-    "base_value": 0.709178,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ],
-     "fr": [
-      "fr/l3hk"
-     ]
-    }
-   },
-   "pronunciada-int8": {
-    "languages": [
-     "de",
-     "en",
-     "es",
-     "fr"
-    ],
-    "value": 0.70597,
-    "ci": [
-     0.678346,
-     0.728615
-    ],
-    "base_value": 0.709178,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ],
-     "fr": [
-      "fr/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.003208,
-     "ci": [
-      -0.003869,
-      0.010336
-     ],
-     "p": 0.358379
-    }
-   },
-   "openpronounce-1.1.0": {
-    "languages": [
-     "de",
-     "en",
-     "es",
-     "fr"
-    ],
-    "value": 0.664845,
-    "ci": [
-     0.629311,
-     0.693891
-    ],
-    "base_value": 0.709178,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ],
-     "fr": [
-      "fr/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.044333,
-     "ci": [
-      0.02012,
-      0.070783
-     ],
-     "p": 0.001201
-    }
-   },
-   "openpronounce-1.1.0-student": {
-    "status": "not every language: de, es, fr"
-   },
-   "openpronounce-0.4.0": {
-    "status": "not every language: fr"
-   },
-   "azure": {
-    "status": "not every language: de, fr"
-   },
-   "lingolix": {
-    "status": "not every language: de, fr"
-   },
-   "zipa-alone": {
-    "languages": [
-     "de",
-     "en",
-     "es",
-     "fr"
-    ],
-    "value": 0.624347,
-    "ci": [
-     0.602192,
-     0.646734
-    ],
-    "base_value": 0.709178,
-    "components": {
-     "de": [
-      "de/leap",
-      "de/l3hk"
-     ],
-     "en": [
-      "sentence accuracy"
-     ],
-     "es": [
-      "es/heroico",
-      "es/splloc2",
-      "es/l3hk"
-     ],
-     "fr": [
-      "fr/l3hk"
-     ]
-    },
-    "base_minus": {
-     "value": 0.084831,
-     "ci": [
-      0.055639,
-      0.108037
      ],
      "p": 0.0002
     }
