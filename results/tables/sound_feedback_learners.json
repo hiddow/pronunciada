@@ -1,0 +1,994 @@
+{
+ "corpora": {
+  "so762-test": {
+   "recordings": 2500,
+   "speakers": 72,
+   "substitutions": 571,
+   "heard": {
+    "right_when_always_named": 0.4238178633975482,
+    "released_candidate_right": 0.3555166374781086,
+    "difference": 0.0683012259194396,
+    "p_speaker_bootstrap": 0.003,
+    "released_coaching_balanced": {
+     "named_share": 0.09106830122591944,
+     "right_among_named": 0.6923076923076923
+    },
+    "by_class": {
+     "vowels": {
+      "n": 382,
+      "right": 0.3586387434554974
+     },
+     "consonants": {
+      "n": 189,
+      "right": 0.5555555555555556
+     }
+    },
+    "at_confidence": {
+     "0.9": {
+      "n": 7,
+      "share_of_substitutions": 0.012259194395796848,
+      "right": 1.0
+     },
+     "0.8": {
+      "n": 34,
+      "share_of_substitutions": 0.0595446584938704,
+      "right": 0.9411764705882353
+     },
+     "0.7": {
+      "n": 74,
+      "share_of_substitutions": 0.1295971978984238,
+      "right": 0.7972972972972973
+     },
+     "0.5": {
+      "n": 213,
+      "share_of_substitutions": 0.37302977232924694,
+      "right": 0.6150234741784038
+     },
+     "coverage_at_accuracy": {
+      "90": 0.07530647985989491,
+      "80": 0.11558669001751314,
+      "70": 0.14535901926444833
+     }
+    }
+   },
+   "hint": {
+    "right_when_always_given": 0.7950963222416813,
+    "at_confidence": {
+     "0.9": {
+      "n": 239,
+      "share_of_substitutions": 0.4185639229422067,
+      "right": 0.9330543933054394
+     },
+     "0.8": {
+      "n": 372,
+      "share_of_substitutions": 0.6514886164623468,
+      "right": 0.9112903225806451
+     },
+     "0.7": {
+      "n": 438,
+      "share_of_substitutions": 0.7670753064798599,
+      "right": 0.8789954337899544
+     },
+     "0.5": {
+      "n": 503,
+      "share_of_substitutions": 0.8809106830122592,
+      "right": 0.8548707753479126
+     },
+     "coverage_at_accuracy": {
+      "90": 0.647985989492119,
+      "80": 0.7950963222416813,
+      "70": 0.7950963222416813
+     }
+    },
+    "where_exact_sound_below_0.8": {
+     "n": 537,
+     "right_when_always_given": 0.7858472998137802,
+     "at_confidence": {
+      "0.9": {
+       "n": 215,
+       "share_of_substitutions": 0.40037243947858475,
+       "right": 0.9302325581395349
+      },
+      "0.8": {
+       "n": 339,
+       "share_of_substitutions": 0.6312849162011173,
+       "right": 0.9056047197640118
+      },
+      "0.7": {
+       "n": 405,
+       "share_of_substitutions": 0.7541899441340782,
+       "right": 0.8716049382716049
+      },
+      "0.5": {
+       "n": 470,
+       "share_of_substitutions": 0.8752327746741154,
+       "right": 0.8468085106382979
+      },
+      "coverage_at_accuracy": {
+       "90": 0.6033519553072626,
+       "80": 0.7858472998137802,
+       "70": 0.7858472998137802
+      }
+     }
+    },
+    "where_exact_sound_is_wrong": {
+     "n": 329,
+     "right": 0.6778115501519757
+    },
+    "by_feature": {
+     "backness": {
+      "n": 85,
+      "right": 0.8705882352941177
+     },
+     "glide": {
+      "n": 38,
+      "right": 0.5
+     },
+     "height": {
+      "n": 227,
+      "right": 0.9074889867841409
+     },
+     "lateral": {
+      "n": 22,
+      "right": 0.8181818181818182
+     },
+     "manner": {
+      "n": 32,
+      "right": 0.8125
+     },
+     "place": {
+      "n": 83,
+      "right": 0.6746987951807228
+     },
+     "rhotic": {
+      "n": 17,
+      "right": 0.6470588235294118
+     },
+     "rounded": {
+      "n": 15,
+      "right": 0.3333333333333333
+     },
+     "voicing": {
+      "n": 52,
+      "right": 0.75
+     }
+    },
+    "released_feature_claims_balanced": {
+     "share_of_substitutions_with_a_claim": 0.14010507880910683,
+     "first_claim_right": 0.8125,
+     "n": 80
+    }
+   },
+   "contrast": {
+    "substitutions": 558,
+    "flagged_below_half": 0.7939068100358423,
+    "correct_sounds_flagged_same_pairs_weighted": 0.06162143156760543,
+    "top_pairs": [
+     {
+      "expected": "ɛ",
+      "said": "ɪ",
+      "n": 21,
+      "flagged": 0.7619047619047619,
+      "correct_sounds": 970,
+      "correct_flagged": 0.0711340206185567
+     },
+     {
+      "expected": "aɪ",
+      "said": "ɪ",
+      "n": 19,
+      "flagged": 0.8421052631578947,
+      "correct_sounds": 1070,
+      "correct_flagged": 0.041121495327102804
+     },
+     {
+      "expected": "h",
+      "said": "ʃ",
+      "n": 13,
+      "flagged": 0.7692307692307693,
+      "correct_sounds": 1025,
+      "correct_flagged": 0.00878048780487805
+     },
+     {
+      "expected": "ə",
+      "said": "ɪ",
+      "n": 11,
+      "flagged": 0.8181818181818182,
+      "correct_sounds": 2394,
+      "correct_flagged": 0.045112781954887216
+     },
+     {
+      "expected": "eɪ",
+      "said": "ə",
+      "n": 11,
+      "flagged": 1.0,
+      "correct_sounds": 592,
+      "correct_flagged": 0.04560810810810811
+     },
+     {
+      "expected": "i",
+      "said": "ɜ˞",
+      "n": 11,
+      "flagged": 0.36363636363636365,
+      "correct_sounds": 1469,
+      "correct_flagged": 0.0020422055820285907
+     },
+     {
+      "expected": "ʊ",
+      "said": "ɑ",
+      "n": 10,
+      "flagged": 0.6,
+      "correct_sounds": 324,
+      "correct_flagged": 0.012345679012345678
+     },
+     {
+      "expected": "t",
+      "said": "d",
+      "n": 10,
+      "flagged": 0.2,
+      "correct_sounds": 3460,
+      "correct_flagged": 0.03208092485549133
+     },
+     {
+      "expected": "ə",
+      "said": "ɑ",
+      "n": 9,
+      "flagged": 0.3333333333333333,
+      "correct_sounds": 2394,
+      "correct_flagged": 0.1161236424394319
+     },
+     {
+      "expected": "aʊ",
+      "said": "oʊ",
+      "n": 8,
+      "flagged": 1.0,
+      "correct_sounds": 274,
+      "correct_flagged": 0.0948905109489051
+     },
+     {
+      "expected": "æ",
+      "said": "ə",
+      "n": 8,
+      "flagged": 0.75,
+      "correct_sounds": 1140,
+      "correct_flagged": 0.17982456140350878
+     },
+     {
+      "expected": "æ",
+      "said": "ɑ",
+      "n": 8,
+      "flagged": 0.875,
+      "correct_sounds": 1140,
+      "correct_flagged": 0.07543859649122807
+     },
+     {
+      "expected": "θ",
+      "said": "t",
+      "n": 8,
+      "flagged": 0.625,
+      "correct_sounds": 204,
+      "correct_flagged": 0.22058823529411764
+     },
+     {
+      "expected": "d",
+      "said": "t",
+      "n": 8,
+      "flagged": 0.75,
+      "correct_sounds": 1542,
+      "correct_flagged": 0.24254215304798962
+     },
+     {
+      "expected": "ɛ",
+      "said": "eɪ",
+      "n": 7,
+      "flagged": 0.14285714285714285,
+      "correct_sounds": 970,
+      "correct_flagged": 0.04329896907216495
+     }
+    ]
+   },
+   "extras": {
+    "recordings": 2500,
+    "annotated_added_sounds": 0,
+    "found": 0.0,
+    "our_items": 1233,
+    "items_per_100_gaps": 2.4376260329761577,
+    "our_items_at_an_annotated_one": 0.0,
+    "named_sound_right_when_found": 0.0,
+    "named_n": 0
+   },
+   "extras_folding": {
+    "sounds": 47041,
+    "reported_extras": 1233,
+    "scored_below_2": {
+     "errors": 8745,
+     "false_alarm_rate_of_balanced": 0.04060476289951953,
+     "as_released": {
+      "auc": 0.8197460711382063,
+      "errors_caught_at_that_rate": 3105
+     },
+     "extras_folded_into_neighbours": {
+      "auc": 0.8070497594316033,
+      "errors_caught_at_that_rate": 2179
+     }
+    },
+    "listed_mispronunciation": {
+     "errors": 1392,
+     "false_alarm_rate_of_balanced": 0.0797169707989222,
+     "as_released": {
+      "auc": 0.9551249281436085,
+      "errors_caught_at_that_rate": 1157
+     },
+     "extras_folded_into_neighbours": {
+      "auc": 0.932312168399907,
+      "errors_caught_at_that_rate": 1101
+     }
+    }
+   }
+  },
+  "l2arctic-test": {
+   "recordings": 900,
+   "speakers": 6,
+   "substitutions": 2937,
+   "heard": {
+    "right_when_always_named": 0.529451821586653,
+    "released_candidate_right": 0.4776983316309159,
+    "difference": 0.05175348995573714,
+    "p_speaker_bootstrap": 0.0,
+    "released_coaching_balanced": {
+     "named_share": 0.022812393598910453,
+     "right_among_named": 0.746268656716418
+    },
+    "by_class": {
+     "vowels": {
+      "n": 985,
+      "right": 0.4040609137055838
+     },
+     "consonants": {
+      "n": 1952,
+      "right": 0.5927254098360656
+     }
+    },
+    "at_confidence": {
+     "0.9": {
+      "n": 15,
+      "share_of_substitutions": 0.005107252298263534,
+      "right": 0.9333333333333333
+     },
+     "0.8": {
+      "n": 130,
+      "share_of_substitutions": 0.044262853251617294,
+      "right": 0.9384615384615385
+     },
+     "0.7": {
+      "n": 246,
+      "share_of_substitutions": 0.08375893769152196,
+      "right": 0.8617886178861789
+     },
+     "0.5": {
+      "n": 699,
+      "share_of_substitutions": 0.2379979570990807,
+      "right": 0.7997138769670958
+     },
+     "coverage_at_accuracy": {
+      "90": 0.0599250936329588,
+      "80": 0.2093973442288049,
+      "70": 0.33844058563159685
+     }
+    }
+   },
+   "hint": {
+    "right_when_always_given": 0.6554307116104869,
+    "at_confidence": {
+     "0.9": {
+      "n": 179,
+      "share_of_substitutions": 0.06094654409261151,
+      "right": 0.9162011173184358
+     },
+     "0.8": {
+      "n": 389,
+      "share_of_substitutions": 0.132448076268301,
+      "right": 0.9074550128534704
+     },
+     "0.7": {
+      "n": 603,
+      "share_of_substitutions": 0.20531154239019409,
+      "right": 0.8507462686567164
+     },
+     "0.5": {
+      "n": 1128,
+      "share_of_substitutions": 0.3840653728294178,
+      "right": 0.6799645390070922
+     },
+     "coverage_at_accuracy": {
+      "90": 0.13857677902621723,
+      "80": 0.20735444330949948,
+      "70": 0.6326183180115764
+     }
+    },
+    "where_exact_sound_below_0.8": {
+     "n": 2807,
+     "right_when_always_given": 0.6412540078375489,
+     "at_confidence": {
+      "0.9": {
+       "n": 136,
+       "share_of_substitutions": 0.04845030281439259,
+       "right": 0.9044117647058824
+      },
+      "0.8": {
+       "n": 287,
+       "share_of_substitutions": 0.10224438902743142,
+       "right": 0.8850174216027874
+      },
+      "0.7": {
+       "n": 483,
+       "share_of_substitutions": 0.17206982543640897,
+       "right": 0.8219461697722568
+      },
+      "0.5": {
+       "n": 999,
+       "share_of_substitutions": 0.35589597434983966,
+       "right": 0.6426426426426426
+      },
+      "coverage_at_accuracy": {
+       "90": 0.08371927324545779,
+       "80": 0.1503384396152476,
+       "70": 0.2034200213751336
+      }
+     }
+    },
+    "where_exact_sound_is_wrong": {
+     "n": 1382,
+     "right": 0.37771345875542695
+    },
+    "by_feature": {
+     "backness": {
+      "n": 69,
+      "right": 0.6521739130434783
+     },
+     "glide": {
+      "n": 69,
+      "right": 0.21739130434782608
+     },
+     "height": {
+      "n": 646,
+      "right": 0.4969040247678019
+     },
+     "lateral": {
+      "n": 36,
+      "right": 0.8888888888888888
+     },
+     "manner": {
+      "n": 147,
+      "right": 0.7687074829931972
+     },
+     "place": {
+      "n": 906,
+      "right": 0.6423841059602649
+     },
+     "rhotic": {
+      "n": 168,
+      "right": 0.7023809523809523
+     },
+     "rounded": {
+      "n": 33,
+      "right": 0.45454545454545453
+     },
+     "voicing": {
+      "n": 863,
+      "right": 0.7925840092699884
+     }
+    },
+    "released_feature_claims_balanced": {
+     "share_of_substitutions_with_a_claim": 0.01940755873340143,
+     "first_claim_right": 0.7719298245614035,
+     "n": 57
+    }
+   },
+   "contrast": {
+    "substitutions": 2892,
+    "flagged_below_half": 0.19674965421853388,
+    "correct_sounds_flagged_same_pairs_weighted": 0.02393819017745887,
+    "top_pairs": [
+     {
+      "expected": "ð",
+      "said": "d",
+      "n": 437,
+      "flagged": 0.034324942791762014,
+      "correct_sounds": 364,
+      "correct_flagged": 0.027472527472527472
+     },
+     {
+      "expected": "z",
+      "said": "s",
+      "n": 408,
+      "flagged": 0.06862745098039216,
+      "correct_sounds": 460,
+      "correct_flagged": 0.017391304347826087
+     },
+     {
+      "expected": "ɪ",
+      "said": "i",
+      "n": 157,
+      "flagged": 0.044585987261146494,
+      "correct_sounds": 1853,
+      "correct_flagged": 0.015110631408526714
+     },
+     {
+      "expected": "oʊ",
+      "said": "ɔ",
+      "n": 113,
+      "flagged": 0.09734513274336283,
+      "correct_sounds": 332,
+      "correct_flagged": 0.060240963855421686
+     },
+     {
+      "expected": "ɜ˞",
+      "said": "ə",
+      "n": 102,
+      "flagged": 0.18627450980392157,
+      "correct_sounds": 632,
+      "correct_flagged": 0.03322784810126582
+     },
+     {
+      "expected": "d",
+      "said": "t",
+      "n": 73,
+      "flagged": 0.2465753424657534,
+      "correct_sounds": 1091,
+      "correct_flagged": 0.04307974335472044
+     },
+     {
+      "expected": "p",
+      "said": "b",
+      "n": 65,
+      "flagged": 0.13846153846153847,
+      "correct_sounds": 484,
+      "correct_flagged": 0.026859504132231406
+     },
+     {
+      "expected": "v",
+      "said": "f",
+      "n": 59,
+      "flagged": 0.1694915254237288,
+      "correct_sounds": 478,
+      "correct_flagged": 0.008368200836820083
+     },
+     {
+      "expected": "l",
+      "said": "w",
+      "n": 53,
+      "flagged": 0.03773584905660377,
+      "correct_sounds": 1038,
+      "correct_flagged": 0.0019267822736030828
+     },
+     {
+      "expected": "θ",
+      "said": "t",
+      "n": 52,
+      "flagged": 0.11538461538461539,
+      "correct_sounds": 146,
+      "correct_flagged": 0.0547945205479452
+     },
+     {
+      "expected": "k",
+      "said": "g",
+      "n": 49,
+      "flagged": 0.04081632653061224,
+      "correct_sounds": 706,
+      "correct_flagged": 0.0028328611898017
+     },
+     {
+      "expected": "eɪ",
+      "said": "ɛ",
+      "n": 44,
+      "flagged": 0.18181818181818182,
+      "correct_sounds": 516,
+      "correct_flagged": 0.046511627906976744
+     },
+     {
+      "expected": "dʒ",
+      "said": "tʃ",
+      "n": 43,
+      "flagged": 0.046511627906976744,
+      "correct_sounds": 107,
+      "correct_flagged": 0.028037383177570093
+     },
+     {
+      "expected": "ə",
+      "said": "ɔ",
+      "n": 43,
+      "flagged": 0.13953488372093023,
+      "correct_sounds": 2286,
+      "correct_flagged": 0.012248468941382326
+     },
+     {
+      "expected": "t",
+      "said": "d",
+      "n": 42,
+      "flagged": 0.09523809523809523,
+      "correct_sounds": 1487,
+      "correct_flagged": 0.01815736381977135
+     }
+    ]
+   },
+   "extras": {
+    "recordings": 900,
+    "annotated_added_sounds": 232,
+    "found": 0.21551724137931033,
+    "our_items": 133,
+    "items_per_100_gaps": 0.4331542094121479,
+    "our_items_at_an_annotated_one": 0.3609022556390977,
+    "named_sound_right_when_found": 0.56,
+    "named_n": 50
+   }
+  },
+  "epadb-test": {
+   "recordings": 1263,
+   "speakers": 20,
+   "substitutions": 2990,
+   "heard": {
+    "right_when_always_named": 0.5301003344481605,
+    "released_candidate_right": 0.4605351170568562,
+    "difference": 0.06956521739130433,
+    "p_speaker_bootstrap": 0.0,
+    "released_coaching_balanced": {
+     "named_share": 0.01939799331103679,
+     "right_among_named": 0.7586206896551724
+    },
+    "by_class": {
+     "vowels": {
+      "n": 1637,
+      "right": 0.4428833231521075
+     },
+     "consonants": {
+      "n": 1353,
+      "right": 0.6356245380635624
+     }
+    },
+    "at_confidence": {
+     "0.9": {
+      "n": 9,
+      "share_of_substitutions": 0.0030100334448160534,
+      "right": 1.0
+     },
+     "0.8": {
+      "n": 100,
+      "share_of_substitutions": 0.033444816053511704,
+      "right": 0.94
+     },
+     "0.7": {
+      "n": 230,
+      "share_of_substitutions": 0.07692307692307693,
+      "right": 0.8869565217391304
+     },
+     "0.5": {
+      "n": 758,
+      "share_of_substitutions": 0.2535117056856187,
+      "right": 0.7862796833773087
+     },
+     "coverage_at_accuracy": {
+      "90": 0.06722408026755852,
+      "80": 0.15150501672240801,
+      "70": 0.35351170568561874
+     }
+    }
+   },
+   "hint": {
+    "right_when_always_given": 0.5622073578595318,
+    "at_confidence": {
+     "0.9": {
+      "n": 195,
+      "share_of_substitutions": 0.06521739130434782,
+      "right": 0.9692307692307692
+     },
+     "0.8": {
+      "n": 508,
+      "share_of_substitutions": 0.16989966555183947,
+      "right": 0.8405511811023622
+     },
+     "0.7": {
+      "n": 783,
+      "share_of_substitutions": 0.2618729096989967,
+      "right": 0.8109833971902938
+     },
+     "0.5": {
+      "n": 1434,
+      "share_of_substitutions": 0.47959866220735786,
+      "right": 0.699442119944212
+     },
+     "coverage_at_accuracy": {
+      "90": 0.10535117056856187,
+      "80": 0.24147157190635452,
+      "70": 0.3839464882943144
+     }
+    },
+    "where_exact_sound_below_0.8": {
+     "n": 2890,
+     "right_when_always_given": 0.5484429065743944,
+     "at_confidence": {
+      "0.9": {
+       "n": 164,
+       "share_of_substitutions": 0.05674740484429066,
+       "right": 0.9695121951219512
+      },
+      "0.8": {
+       "n": 435,
+       "share_of_substitutions": 0.15051903114186851,
+       "right": 0.8206896551724138
+      },
+      "0.7": {
+       "n": 690,
+       "share_of_substitutions": 0.23875432525951557,
+       "right": 0.7898550724637681
+      },
+      "0.5": {
+       "n": 1334,
+       "share_of_substitutions": 0.4615916955017301,
+       "right": 0.6799100449775113
+      },
+      "coverage_at_accuracy": {
+       "90": 0.07785467128027682,
+       "80": 0.15121107266435987,
+       "70": 0.2906574394463668
+      }
+     }
+    },
+    "where_exact_sound_is_wrong": {
+     "n": 1405,
+     "right": 0.2597864768683274
+    },
+    "by_feature": {
+     "backness": {
+      "n": 89,
+      "right": 0.6966292134831461
+     },
+     "glide": {
+      "n": 197,
+      "right": 0.04060913705583756
+     },
+     "height": {
+      "n": 936,
+      "right": 0.592948717948718
+     },
+     "lateral": {
+      "n": 20,
+      "right": 0.1
+     },
+     "manner": {
+      "n": 96,
+      "right": 0.6145833333333334
+     },
+     "place": {
+      "n": 382,
+      "right": 0.4607329842931937
+     },
+     "rhotic": {
+      "n": 275,
+      "right": 0.23272727272727273
+     },
+     "rounded": {
+      "n": 140,
+      "right": 0.17857142857142858
+     },
+     "voicing": {
+      "n": 855,
+      "right": 0.8538011695906432
+     }
+    },
+    "released_feature_claims_balanced": {
+     "share_of_substitutions_with_a_claim": 0.006354515050167224,
+     "first_claim_right": 0.7894736842105263,
+     "n": 19
+    }
+   },
+   "contrast": {
+    "substitutions": 2926,
+    "flagged_below_half": 0.25153793574846206,
+    "correct_sounds_flagged_same_pairs_weighted": 0.0585675567152585,
+    "top_pairs": [
+     {
+      "expected": "z",
+      "said": "s",
+      "n": 476,
+      "flagged": 0.31092436974789917,
+      "correct_sounds": 57,
+      "correct_flagged": 0.10526315789473684
+     },
+     {
+      "expected": "æ",
+      "said": "ɑ",
+      "n": 292,
+      "flagged": 0.08904109589041095,
+      "correct_sounds": 166,
+      "correct_flagged": 0.030120481927710843
+     },
+     {
+      "expected": "ə",
+      "said": "ɛ",
+      "n": 228,
+      "flagged": 0.08771929824561403,
+      "correct_sounds": 849,
+      "correct_flagged": 0.01884570082449941
+     },
+     {
+      "expected": "ɪ",
+      "said": "i",
+      "n": 183,
+      "flagged": 0.21311475409836064,
+      "correct_sounds": 917,
+      "correct_flagged": 0.09923664122137404
+     },
+     {
+      "expected": "ə",
+      "said": "ɔ",
+      "n": 115,
+      "flagged": 0.13043478260869565,
+      "correct_sounds": 849,
+      "correct_flagged": 0.016489988221436984
+     },
+     {
+      "expected": "v",
+      "said": "b",
+      "n": 113,
+      "flagged": 0.23008849557522124,
+      "correct_sounds": 113,
+      "correct_flagged": 0.017699115044247787
+     },
+     {
+      "expected": "u",
+      "said": "ʊ",
+      "n": 92,
+      "flagged": 0.0,
+      "correct_sounds": 486,
+      "correct_flagged": 0.006172839506172839
+     },
+     {
+      "expected": "ŋ",
+      "said": "n",
+      "n": 81,
+      "flagged": 0.2839506172839506,
+      "correct_sounds": 110,
+      "correct_flagged": 0.02727272727272727
+     },
+     {
+      "expected": "ʒ",
+      "said": "ʃ",
+      "n": 71,
+      "flagged": 0.2676056338028169,
+      "correct_sounds": 30,
+      "correct_flagged": 0.13333333333333333
+     },
+     {
+      "expected": "ʊ",
+      "said": "u",
+      "n": 64,
+      "flagged": 0.421875,
+      "correct_sounds": 107,
+      "correct_flagged": 0.19626168224299065
+     },
+     {
+      "expected": "v",
+      "said": "f",
+      "n": 54,
+      "flagged": 0.037037037037037035,
+      "correct_sounds": 113,
+      "correct_flagged": 0.08849557522123894
+     },
+     {
+      "expected": "ə",
+      "said": "ɑ",
+      "n": 54,
+      "flagged": 0.07407407407407407,
+      "correct_sounds": 849,
+      "correct_flagged": 0.012956419316843345
+     },
+     {
+      "expected": "t",
+      "said": "ð",
+      "n": 54,
+      "flagged": 0.05555555555555555,
+      "correct_sounds": 987,
+      "correct_flagged": 0.004052684903748734
+     },
+     {
+      "expected": "ɜ˞",
+      "said": "ə",
+      "n": 49,
+      "flagged": 0.2857142857142857,
+      "correct_sounds": 499,
+      "correct_flagged": 0.07615230460921844
+     },
+     {
+      "expected": "d",
+      "said": "ð",
+      "n": 49,
+      "flagged": 0.061224489795918366,
+      "correct_sounds": 401,
+      "correct_flagged": 0.017456359102244388
+     }
+    ]
+   },
+   "extras": {
+    "recordings": 1263,
+    "annotated_added_sounds": 3,
+    "found": 0.0,
+    "our_items": 54,
+    "items_per_100_gaps": 0.24441024712591655,
+    "our_items_at_an_annotated_one": 0.0,
+    "named_sound_right_when_found": 0.0,
+    "named_n": 0
+   }
+  }
+ },
+ "pooled": {
+  "substitutions": 6498,
+  "heard": {
+   "right_when_always_named": 0.52046783625731,
+   "at_confidence": {
+    "0.9": {
+     "n": 31,
+     "share_of_substitutions": 0.0047706986765158515,
+     "right": 0.967741935483871
+    },
+    "0.8": {
+     "n": 264,
+     "share_of_substitutions": 0.040627885503231764,
+     "right": 0.9393939393939394
+    },
+    "0.7": {
+     "n": 550,
+     "share_of_substitutions": 0.08464142813173284,
+     "right": 0.8636363636363636
+    },
+    "0.5": {
+     "n": 1670,
+     "share_of_substitutions": 0.2570021545090797,
+     "right": 0.770059880239521
+    },
+    "coverage_at_accuracy": {
+     "90": 0.061711295783317945,
+     "80": 0.12311480455524777,
+     "70": 0.3197907048322561
+    }
+   }
+  },
+  "hint": {
+   "right_when_always_given": 0.6248076331178825,
+   "at_confidence": {
+    "0.9": {
+     "n": 613,
+     "share_of_substitutions": 0.0943367189904586,
+     "right": 0.9396411092985318
+    },
+    "0.8": {
+     "n": 1269,
+     "share_of_substitutions": 0.19529085872576177,
+     "right": 0.8817966903073287
+    },
+    "0.7": {
+     "n": 1824,
+     "share_of_substitutions": 0.2807017543859649,
+     "right": 0.8404605263157895
+    },
+    "0.5": {
+     "n": 3065,
+     "share_of_substitutions": 0.471683594952293,
+     "right": 0.7177814029363785
+    },
+    "coverage_at_accuracy": {
+     "90": 0.1558941212680825,
+     "80": 0.2857802400738689,
+     "70": 0.5763311788242537
+    }
+   }
+  },
+  "pass": {
+   "heard_b_conf_0.8_right_at_least_0.75": true,
+   "heard_b_conf_0.9_right_at_least_0.85": true,
+   "hint_conf_0.9_right_at_least_0.85": true,
+   "hint_conf_0.9_covers_at_least_0.25": false,
+   "hint_conf_0.8_right_at_least_0.75": true,
+   "heard_a_at_least_released_in_each_corpus": true
+  }
+ }
+}

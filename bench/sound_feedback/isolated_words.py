@@ -153,6 +153,7 @@ def step_run(n_words: int):
             else:
                 os.environ["PRONUNCIADA_CARRIER"] = str(car)
             ref = g2p(it["text"])
+            sc._lp_cache.clear()  # noqa: SLF001  (the scorer keys its cached hearing by the audio alone)
             try:
                 res = sc.score((x, 16000), ref)
             except Exception as e:  # noqa: BLE001
@@ -160,6 +161,7 @@ def step_run(n_words: int):
                 continue
             T = C.table(res)
             probs = [p.prob for p in res.words[0].phones]
+            n_car = len(sc._carriers(x))  # noqa: SLF001
             for (cn, d, k, src, dst) in it["sites"]:
                 if dst not in T.names[k]:
                     continue
@@ -167,7 +169,7 @@ def step_run(n_words: int):
                      "src": src, "dst": dst, "n_sounds": len(probs), "dur": it["b"] - it["a"],
                      "m_native": float(T.expected_side(k, dst) - T.L[k][T.index(k, dst)]),
                      "m_swap": float(T.L[k][T.index(k, dst)] - T.L[k][0]), "prob_native": float(probs[k]),
-                     "word_prob_native": float(res.words[0].prob), "all_probs": probs}
+                     "word_prob_native": float(res.words[0].prob), "all_probs": probs, "carriers": n_car}
                 ref2 = g2p(it["text"])
                 q = ref2.phones[k]
                 ref2.phones[k] = RefPhone(dst, q.word, q.syllable, q.is_nucleus, [])
@@ -208,6 +210,7 @@ def step_report(n_words: int):
         X = [r for r in rows if r["cond"] == cond]
         mn, ms = np.array([r["m_native"] for r in X]), np.array([r["m_swap"] for r in X])
         e = {"positions": len(X), "words": len({(r["utt"], r["text"]) for r in X}),
+             "share_scored_with_carriers": float(np.mean([r.get("carriers", 0) > 0 for r in X])),
              "contrast_native_false_alarms_at_half": float(np.mean(pp(mn) < 0.5)),
              "contrast_hit_at_half": float(np.mean(pp(ms) < 0.5)),
              "contrast_hit_at_5pct_native_fa": float(np.mean(ms <= np.percentile(mn, 5))),

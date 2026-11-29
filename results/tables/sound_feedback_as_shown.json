@@ -1,0 +1,137 @@
+{
+ "protocol": "What an app would show, on the held-out learner sets (descriptive; added AFTER the\npre-registered run, so it is not part of any pass rule).\n\n    python -m bench.sound_feedback.as_shown\n\nL2-ARCTIC test and EpaDB test only: there every sound is annotated. (speechocean762 names the\nreplacing sound only for its worst sounds and leaves \"accented\" ones unnamed, so most of what is\nrightly reported there cannot be checked this way.)\nFor every sound that result.sound_feedback() reports at a sensitivity (the rating flag) and whose\nannotation is known (correct / replaced by a named sound / deleted): which tier the default bars\n(0.8 / 0.8) choose, and whether the statement of that tier agrees with the annotator. A statement\nabout a sound the annotator calls correct, or deleted, counts as wrong. Also: the share of\nannotated substitutions that are reported at all.",
+ "bars": {
+  "hint": 0.8,
+  "heard": 0.8
+ },
+ "corpora": {
+  "l2arctic-test (balanced)": {
+   "sounds_with_known_annotation": 29416,
+   "substitutions": 2937,
+   "substitutions_reported": 0.18420156622403813,
+   "reported_sounds": 1396,
+   "reported_that_are_substitutions": 0.3875358166189112,
+   "reported_that_are_deletions": 0.1969914040114613,
+   "reported_that_annotators_call_correct": 0.4154727793696275,
+   "tiers": {
+    "3_exact_sound": {
+     "n": 100,
+     "share_of_reported": 0.07163323782234957,
+     "right": 0.64,
+     "meaning_of_right": "agrees with the annotator's sound",
+     "on_sounds_annotators_call_correct": 0.23
+    },
+    "2_hint": {
+     "n": 342,
+     "share_of_reported": 0.24498567335243554,
+     "right": 0.38011695906432746,
+     "meaning_of_right": "the annotated sound differs in the stated way",
+     "on_sounds_annotators_call_correct": 0.4415204678362573
+    },
+    "1_off_only": {
+     "n": 954,
+     "share_of_reported": 0.6833810888252149,
+     "right": 0.5744234800838575,
+     "meaning_of_right": "the annotator also marks the sound (replaced or deleted)",
+     "on_sounds_annotators_call_correct": 0.42557651991614254
+    }
+   }
+  },
+  "l2arctic-test (careful)": {
+   "sounds_with_known_annotation": 29416,
+   "substitutions": 2937,
+   "substitutions_reported": 0.08375893769152196,
+   "reported_sounds": 667,
+   "reported_that_are_substitutions": 0.36881559220389803,
+   "reported_that_are_deletions": 0.33883058470764615,
+   "reported_that_annotators_call_correct": 0.29235382308845576,
+   "tiers": {
+    "3_exact_sound": {
+     "n": 63,
+     "share_of_reported": 0.0944527736131934,
+     "right": 0.6349206349206349,
+     "meaning_of_right": "agrees with the annotator's sound",
+     "on_sounds_annotators_call_correct": 0.19047619047619047
+    },
+    "2_hint": {
+     "n": 218,
+     "share_of_reported": 0.3268365817091454,
+     "right": 0.43119266055045874,
+     "meaning_of_right": "the annotated sound differs in the stated way",
+     "on_sounds_annotators_call_correct": 0.3394495412844037
+    },
+    "1_off_only": {
+     "n": 386,
+     "share_of_reported": 0.5787106446776612,
+     "right": 0.7176165803108808,
+     "meaning_of_right": "the annotator also marks the sound (replaced or deleted)",
+     "on_sounds_annotators_call_correct": 0.2823834196891192
+    }
+   }
+  },
+  "epadb-test (balanced)": {
+   "sounds_with_known_annotation": 19564,
+   "substitutions": 2990,
+   "substitutions_reported": 0.18394648829431437,
+   "reported_sounds": 864,
+   "reported_that_are_substitutions": 0.6365740740740741,
+   "reported_that_are_deletions": 0.09490740740740741,
+   "reported_that_annotators_call_correct": 0.26851851851851855,
+   "tiers": {
+    "3_exact_sound": {
+     "n": 79,
+     "share_of_reported": 0.09143518518518519,
+     "right": 0.8860759493670886,
+     "meaning_of_right": "agrees with the annotator's sound",
+     "on_sounds_annotators_call_correct": 0.0759493670886076
+    },
+    "2_hint": {
+     "n": 267,
+     "share_of_reported": 0.3090277777777778,
+     "right": 0.5617977528089888,
+     "meaning_of_right": "the annotated sound differs in the stated way",
+     "on_sounds_annotators_call_correct": 0.27340823970037453
+    },
+    "1_off_only": {
+     "n": 518,
+     "share_of_reported": 0.5995370370370371,
+     "right": 0.7046332046332047,
+     "meaning_of_right": "the annotator also marks the sound (replaced or deleted)",
+     "on_sounds_annotators_call_correct": 0.2953667953667954
+    }
+   }
+  },
+  "epadb-test (careful)": {
+   "sounds_with_known_annotation": 19564,
+   "substitutions": 2990,
+   "substitutions_reported": 0.07290969899665552,
+   "reported_sounds": 365,
+   "reported_that_are_substitutions": 0.5972602739726027,
+   "reported_that_are_deletions": 0.1863013698630137,
+   "reported_that_annotators_call_correct": 0.21643835616438356,
+   "tiers": {
+    "3_exact_sound": {
+     "n": 23,
+     "share_of_reported": 0.06301369863013699,
+     "right": 0.8260869565217391,
+     "meaning_of_right": "agrees with the annotator's sound",
+     "on_sounds_annotators_call_correct": 0.08695652173913043
+    },
+    "2_hint": {
+     "n": 164,
+     "share_of_reported": 0.44931506849315067,
+     "right": 0.5426829268292683,
+     "meaning_of_right": "the annotated sound differs in the stated way",
+     "on_sounds_annotators_call_correct": 0.22560975609756098
+    },
+    "1_off_only": {
+     "n": 178,
+     "share_of_reported": 0.4876712328767123,
+     "right": 0.7752808988764045,
+     "meaning_of_right": "the annotator also marks the sound (replaced or deleted)",
+     "on_sounds_annotators_call_correct": 0.2247191011235955
+    }
+   }
+  }
+ }
+}

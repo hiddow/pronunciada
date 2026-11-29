@@ -127,7 +127,8 @@ def labels_for(set_: str, rec: dict, ref) -> dict:
         k = -1
         for p in rec["labels"]["phones"]:
             if p["ref"] == "0":
-                out["ins"].append((t2o.get(k, -2) if k >= 0 else -1, fold(arpa_to_ours(p["annotated"]))))
+                if p["annotated"] != "0":          # ("0", "0") is an alignment placeholder, not an added sound
+                    out["ins"].append((t2o.get(k, -2) if k >= 0 else -1, fold(arpa_to_ours(p["annotated"]))))
             else:
                 k += 1
     for k, e in enumerate(ents):

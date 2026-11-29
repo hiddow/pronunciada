@@ -159,7 +159,8 @@ def extras_eval(name, lang="en", cache=True):
         o = R[uid]
         conf = np.array([XS.confidence(v, P) if np.isfinite(v) else 0.0 for v in g["m"]])
         items = [k - 1 for k in np.flatnonzero(conf >= P["bar"])]          # gap index g (after sound g)
-        ann = [(a, s) for a, s in (o.get("labels", {}).get("ins") or []) if a != -2]
+        # an added sound without a name is a placeholder of the EpaDB files (("0", "0") rows), not a sound
+        ann = [(a, s) for a, s in (o.get("labels", {}).get("ins") or []) if a != -2 and s]
         n_ann += len(ann)
         n_items += len(items)
         for a, s in ann:
