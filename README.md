@@ -133,7 +133,7 @@ scorer = Scorer("zh")                    # precision="fp32" loads the full 260 M
 result = scorer.score("clip.wav", "我家有四口人")
 ```
 
-Besides the probabilities, a result has the timing of every sound and word, fluency and completeness scores, how native the speaker sounds (`result.nativeness`), the tone heard on each Mandarin syllable and a score for each Mandarin character, and warnings when a recording is clipped, noisy or mostly silence. `result.coaching()` lists the detected errors with what was heard instead, and `pronunciada.tips.tips()` turns them into short advice for the learner ([docs/COACHING.md](docs/COACHING.md)). The `strictness` setting, from 0 to 1, makes every score more lenient or more strict.
+Besides the probabilities, a result has the timing of every sound and word, fluency and completeness scores, how native the speaker sounds (`result.nativeness`), the tone heard on each Mandarin syllable and a score for each Mandarin character, and warnings when a recording is clipped, noisy or mostly silence. `result.coaching()` lists the detected errors with what was heard instead, and `pronunciada.tips.tips()` turns them into short advice for the learner ([docs/COACHING.md](docs/COACHING.md)). `result.contrast(word, sound, against="i")` asks a stricter question, whether the speaker said the expected sound or the named one, which is what a minimal-pair drill such as "ship" and "sheep" needs ([results](results/sound_feedback_2026-12.md)). The `strictness` setting, from 0 to 1, makes every score more lenient or more strict.
 
 On an NVIDIA GPU, `Scorer(..., device="cuda")` or `--device cuda` runs the speech model with the GPU build of ONNX Runtime ([docs/GPU.md](docs/GPU.md)).
 
