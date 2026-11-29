@@ -234,7 +234,7 @@ call actually does today:
   probability and the coaching inputs are unchanged (results/round19_english.md).
   `PRONUNCIADA_SENTENCE_HEAD=0` restores `sentence_r4` and the previous sound / word scores.
 - **Nativeness** (`nativeness.py`; `SentenceResult.nativeness` in every language, and the sentence
-  total in German, Spanish and French): a linear model on the pooled
+  total in German, Spanish, French and Italian): a linear model on the pooled
   activations of four encoder stacks, trained on Common Voice train-split speakers who declare a
   native or a non-native accent (German, French, English; `bench/cv_native.py`,
   `bench/calib/train_nativeness.py`). Its score is expressed in units of the language's FLEURS-train
