@@ -35,7 +35,9 @@ def _params(lang: str) -> dict | None:
 
 
 def params(lang: str) -> dict | None:
-    if os.environ.get("PRONUNCIADA_DE_STRESS_REL", "1") == "0":
+    if os.environ.get("PRONUNCIADA_STRESS_REL", "1") == "0":      # every language
+        return None
+    if lang == "de" and os.environ.get("PRONUNCIADA_DE_STRESS_REL", "1") == "0":
         return None
     if lang == "de" and os.environ.get("PRONUNCIADA_DE_R19", "1") == "0":
         return None

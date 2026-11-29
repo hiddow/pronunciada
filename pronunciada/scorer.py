@@ -201,6 +201,18 @@ class Scorer:
         self.sound_score = C.load_level(sname, calib_dir) if sname else None
         self.sound_ctx = _SE.load_ctx(sname, calib_dir) if sname else None
         self.sound_score_blend = float(self.sound_score.meta.get("blend", 0.0)) if self.sound_score is not None else 0.0
+        # English: a head for "the experts' score is below 2" on the same inputs moves the REPORTED 0-2 score
+        # towards the right rank order (config "sound_rank_model", bench/calib/train_sound_rank.py); the word
+        # and sentence scores keep reading the score without it. PRONUNCIADA_SOUND_RANK=0 turns it off.
+        rname = cfg.get("sound_rank_model", {}).get(self.lang) if self.sound_score is not None else None
+        if os.environ.get("PRONUNCIADA_SOUND_RANK", "1") == "0":
+            rname = None
+        self.sound_rank = C.load_level(rname, calib_dir) if rname else None
+        self.sound_rank_weight = float(self.sound_rank.meta.get("weight", 0.0)) if self.sound_rank is not None else 0.0
+        # words whose reference pronunciation is a guess (pronunciada/uncertain_word.py)
+        from . import uncertain_word as _UW
+
+        self.uncertain_shift = _UW.shift_for(self.lang, cfg)
         # a word-score model that reads the sound-score model (English word_reg_r7,
         # bench/calib/train_word_ctx.py) needs it: without it the round-6 model is used
         if self.word_score is not None and self.word_score.meta.get("needs") and self.sound_score is None:
@@ -723,6 +735,9 @@ class Scorer:
             b = self.sound_score_blend
             sreg = (np.clip(o["reg"], 0.0, 2.0) + b * (o["len"] + o["str"])) / (1.0 + b)
             sscore = (sreg, o["len"], o["str"])
+            if self.sound_rank is not None and self.sound_rank_weight > 0:
+                rw = self.sound_rank_weight                # the reported score only: sscore keeps the blend
+                sreg = (sreg + rw * 2.0 * (1.0 - self.sound_rank.predict(tab)["lt2"])) / (1.0 + rw)
         caps = C.contrast_caps(self.lang, self._calib_dir) if hasattr(self, "_calib_dir") else []
         if caps:                       # round 16: contrast caps on the SHOWN sound log-odds only;
             detail.setdefault("coach_zl", zl)   # coaching and word / sentence inputs unchanged
@@ -808,6 +823,11 @@ class Scorer:
                 phones[-1].length_prob = float(lres["prob"][i])
         words = []
         omitted = c["W"]["omitted_f"].astype(bool)
+        unc = None
+        if getattr(self, "uncertain_shift", None):
+            from . import uncertain_word as _UW
+
+            unc = _UW.flags(ref)
         srel = getattr(self, "stress_rel", None)
         if srel is not None and self.pros_cal and self.pros_cal["kind"] == "stress":
             from . import stress_rel as _SR
@@ -936,6 +956,8 @@ class Scorer:
                                 wsi["extra"][wi] if wsi["extra"] is not None else 0,
                                 min(lg(x) for x in ll) if ll else None, min(ins_v) if ins_v else 0.0)
                 prob = _WS.apply(prob, st19)
+            if unc is not None and unc[wi]:
+                prob = _UW.apply(prob, self.uncertain_shift)
             words.append(WordResult(w.text, prob, st, en, ph, syls, sounds_prob=sounds,
                                     stress_prob=stress, tone_prob=tone,
                                     present_prob=present, omitted=om, length_prob=p_len, contrast_prob=p_con))

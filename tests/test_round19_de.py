@@ -48,7 +48,7 @@ def test_stress_rel_factor():
     from pronunciada import stress_rel as SR
 
     cal = SR.params("de")
-    assert cal is not None and SR.params("en") is None
+    assert cal is not None and SR.params("es") is None      # English has one since 29 Nov 2026
     pros = json.loads(resources.files("pronunciada").joinpath("data/calib/prosody/de.json").read_text())
     rel = [0.8, 0.7, -10.0, 0.69, 25.0, 4.0]
     hi = SR.factor(cal, pros, [0.95, 0.9], rel, 0.5)

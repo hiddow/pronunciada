@@ -250,6 +250,18 @@ call actually does today:
   the speaker sounds native; on the held-out half of the Common Voice test it separates native from
   non-native speakers with AUC 0.78 (English) and 0.83 (German), against 0.60 and 0.63 for Azure's
   overall score. `PRONUNCIADA_NATIVENESS=0` turns it off.
+- **English, 29 November 2026.** (1) Rank order of the reported sound score: four sounds in five are
+  scored exactly 2 by the experts, so rank order turns on "is this sound below 2". A head for that
+  question on the `sound_E2` inputs (`sound_E2_rank`, `bench/calib/train_sound_rank.py`) is mixed into
+  the reported 0-2 score with weight 0.3: on speechocean762 train folds Spearman 0.506 -> 0.530,
+  Pearson 0.723 -> 0.710. Word and sentence scores read the score without it. (2) The stress factor
+  in the word probability is weighted by how reliable the pitch and energy evidence is for the word,
+  as in German (`stress_rel/en.json`, `bench/calib/stress_rel_en.py`). (3) A word whose reference
+  pronunciation is a guess (read by letter rules, a number, an abbreviation) needs stronger evidence
+  before it is flagged (`uncertain_word.py`): natives were flagged on a quarter of such words. On
+  FLEURS validation natives (2) and (3) together lower the share of flagged words from 3.7 % to 2.9 %
+  and make a changed word easier to find. Switches: `PRONUNCIADA_SOUND_RANK`, `PRONUNCIADA_STRESS_REL`,
+  `PRONUNCIADA_UNCERTAIN_WORD` (`=0`).
 - **Mandarin characters** (`char_score.py`; `SyllableResult.prob`): the word probability is calibrated
   on native speech with planted word changes, but a teacher marks single characters and most marks
   are tones. This score reads one syllable's tone posteriors, its sounds' probabilities and

@@ -319,6 +319,22 @@
    "basis": "bench/prosody/prosody3.py (round 8), bench/prosody/stress_train.py",
    "notes": "Labels taken from the text front-end's references, which for it / pt / ru are built from the CC BY-SA WikiPron lexicons in data/lex/; docs/LICENSING.md section 5 treats the it / pt / ru adapters as CC BY-SA on this basis. Whether the same treatment applies here is an open owner decision (docs/LICENSING.md open question 4); declared licence unchanged. Shared file: read by scoring for en, de, es, it, pt, ru.",
    "share_alike_question": true
+  },
+  {
+   "path": "calib/sound_E2_rank.npz",
+   "licence": "Apache-2.0",
+   "source": "speechocean762 (CC BY 4.0 on OpenSLR SLR101) train",
+   "basis": "bench/calib/train_sound_rank.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
+   "path": "calib/stress_rel/en.json",
+   "licence": "Apache-2.0",
+   "source": "FLEURS (CC BY 4.0) en validation natives with planted stress errors",
+   "basis": "bench/calib/stress_rel_en.py",
+   "notes": "",
+   "share_alike_question": false
   }
  ],
  "de": [
@@ -1679,6 +1695,14 @@
    "licence": "Apache-2.0",
    "source": "AISHELL-3, AISHELL-1 (Apache-2.0), Common Voice zh-TW train (CC0), FLEURS zh train; selection on OMPAL dev (CC BY 4.0)",
    "basis": "bench/prosody/tone3.py",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
+   "path": "calib/char_zh.npz",
+   "licence": "Apache-2.0",
+   "source": "OMPAL (CC BY 4.0) dev learners, teacher marks per character (training); FLEURS (CC BY 4.0) zh validation natives with planted changes (guards)",
+   "basis": "bench/calib/train_char_score.py",
    "notes": "",
    "share_alike_question": false
   }

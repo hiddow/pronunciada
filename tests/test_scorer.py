@@ -175,6 +175,10 @@ def test_prosody_channel(tts, monkeypatch):
     strictness; omitted = present_prob < 0.5. (The round-19 sound-identity step, which also moves
     the Mandarin word P, is switched off here; tests/test_round19_rollout.py covers it.)"""
     monkeypatch.setenv("PRONUNCIADA_IDENTITY", "0")
+    # English: the reliability-weighted stress factor and the guessed-word leniency also move the word P
+    # (tests/test_english_word_settings.py covers them); off here
+    monkeypatch.setenv("PRONUNCIADA_STRESS_REL", "0")
+    monkeypatch.setenv("PRONUNCIADA_UNCERTAIN_WORD", "0")
     for lang, text in (("en", TEXT), ("zh", "你好")):
         sc = pronunciada.Scorer(lang, threads=4)
         res = sc.score(tts("ni hao" if lang == "zh" else TEXT), text)
