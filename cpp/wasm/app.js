@@ -1,33 +1,174 @@
-// The demo page: get a recording as 16 kHz mono samples, score it against the
-// target in the text box, show the result. All of it runs in this page.
+// The local page: pick a language, read a sentence, record, see the word and
+// sound probabilities. Everything runs in this page. The expected sounds of
+// every sentence were computed beforehand (sentences.json); the browser never
+// runs a text front-end.
 
 const el = (id) => document.getElementById(id);
-let scorer = null;
-let samples = null;  // Float32Array at 16 kHz
-let recorder = null;
-
-// The Emscripten module is configured before pronunciada-wasm-main.js loads.
-var Module = {
-  // the model and the data files are in pronunciada-wasm-main.data
-  locateFile: (path) => path,
-  setStatus: (text) => {
-    if (text) el('status').textContent = text;
-  },
-  onRuntimeInitialized: () => {
-    try {
-      scorer = createPronunciationScorer(Module, {});
-      el('status').textContent = 'Ready (' + scorer.language + ').';
-      el('sample').disabled = false;
-      el('record').disabled = !navigator.mediaDevices;
-      refresh();
-    } catch (e) {
-      el('status').textContent = String(e);
-    }
-  },
+const CACHE = 'pronunciada-cpp-v1';
+const state = {
+  data: null,         // sentences.json
+  lang: null,
+  sentence: 0,
+  scorer: null,
+  scorerLang: null,
+  samples: null,      // Float32Array at 16 kHz of the last recording
+  recorder: null,
+  loadMs: null,
 };
 
-function refresh() {
-  el('score').disabled = !(scorer && samples && el('target').value.trim());
+var Module = {
+  locateFile: (path) => path,
+  onRuntimeInitialized: () => start().catch((e) => status(String(e))),
+};
+
+function status(text, frac) {
+  el('status').textContent = text;
+  el('bar').firstElementChild.style.width = frac === undefined ? '0' : Math.round(frac * 100) + '%';
+}
+
+function mb(bytes) {
+  return (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) + ' MB';
+}
+
+// A file from the browser's cache, downloaded (with progress) the first time.
+async function fetchCached(url, label, total) {
+  let cache = null;
+  try {
+    cache = await caches.open(CACHE);
+    const hit = await cache.match(url);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+  } catch (e) {
+    cache = null;  // no Cache Storage (private mode, file://): plain download
+  }
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('cannot download ' + url);
+  const size = Number(resp.headers.get('content-length')) || total || 0;
+  const reader = resp.body.getReader();
+  const parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    status(`Downloading ${label}: ${mb(got)}${size ? ' of ' + mb(size) : ''}`, size ? got / size : undefined);
+  }
+  const out = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  if (cache) {
+    try {
+      await cache.put(url, new Response(out.slice()));
+    } catch (e) {
+      // quota: the file is used without keeping it
+    }
+  }
+  return out;
+}
+
+async function start() {
+  state.data = await (await fetch('sentences.json')).json();
+  const langs = el('langs');
+  for (const L of state.data.languages) {
+    const b = document.createElement('button');
+    b.className = 'pill light';
+    b.textContent = L.name;
+    b.lang = L.lang;
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => chooseLanguage(L.lang);
+    langs.appendChild(b);
+  }
+  const guess = (navigator.language || 'en').slice(0, 2);
+  const first = state.data.languages.find((L) => L.lang === guess) ? guess : 'en';
+  // the first visit downloads the model only after a click (phones on mobile data)
+  let cached = false;
+  try {
+    cached = !!(await (await caches.open(CACHE)).match('models/model.onnx'));
+  } catch (e) {
+    cached = false;
+  }
+  if (!cached) {
+    state.lang = first;
+    for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === first));
+    renderChoices();
+    const go = el('record');
+    go.disabled = false;
+    go.textContent = `Download the model (${mb(state.data.model_bytes + language().bundle_bytes)})`;
+    status('The model is downloaded once and kept by this browser.');
+    await new Promise((resolve) => {
+      go.onclick = resolve;
+    });
+    go.onclick = recordClick;
+    go.textContent = 'Record';
+  }
+  await chooseLanguage(first);
+}
+
+function language() {
+  return state.data.languages.find((L) => L.lang === state.lang);
+}
+
+async function chooseLanguage(lang) {
+  state.lang = lang;
+  state.sentence = 0;
+  for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === lang));
+  renderChoices();
+  el('result').hidden = true;
+  setBusy(true);
+  try {
+    await loadScorer(lang);
+    status('Ready. Press Record and read the sentence.');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function loadScorer(lang) {
+  if (state.scorerLang === lang) return;
+  const L = language();
+  const model = await fetchCached('models/model.onnx', 'the model', state.data.model_bytes);
+  const bundle = await fetchCached(`models/pronunciada-${lang}.bin`, L.name, L.bundle_bytes);
+  status('Loading the model…');
+  await new Promise((r) => setTimeout(r, 0));
+  if (state.scorer) {
+    state.scorer.free();
+    state.scorer = null;
+  }
+  const t = performance.now();
+  state.scorer = createPronunciationScorer(Module, model, bundle);
+  state.loadMs = performance.now() - t;
+  state.scorerLang = lang;
+}
+
+function renderChoices() {
+  const L = language();
+  const c = el('choices');
+  c.textContent = '';
+  L.sentences.forEach((s, k) => {
+    const b = document.createElement('button');
+    b.className = 'pill light';
+    b.textContent = String(k + 1);
+    b.setAttribute('aria-label', 'Sentence ' + (k + 1));
+    b.setAttribute('aria-pressed', String(k === state.sentence));
+    b.onclick = () => {
+      state.sentence = k;
+      renderChoices();
+      el('result').hidden = true;
+      el('again').hidden = !state.samples;
+    };
+    c.appendChild(b);
+  });
+  el('sentence').textContent = L.sentences[state.sentence].text;
+  el('sentence').lang = L.lang;
+}
+
+function setBusy(busy) {
+  el('record').disabled = busy || !navigator.mediaDevices;
+  el('measure').disabled = busy;
+  el('again').disabled = busy || !state.samples;
 }
 
 // Any audio the browser can decode -> mono 16 kHz Float32Array
@@ -36,99 +177,196 @@ async function decode(arrayBuffer) {
   const audio = await ctx.decodeAudioData(arrayBuffer);
   ctx.close();
   const frames = Math.ceil(audio.duration * 16000);
-  const offline = new OfflineAudioContext(1, frames, 16000);
-  const src = offline.createBufferSource();
+  const off = new OfflineAudioContext(1, frames, 16000);
+  const src = off.createBufferSource();
   src.buffer = audio;
-  src.connect(offline.destination);
+  src.connect(off.destination);
   src.start();
-  const out = await offline.startRendering();
-  return out.getChannelData(0).slice();
+  return (await off.startRendering()).getChannelData(0).slice();
 }
 
-async function setAudio(arrayBuffer, name) {
-  samples = await decode(arrayBuffer);
-  el('audio-name').textContent = name + ' (' + (samples.length / 16000).toFixed(1) + ' s)';
-  refresh();
+async function recordClick() {
+  if (state.recorder) {
+    state.recorder.stop();
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
+  } catch (e) {
+    status('The microphone is not available: ' + e.message);
+    return;
+  }
+  const chunks = [];
+  const rec = new MediaRecorder(stream);
+  state.recorder = rec;
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    state.recorder = null;
+    el('record').textContent = 'Record';
+    el('record').classList.remove('rec');
+    state.samples = await decode(await new Blob(chunks).arrayBuffer());
+    score();
+  };
+  rec.start();
+  el('record').textContent = 'Stop';
+  el('record').classList.add('rec');
+  status('Recording… press Stop when you have finished.');
 }
-
-el('sample').onclick = async () => {
-  // the sample files are in the module's file system
-  const wav = Module.FS.readFile('./sample.wav');
-  el('target').value = Module.FS.readFile('./sample.target.json', {encoding: 'utf8'});
-  await setAudio(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength), 'sample.wav');
-};
+el('record').onclick = recordClick;
 
 el('file').onchange = async (e) => {
   const f = e.target.files[0];
-  if (f) await setAudio(await f.arrayBuffer(), f.name);
+  if (!f) return;
+  state.samples = await decode(await f.arrayBuffer());
+  score();
 };
 
-el('record').onclick = async () => {
-  if (recorder) {
-    recorder.stop();
-    return;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-  const chunks = [];
-  recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = (e) => chunks.push(e.data);
-  recorder.onstop = async () => {
-    stream.getTracks().forEach((t) => t.stop());
-    recorder = null;
-    el('record').textContent = 'Record';
-    await setAudio(await new Blob(chunks).arrayBuffer(), 'your recording');
-  };
-  recorder.start();
-  el('record').textContent = 'Stop';
-};
-
-el('target').oninput = refresh;
+el('again').onclick = () => score();
 
 function grade(p) {
   return p >= 0.8 ? 'good' : p >= 0.5 ? 'mid' : 'bad';
 }
 
-function showSounds(word) {
+function pct(p) {
+  return Math.round(p * 100) + '%';
+}
+
+function score() {
+  const L = language();
+  const s = L.sentences[state.sentence];
+  status('Scoring…');
+  const t = performance.now();
+  const r = state.scorer.score(state.samples, 16000, s.target, 0.5);
+  const ms = performance.now() - t;
+  el('again').hidden = false;
+  el('again').disabled = false;
+  if (r.error) {
+    status(r.error);
+    return;
+  }
+  const sec = state.samples.length / 16000;
+  status(`${sec.toFixed(1)} s of speech scored in ${Math.round(ms)} ms.` + (r.warnings.length ? ' ' + r.warnings.join('; ') + '.' : ''));
+  el('result').hidden = false;
+  el('sentprob').textContent = pct(r.prob);
+  const sc = el('scores');
+  sc.textContent = '';
+  if (r.scores) {
+    for (const [k, name] of [['accuracy', 'Accuracy'], ['fluency', 'Fluency'], ['prosodic', 'Prosody'], ['total', 'Total']]) {
+      const d = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = (r.scores[k] * 10).toFixed(1);
+      d.append(b, name + ' (0 to 10)');
+      sc.appendChild(d);
+    }
+  }
+  const words = el('words');
+  words.textContent = '';
+  let weakest = 0;
+  r.words.forEach((w, k) => {
+    if (w.prob < r.words[weakest].prob) weakest = k;
+    const b = document.createElement('button');
+    b.className = 'word ' + grade(w.prob);
+    const t1 = document.createElement('b');
+    t1.textContent = w.text;
+    t1.lang = L.lang;
+    const t2 = document.createElement('span');
+    t2.textContent = pct(w.prob) + (w.omitted ? ' · not said' : '');
+    b.append(t1, t2);
+    b.onclick = () => showWord(r, k);
+    words.appendChild(b);
+  });
+  showWord(r, weakest);
+}
+
+function showWord(r, k) {
+  [...el('words').children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
   const body = el('sounds');
   body.textContent = '';
-  for (const p of word.phones) {
+  for (const p of r.words[k].phones) {
     const tr = document.createElement('tr');
-    const cells = [p.ipa, p.prob.toFixed(2), p.start.toFixed(2) + ' s', p.end.toFixed(2) + ' s',
-                   p.heard === null ? '' : (p.heard === '' ? 'nothing' : p.heard)];
-    for (const c of cells) {
+    const cells = [[p.ipa, 'ipa'], [pct(p.prob), 'num'], [p.start.toFixed(2) + ' s', 'num'], [p.end.toFixed(2) + ' s', 'num'],
+                   [p.heard === null ? '' : (p.heard === '' ? 'nothing' : p.heard), 'ipa']];
+    for (const [text, cls] of cells) {
       const td = document.createElement('td');
-      td.textContent = c;
+      td.textContent = text;
+      td.className = cls;
       tr.appendChild(td);
     }
     body.appendChild(tr);
   }
 }
 
-el('score').onclick = () => {
-  const t0 = performance.now();
-  const r = scorer.score(samples, 16000, el('target').value, parseFloat(el('strictness').value));
-  const ms = performance.now() - t0;
-  if (r.error) {
-    el('status').textContent = r.error;
-    return;
+// ---- "measure this device"
+
+function readWave(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let i = 12, bits = 16, format = 1;
+  while (i + 8 <= bytes.length) {
+    const id = String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
+    const len = v.getUint32(i + 4, true);
+    if (id === 'fmt ') {
+      format = v.getUint16(i + 8, true);
+      bits = v.getUint16(i + 22, true);
+    } else if (id === 'data') {
+      const n = Math.floor(Math.min(len, bytes.length - i - 8) / (bits / 8));
+      const out = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        out[k] = format === 3 ? v.getFloat32(i + 8 + 4 * k, true) : v.getInt16(i + 8 + 2 * k, true) / 32768;
+      }
+      return out;
+    }
+    i += 8 + len + (len & 1);
   }
-  el('status').textContent = 'Scored in ' + ms.toFixed(0) + ' ms (' +
-      (samples.length / 16 / ms).toFixed(1) + ' times faster than real time).';
-  el('result').hidden = false;
-  el('sentence').textContent = 'Sentence ' + r.prob.toFixed(2);
-  const words = el('words');
-  words.textContent = '';
-  r.words.forEach((w) => {
-    const d = document.createElement('div');
-    d.className = 'word ' + grade(w.prob);
-    const b = document.createElement('b');
-    b.textContent = w.text;
-    const s = document.createElement('span');
-    s.textContent = w.prob.toFixed(2) + (w.omitted ? ' · not said' : '');
-    d.append(b, s);
-    d.onclick = () => showSounds(w);
-    words.appendChild(d);
-  });
-  // open on the weakest word
-  showSounds(r.words.reduce((a, b) => (b.prob < a.prob ? b : a)));
+  throw new Error('not a WAVE file');
+}
+
+el('measure').onclick = async () => {
+  setBusy(true);
+  try {
+    const lang = state.lang;
+    const wav = readWave(new Uint8Array(await (await fetch(`samples/${lang}.wav`)).arrayBuffer()));
+    const target = await (await fetch(`samples/${lang}.target.json`)).text();
+    status('Measuring…');
+    await new Promise((r) => setTimeout(r, 30));
+    state.scorer.score(wav, 16000, target, 0.5);  // warm-up
+    const times = [];
+    for (let k = 0; k < 5; k++) {
+      const t = performance.now();
+      const r = state.scorer.score(wav, 16000, target, 0.5);
+      times.push(performance.now() - t);
+      if (r.error) throw new Error(r.error);
+      status(`Measuring… ${k + 1} of 5`, (k + 1) / 5);
+      await new Promise((r2) => setTimeout(r2, 0));
+    }
+    times.sort((a, b) => a - b);
+    const med = times[2];
+    const sec = wav.length / 16000;
+    const facts = [
+      ['Time per sentence', `${Math.round(med)} ms (median of 5; fastest ${Math.round(times[0])}, slowest ${Math.round(times[4])})`],
+      ['Recording', `${sec.toFixed(1)} s, ${language().name}`],
+      ['Faster than real time', (sec * 1000 / med).toFixed(1) + ' ×'],
+      ['Loading the model', state.loadMs ? Math.round(state.loadMs) + ' ms' : 'n/a'],
+      ['Memory used by the page', mb(Module.HEAPU8.buffer.byteLength)],
+      ['Device memory', navigator.deviceMemory ? `${navigator.deviceMemory} GB (as the browser reports it)` : 'not reported by this browser'],
+      ['Processor threads', navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : 'not reported'],
+      ['Browser', navigator.userAgent],
+    ];
+    const dl = el('facts');
+    dl.textContent = '';
+    for (const [k, v] of facts) {
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      dl.append(dt, dd);
+    }
+    el('measured').hidden = false;
+    status('Measured.');
+  } catch (e) {
+    status('The measurement failed: ' + e.message);
+  } finally {
+    setBusy(false);
+  }
 };

@@ -302,17 +302,44 @@ Each step builds and is useful alone, and steps 3 to 7 only add files.
 
 ## 8. Browser and phone: where they stand
 
-**Browser.** Built and checked on 29 November (`results/cpp_wasm_check.md`): `cpp/build-wasm-simd.sh`,
-`cpp/wasm/` (the Emscripten target, a JavaScript wrapper `pronunciada.js`, a plain demo page and a
-self-test). It follows sherpa-onnx's own WebAssembly builds: Emscripten 4.0.23, the same prebuilt
-ONNX Runtime library, the model and the language files packed into the page's data file. The 52 MB
-model runs unchanged; English and Mandarin with tones match the native tool to 9e-7 on 20 clips
-each; a 10-second recording takes about 0.65 s on one thread (2.2 times the native time); the
-download is about 51 MB for one language; memory grows to about 275 MB. Not checked: a phone's
-browser, Safari, Firefox, threads.
+**Browser.** `cpp/build-wasm-simd.sh` builds the WebAssembly module (Emscripten 4.0.23 and the
+static WebAssembly build of ONNX Runtime 1.28.2 that sherpa-onnx pins). The 52 MB model runs in it
+unchanged and gives the native numbers (`results/cpp_wasm_check.md`). `scripts/make_cpp_demo.py`
+assembles a local page for all ten languages (`cpp/wasm/index.html`, `app.js`): pick a language,
+read one of three sentences whose expected sounds were computed beforehand, record with the
+microphone, see the sentence, word and sound probabilities; "Measure this device" scores the
+language's sample recording five times and shows the median time per sentence, the browser and the
+device memory the browser reports. Nothing is published.
 
-**Phone.** `docs/CPP_PHONE_MEASUREMENT.md` says what is measured, the laptop numbers, and exactly
-what an Android phone or an iPhone needs. The tool's benchmark mode (`--benchmark`) is in place.
+**Download.** The page fetches the model and the language files itself instead of packing them
+into the module, so that:
+
+- the model (52.3 MB; it does not compress, about 49 MB with gzip) is downloaded once for all ten
+  languages and kept in the browser's Cache Storage; the first visit asks before downloading it;
+- a language file (3 to 9 MB) is downloaded the first time its language is chosen, and kept;
+- the code (13.1 MB, 3.5 MB with gzip) is cached by the browser like any file.
+
+A first visit therefore costs about 56 to 70 MB depending on whether the server compresses the
+`.wasm` file, and a later visit nothing. Two ways to make it smaller, neither done: store the
+language files' large network weights (the identity heads, 4.3 MB each) in 16 bits, which changes
+their outputs and would need the accuracy gate; and give the page a smaller model variant, which
+is a product decision.
+
+**Threads.** The module is single-threaded: about 0.65 s for a 10-second sentence on the laptop,
+2.2 times the native single-thread time. A threaded build needs `SharedArrayBuffer`, which a
+browser only allows on a page served with two headers (`Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: require-corp`). GitHub Pages cannot send headers. The known
+workaround is a small service worker that adds them and reloads the page once (the
+"coi-serviceworker" approach); it works in current Chrome, Firefox and Safari but not in private
+windows of some browsers, and every resource the page loads (the Google fonts included) must then
+be same-origin or sent with CORS headers. It also needs a threaded build of ONNX Runtime for
+WebAssembly, which the pinned library is not. Recommendation: stay single-threaded on GitHub Pages.
+The speech model is 90 % of the time, and a phone that takes 1.5 s for a long sentence is still
+usable; threads are worth it only if the page moves to a host that can send the headers
+(Cloudflare Pages and Netlify can).
+
+**Phone.** The phone numbers come first from the page itself: open it on the phone and press
+"Measure this device". A native measurement follows `docs/CPP_PHONE_MEASUREMENT.md`.
 
 ## 9. Building on this laptop
 

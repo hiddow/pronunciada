@@ -27,6 +27,20 @@ const PronunciadaScorer *PronunciadaWasmCreate(const char *model,
   return PronunciadaCreateScorer(&config);
 }
 
+// The model and the language file from memory (copied by the library; the
+// caller frees its buffers afterwards).
+const PronunciadaScorer *PronunciadaWasmCreateFromBuffers(const void *model,
+                                                          uint32_t model_size,
+                                                          const void *bundle,
+                                                          uint32_t bundle_size,
+                                                          int32_t num_threads) {
+  PronunciadaScorerConfig config;
+  memset(&config, 0, sizeof(config));
+  config.num_threads = num_threads;
+  return PronunciadaCreateScorerFromBuffers(&config, model, model_size, bundle,
+                                            bundle_size);
+}
+
 void PronunciadaWasmDestroy(const PronunciadaScorer *scorer) {
   PronunciadaDestroyScorer(scorer);
 }

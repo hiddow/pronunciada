@@ -56,18 +56,20 @@ function compare(a, b) {
     if (d > TOL) over++;
   };
   num(a.prob, b.prob);
+  for (const f of ['accuracy', 'fluency', 'prosodic', 'total']) num((a.scores || {})[f], (b.scores || {})[f]);
+  num(a.nativeness, b.nativeness);
   if (a.words.length !== b.words.length) return {max: Infinity, over: 1, values, other: 1};
   a.words.forEach((w, k) => {
     const u = b.words[k];
-    for (const f of ['prob', 'sounds_prob', 'present_prob', 'tone_prob', 'start', 'end']) num(w[f], u[f]);
+    for (const f of ['prob', 'sounds_prob', 'present_prob', 'tone_prob', 'stress_prob', 'score', 'length_prob', 'start', 'end']) num(w[f], u[f]);
     if (w.omitted !== u.omitted) other++;
     w.syllables.forEach((s, j) => {
-      for (const f of ['tone_prob', 'prob', 'start', 'end']) num(s[f], u.syllables[j][f]);
+      for (const f of ['tone_prob', 'prob', 'stress_prob', 'start', 'end']) num(s[f], u.syllables[j][f]);
       if (s.tone_heard !== u.syllables[j].tone_heard) other++;
     });
     w.phones.forEach((p, j) => {
       const q = u.phones[j];
-      for (const f of ['prob', 'p_lenient', 'p_strict', 'start', 'end']) num(p[f], q[f]);
+      for (const f of ['prob', 'p_lenient', 'p_strict', 'score', 'length_prob', 'start', 'end']) num(p[f], q[f]);
       if (p.heard !== q.heard) other++;
     });
   });
@@ -84,10 +86,12 @@ async function runSelfTest(Module, log) {
   const manifest = JSON.parse(await readText('tests/manifest.json'));
   const summary = [];
   for (const lang of Object.keys(manifest.clips)) {
+    const modelBytes = await readBytes(manifest.model || 'models/model.onnx');
+    const bundleBytes = await readBytes('models/pronunciada-' + lang + '.bin');
     let t = now();
     let scorer;
     try {
-      scorer = createPronunciationScorer(Module, {bundle: './pronunciada-' + lang + '.bin'});
+      scorer = createPronunciationScorer(Module, modelBytes, bundleBytes);
     } catch (e) {
       log(lang + ': FAILED to create the scorer: ' + e);
       summary.push({lang, failed: String(e)});
@@ -127,7 +131,7 @@ async function runSelfTest(Module, log) {
       median_ms: {features_and_model: +quantile(stage.model, 0.5).toFixed(0), alignment: +quantile(stage.align, 0.5).toFixed(1),
                   scoring: +quantile(stage.score, 0.5).toFixed(1)},
       times_real_time: +(audio * 1000 / total).toFixed(1),
-      wasm_memory_mb: Math.round(Module.HEAPF32.buffer.byteLength / 1048576),
+      wasm_memory_mb: Math.round(Module.HEAPU8.buffer.byteLength / 1048576),
     };
     summary.push(row);
     log(JSON.stringify(row));

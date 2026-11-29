@@ -3,68 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pronunciada in the browser</title>
+<title>Pronunciada in your browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400..500&family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #fff; --fg: #16181d; --muted: #667085; --line: #e3e6eb; --good: #12805c; --mid: #b25e09; --bad: #c22f2f; --panel: #f6f7f9; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #111317; --fg: #eceef2; --muted: #98a2b3; --line: #2a2e36; --good: #4cc79a; --mid: #f0a04b; --bad: #f47174; --panel: #1a1d23; }
-  }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.lead { color: var(--muted); margin: 0 0 20px; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-  button, label.file { font: inherit; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-  button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-  input[type=file] { display: none; }
-  textarea { width: 100%; box-sizing: border-box; min-height: 110px; font: 12px/1.4 ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
-  #status { color: var(--muted); font-size: 14px; }
-  #sentence { font-size: 28px; font-weight: 600; margin: 20px 0 4px; }
-  #words { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  .word { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-  .word b { display: block; font-size: 18px; }
-  .word span { font-size: 12px; color: var(--muted); }
-  .good b { color: var(--good); } .mid b { color: var(--mid); } .bad b { color: var(--bad); }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; }
-  details { margin-top: 16px; }
+:root{
+  --text:#000; --soft:#59544f; --faint:#8c8782; --rule:rgba(0,0,0,.09); --page:#fdfcfc; --card:#fff; --pale:#e6e2de;
+  --good:#0f7b5f; --mid:#a15c07; --bad:#b42318;
+  --display:"Geist", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans:"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);font-size:17px;line-height:28px;-webkit-font-smoothing:antialiased}
+main{max-width:808px;margin:0 auto;padding:72px 20px 96px}
+h1{font-family:var(--display);font-weight:300;font-size:48px;line-height:52px;letter-spacing:-.03em;margin:0 0 20px}
+h2{font-family:var(--display);font-weight:300;font-size:28px;line-height:34px;letter-spacing:-.02em;margin:56px 0 18px}
+p{margin:0 0 20px}
+.lead{font-size:19px;line-height:30px;color:var(--soft);margin:0 0 36px}
+.note{font-size:13.5px;line-height:20px;color:var(--soft)}
+.pill{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:9999px;font-size:15px;line-height:1;font-weight:500;border:0;font-family:inherit;cursor:pointer;white-space:nowrap}
+.pill.dark{background:#000;color:#fff}
+.pill.dark:hover{background:#262626}
+.pill.light{background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06)}
+.pill.light:hover{box-shadow:0 0 0 1px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.06)}
+.pill:disabled{opacity:.4;cursor:default}
+.pill.rec{background:#b42318;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px}
+.langs button{height:34px;padding:0 14px;font-size:14px}
+.langs button[aria-pressed="true"]{background:#000;color:#fff;box-shadow:none}
+.card{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);padding:22px 24px;margin:0 0 18px}
+.sentence{font-family:var(--display);font-weight:300;font-size:30px;line-height:40px;letter-spacing:-.015em;margin:0 0 14px}
+.choices{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.choices button{height:30px;padding:0 12px;font-size:13px}
+.choices button[aria-pressed="true"]{background:#000;color:#fff;box-shadow:none}
+#status{font-size:14px;line-height:20px;color:var(--soft);min-height:20px}
+.bar{height:3px;background:var(--pale);border-radius:2px;overflow:hidden;margin:8px 0 0}
+.bar i{display:block;height:100%;width:0;background:#000;transition:width .2s}
+.total{display:flex;align-items:baseline;gap:14px;margin:0 0 16px}
+.total b{font-family:var(--display);font-weight:300;font-size:52px;line-height:56px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.total span{font-size:15px;color:var(--soft)}
+.words{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.word{border:0;background:#fff;border-radius:12px;padding:8px 12px 6px;box-shadow:0 0 0 1px rgba(0,0,0,.08);cursor:pointer;font-family:inherit;text-align:left}
+.word[aria-pressed="true"]{box-shadow:0 0 0 2px #000}
+.word b{display:block;font-size:19px;line-height:24px;font-weight:500}
+.word span{font-size:12.5px;line-height:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+.good b{color:var(--good)} .mid b{color:var(--mid)} .bad b{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule)}
+th{color:var(--soft);font-weight:500}
+td.ipa{font-family:var(--mono);font-size:15px}
+td.num{font-variant-numeric:tabular-nums}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 18px}
+.scores div{font-size:13px;line-height:18px;color:var(--soft)}
+.scores b{display:block;font-family:var(--display);font-weight:400;font-size:24px;line-height:30px;color:#000;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin:0;font-size:14px;line-height:22px}
+dt{color:var(--soft)}
+dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
+@media (max-width:600px){
+  main{padding:40px 16px 72px}
+  h1{font-size:36px;line-height:40px}
+  .sentence{font-size:24px;line-height:32px}
+  .scores{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </head>
 <body>
 <main>
-  <h1>Pronunciada in the browser</h1>
-  <p class="lead">The recording is scored on this device. Nothing is uploaded.</p>
+  <h1>Pronunciada in your browser</h1>
+  <p class="lead">Read a sentence aloud and see which words and sounds were right. The recording is scored on this device by the same C++ code that runs on phones; nothing is uploaded.</p>
 
-  <div class="row">
-    <button id="sample" disabled>Use the sample</button>
-    <label class="file">Choose a recording<input id="file" type="file" accept="audio/*"></label>
-    <button id="record" disabled>Record</button>
-    <span id="audio-name"></span>
-  </div>
+  <div class="row langs" id="langs" role="group" aria-label="Language"></div>
 
-  <details open>
-    <summary>Expected sounds (the target, as JSON)</summary>
-    <textarea id="target" spellcheck="false"></textarea>
-  </details>
-
-  <div class="row">
-    <label>Strictness <input id="strictness" type="range" min="0" max="1" step="0.05" value="0.5"></label>
-    <button id="score" class="primary" disabled>Score</button>
-    <span id="status">Loading the model (52 MB)…</span>
+  <div class="card">
+    <div class="choices" id="choices" role="group" aria-label="Sentence"></div>
+    <p class="sentence" id="sentence">…</p>
+    <div class="row">
+      <button class="pill dark" id="record" disabled>Record</button>
+      <button class="pill light" id="again" disabled hidden>Score again</button>
+      <label class="pill light" for="file" id="filelabel">Use a file<input id="file" type="file" accept="audio/*" hidden></label>
+    </div>
+    <div id="status">Loading…</div>
+    <div class="bar" id="bar"><i></i></div>
   </div>
 
   <div id="result" hidden>
-    <div id="sentence"></div>
-    <div id="words"></div>
-    <table>
-      <thead><tr><th>sound</th><th>probability</th><th>from</th><th>to</th><th>heard instead</th></tr></thead>
-      <tbody id="sounds"></tbody>
-    </table>
+    <div class="total"><b id="sentprob"></b><span>sentence</span></div>
+    <div class="scores" id="scores"></div>
+    <div class="words" id="words"></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Sound</th><th>Right</th><th>From</th><th>To</th><th>Heard instead</th></tr></thead>
+        <tbody id="sounds"></tbody>
+      </table>
+    </div>
   </div>
-</main>
 
+  <h2>Measure this device</h2>
+  <p>Scores one recording in the chosen language five times after a warm-up and reports the time per sentence.</p>
+  <div class="row"><button class="pill light" id="measure" disabled>Measure this device</button></div>
+  <div class="card" id="measured" hidden><dl id="facts"></dl></div>
+
+  <p class="note">The model (52 MB) is downloaded once and kept by the browser; each language adds 3 to 9 MB the first time it is used. Sample recordings for the measurement: FLEURS (CC BY 4.0).</p>
+</main>
 <script src="pronunciada.js"></script>
 <script src="app.js"></script>
 <script src="pronunciada-wasm-main.js"></script>

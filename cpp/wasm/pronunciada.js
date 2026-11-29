@@ -1,15 +1,14 @@
 // A small JavaScript wrapper over the WebAssembly build of the scorer.
 //
-//   const scorer = createPronunciationScorer(Module, {bundle: './pronunciada-en.bin'});
+//   const scorer = createPronunciationScorer(Module, modelBytes, bundleBytes);
 //   const result = scorer.score(float32Samples, 16000, targetJsonText, 0.5);
 //   scorer.free();
 //
 // `Module` is the Emscripten module of pronunciada-wasm-main.js, after its
-// runtime has started (Module.onRuntimeInitialized).
+// runtime has started (Module.onRuntimeInitialized). modelBytes and
+// bundleBytes: Uint8Array of model.onnx and pronunciada-<lang>.bin.
 
-function createPronunciationScorer(Module, options) {
-  const opts = Object.assign({model: './model.onnx', bundle: './pronunciada-en.bin', numThreads: 1}, options || {});
-
+function createPronunciationScorer(Module, modelBytes, bundleBytes, numThreads) {
   function withString(text, fn) {
     const n = Module.lengthBytesUTF8(text) + 1;
     const p = Module._malloc(n);
@@ -21,9 +20,24 @@ function createPronunciationScorer(Module, options) {
     }
   }
 
-  const handle = withString(opts.model, (m) => withString(opts.bundle, (b) => Module._PronunciadaWasmCreate(m, b, opts.numThreads)));
+  function copyIn(bytes) {
+    const p = Module._malloc(bytes.length);
+    if (!p) throw new Error('out of memory');
+    Module.HEAPU8.set(bytes, p);
+    return p;
+  }
+
+  const pm = copyIn(modelBytes);
+  const pb = copyIn(bundleBytes);
+  let handle;
+  try {
+    handle = Module._PronunciadaWasmCreateFromBuffers(pm, modelBytes.length, pb, bundleBytes.length, numThreads || 1);
+  } finally {
+    Module._free(pm);
+    Module._free(pb);
+  }
   if (!handle) {
-    throw new Error('could not load ' + opts.model + ' and ' + opts.bundle);
+    throw new Error('could not load the model and the language file');
   }
 
   return {

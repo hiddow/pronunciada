@@ -25,6 +25,8 @@
 #include <string>
 #include <vector>
 
+#include "pronunciada/csrc/pronunciation-acoustic-model.h"
+#include "pronunciada/csrc/pronunciation-adapter.h"
 #include "pronunciada/csrc/pronunciation-bundle.h"
 #include "pronunciada/csrc/pronunciation-pitch.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
@@ -206,6 +208,35 @@ int Benchmark(const pronunciada::PronunciationScorer &scorer,
   return 0;
 }
 
+// development aid: the adapted frame log-posteriors the C++ speech model,
+// edge padding and adapter give for one recording (raw float32, frames x 127)
+int DumpPosteriors(const pronunciada::PronunciationScorerConfig &config,
+                   const std::string &wav, const std::string &out) {
+  std::string error;
+  auto bundle = pronunciada::Bundle::FromFile(config.bundle, &error);
+  auto model = bundle ? pronunciada::AcousticModel::Create(config.model, config.num_threads, &error)
+                      : nullptr;
+  std::vector<float> samples;
+  int32_t rate = 0;
+  if (!model || !pronunciada::ReadWave(wav, &samples, &rate, &error)) {
+    fprintf(stderr, "%s\n", error.c_str());
+    return 1;
+  }
+  pronunciada::EdgePadOptions pad;
+  pad.target_s = bundle->Scalar("meta/edge_target_s");
+  pad.trigger_s = bundle->Scalar("meta/edge_trigger_s");
+  pad.rel_db = bundle->Scalar("meta/edge_rel_db");
+  pad.noise_db = bundle->Scalar("meta/edge_noise_db");
+  pronunciada::AcousticOutput ac =
+      model->Run(samples.data(), static_cast<int32_t>(samples.size()), pad, {});
+  pronunciada::Adapter adapter;
+  if (adapter.Load(*bundle)) adapter.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
+  std::ofstream os(out, std::ios::binary);
+  os.write(reinterpret_cast<const char *>(ac.log_probs.data()),
+           ac.log_probs.size() * sizeof(float));
+  return 0;
+}
+
 int DumpPitch(const std::string &bundle_path, const std::string &wav,
               const std::string &out) {
   std::string error;
@@ -276,6 +307,9 @@ int main(int argc, char *argv[]) {
   float strictness = opt.count("strictness") ? static_cast<float>(atof(opt["strictness"].c_str())) : 0.5f;
   int repeat = opt.count("repeat") ? atoi(opt["repeat"].c_str()) : 1;
 
+  if (opt.count("dump-posteriors")) {
+    return DumpPosteriors(config, opt["wav"], opt["dump-posteriors"]);
+  }
   if (opt.count("dump-pitch")) {
     // development aid: the pitch track and the tone model's frame features of
     // one recording as raw float32 rows (f0, voiced, voicing, energy, the 5

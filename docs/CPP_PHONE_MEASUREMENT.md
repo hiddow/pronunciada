@@ -96,6 +96,27 @@ Work: a CMake build of `cpp/` for iOS, the benchmark moved from the command-line
 function the app can call, a SwiftUI screen with one button, and the model, the language file and
 the clips added to the app as resources.
 
-## What I need to know
+## First: the browser page (no app, no cable)
 
-Which phone it is (model, and Android or iOS version). For Android, also a yes to the NDK download.
+The local page (`cpp/wasm/index.html`, assembled by `scripts/make_cpp_demo.py`) has a
+"Measure this device" button: it scores the chosen language's sample recording five times after a
+warm-up and shows the median time per sentence, the page's memory, the device memory the browser
+reports (Safari reports none) and the browser. To open it on the iPhone 17 Pro Max before anything
+is published, the phone and the laptop must be on the same Wi-Fi and the laptop serves the folder:
+
+```bash
+cd cpp/build-wasm-simd/install/bin/wasm && python3 -m http.server 6008 --bind 0.0.0.0
+```
+
+Then open `http://<the laptop's address>:6008/` on the phone. One catch: Safari only allows the
+microphone on `https://` pages or `localhost`, so over the local network the measurement button
+works but recording does not; recording on the phone needs the page on an `https://` address (for
+example once it is on pronunciada.dev, or through a tunnel such as `cloudflared`).
+
+What the browser number means: one thread, WebAssembly, so it is slower than a native app would be
+(on the laptop 2.2 times). It is the number a learner gets from the web page.
+
+## What is known
+
+Bill's phone is an iPhone 17 Pro Max (29 November 2026). The native measurement there is the
+iPhone section above; it waits until after the browser page.
