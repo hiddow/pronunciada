@@ -19,6 +19,54 @@ with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect).
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
 
+## Added on 29 November 2026: English sounds by rank order, and fewer false alarms on native words
+
+Three English changes (amendment 9 of `results/prereg_2026-11-28.md`) and their rollout to six more
+languages (amendment 10), each written down before its tests were re-scored, each test scored once.
+They are not blind: every one answers a row where Pronunciada was significantly behind.
+
+**English sounds, speechocean762 test.** Four sounds in five are scored exactly 2 by the experts, so
+rank order turns on whether a sound is below 2. The reported sound score now reads a model for that
+question (`sound_E2_rank`):
+
+| | before | now | OpenPronounce 1.1.0 | OpenPronounce distilled | Azure |
+|---|---|---|---|---|---|
+| Spearman | 0.477 | 0.501 | 0.482 (p < 0.001) | 0.496 (p 0.23) | 0.339 (p < 0.001) |
+| Pearson | 0.705 | 0.698 | 0.534 (p < 0.001) | 0.563 (p < 0.001) | 0.538 (p < 0.001) |
+
+The row that was a significant loss (Spearman against the distilled model) is level, and the row against
+OpenPronounce's default model became a significant win. Pearson fell by 0.007, as expected from the
+training folds (-0.012 there). Marked sounds are also found better: L2-ARCTIC 0.763 -> 0.773, EpaDB
+0.752 -> 0.755 (area under the ROC curve).
+
+**Across all tables:** 163 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
+Chivox; Pronunciada is significantly better in 119, level in 44 and significantly worse in none.
+
+**Native words flagged, and changed words found (changed-word benchmark against Azure, FLEURS test).**
+The word probability of a word whose reference pronunciation is a guess (read by letter rules, a number,
+an abbreviation) now needs stronger evidence, in seven languages; and in English and Spanish the stress
+factor is weighted by how reliable the pitch evidence is for the word, as German's already was.
+
+| language | native words flagged, before -> now | Azure | a word one sound off, AUC before -> now |
+|---|---|---|---|
+| English | 3.35 % -> 2.71 % | 2.19 % (p 0.12; was p 0.002) | 0.981 -> 0.984 |
+| Spanish | 2.14 % -> 1.30 % | 1.76 % | 0.994 -> 0.995 |
+| French | 2.66 % -> 1.91 % | 2.05 % | 0.986 -> 0.990 |
+| German | 3.97 % -> 3.39 % | 4.86 % (now p 0.004) | 0.979 -> 0.979 |
+| Italian | 2.26 % -> 1.99 % | 3.66 % | 0.979 -> 0.983 |
+| Portuguese | 2.37 % -> 1.92 % | 2.04 % | 0.967 -> 0.970 |
+| Russian | 4.51 % -> 3.93 % | 5.42 % (now p 0.008) | 0.909 -> 0.913 |
+
+Against Azure the scoreboard now reads 55 significantly ahead, 18 not significantly different in
+Pronunciada's favour or level, 11 not significantly different in Azure's favour, and none
+significantly behind, out of 84. Japanese, Korean and Mandarin are not touched by these changes; they
+were re-scored with the current code in the same run, and their figures moved by 0.007 at most.
+
+Known costs, stated before the runs: a guessed word, number or abbreviation that is only one sound off
+is caught less often (English tuning clips: 70 % of the time where it was 87 %), and English stress
+errors are found slightly less well by the word probability (0.883 -> 0.874 on tuning clips; the stress
+score itself is unchanged).
+
 ## Added late on 28 November 2026: a Mandarin score per character
 
 Not a blind change: the OMPAL result published earlier that day was the reason for it. Pronunciada's

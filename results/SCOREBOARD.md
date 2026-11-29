@@ -13,27 +13,27 @@ Every comparison with an Azure column above, 84 in total, each classified by its
 | coaching | 4 | 4 | 0 | 0 | 0 | 0 |
 | OMPAL | 6 | 6 | 0 | 0 | 0 | 0 |
 | tone swaps | 3 | 0 | 0 | 0 | 3 | 0 |
-| swap benchmark | 50 | 31 | 11 | 1 | 6 | 1 |
+| swap benchmark | 50 | 34 | 12 | 1 | 3 | 0 |
 | cv-real test A | 11 | 3 | 4 | 0 | 4 | 0 |
 | cv-real test B | 2 | 2 | 0 | 0 | 0 | 0 |
-| **all** | 84 | 52 | 16 | 1 | 14 | 1 |
+| **all** | 84 | 55 | 17 | 1 | 11 | 0 |
 
 By language:
 
 | lang | n | ahead (significant) | ahead (not significant) | level | behind (not significant) | behind (significant) |
 |---|---|---|---|---|---|---|
-| en | 19 | 14 | 2 | 0 | 2 | 1 |
+| en | 19 | 15 | 2 | 0 | 2 | 0 |
 | zh | 16 | 7 | 6 | 0 | 3 | 0 |
 | ja | 6 | 4 | 0 | 0 | 2 | 0 |
-| es | 6 | 4 | 1 | 0 | 1 | 0 |
-| fr | 6 | 5 | 0 | 0 | 1 | 0 |
-| de | 7 | 5 | 2 | 0 | 0 | 0 |
+| es | 6 | 4 | 2 | 0 | 0 | 0 |
+| fr | 6 | 5 | 1 | 0 | 0 | 0 |
+| de | 7 | 6 | 1 | 0 | 0 | 0 |
 | it | 6 | 3 | 2 | 0 | 1 | 0 |
-| pt | 6 | 4 | 0 | 0 | 2 | 0 |
-| ru | 6 | 3 | 1 | 1 | 1 | 0 |
-| ko | 6 | 3 | 2 | 0 | 1 | 0 |
+| pt | 6 | 4 | 1 | 0 | 1 | 0 |
+| ru | 6 | 4 | 1 | 0 | 1 | 0 |
+| ko | 6 | 3 | 1 | 1 | 1 | 0 |
 
-Significantly behind: en swap benchmark: native false alarms.
+Significantly behind: none.
 
 ## How to read this
 
@@ -153,7 +153,7 @@ Pearson correlation with the human scores; 95 % speaker-bootstrap CI; Δ = ours 
 
 | level | Pronunciada [95 % CI] | Azure [95 % CI] | Δ [95 % CI] | p | verdict |
 |---|---|---|---|---|---|
-| individual sounds | 0.705 [0.634, 0.752] | 0.538 [0.458, 0.600] | +0.166 [+0.145, +0.185] | 0.002 | **ahead** |
+| individual sounds | 0.698 [0.630, 0.746] | 0.538 [0.458, 0.600] | +0.159 [+0.138, +0.179] | 0.002 | **ahead** |
 | words | 0.672 [0.600, 0.724] | 0.589 [0.515, 0.647] | +0.082 [+0.044, +0.115] | 0.002 | **ahead** |
 | sentence accuracy | 0.794 [0.744, 0.833] | 0.673 [0.613, 0.720] | +0.121 [+0.090, +0.155] | 0.002 | **ahead** |
 | sentence fluency | 0.821 [0.766, 0.862] | 0.708 [0.628, 0.760] | +0.113 [+0.046, +0.192] | 0.004 | **ahead** |
@@ -203,28 +203,28 @@ Word level: AUC of Pronunciada's score per character (since 28 November 2026 `Sy
 
 | measure | Pronunciada | Azure | Δ [95 % CI] | p | verdict |
 |---|---|---|---|---|---|
-| detection (AUC) | 0.833 | 0.846 | -0.012 [-0.060, +0.030] | 0.61 | behind, n.s. |
-| caught at 5 % native false alarms | 0.353 | 0.402 | -0.049 [-0.199, +0.080] | 0.44 | behind, n.s. |
-| right word blamed | 0.307 | 0.387 | -0.080 [-0.180, +0.007] | 0.08 | behind, n.s. |
+| detection (AUC) | 0.832 | 0.846 | -0.014 [-0.061, +0.028] | 0.56 | behind, n.s. |
+| caught at 5 % native false alarms | 0.360 | 0.402 | -0.042 [-0.189, +0.076] | 0.41 | behind, n.s. |
+| right word blamed | 0.300 | 0.387 | -0.087 [-0.183, +0.000] | 0.05 | behind, n.s. |
 
 ## All ten languages
 
 ### Swap benchmark: native recording, one word of the prompt changed (FLEURS test, 150 recordings per language)
 
-"far" = a clearly different word, "near" = a word one sound away. AUC = the changed word vs the untouched words; hit@5 % = share of changed words flagged at the threshold that flags 5 % of the words of the unchanged recordings; right word = the changed word gets the lowest score; native FA = share of native words below each system's natural cut-off (0.6 / 60), lower is better (each system at its own cut-off, so this column is not a matched comparison; the hit@5 % column is). Cells: Pronunciada / Azure; the verdict is the paired utterance bootstrap on the records both systems scored (two-sided p in brackets). Source: `bench/eval_languages.py --steps swap` → `swap_ours_vs_azure.json`.
+"far" = a clearly different word, "near" = a word one sound away. AUC = the changed word vs the untouched words; hit@5 % = share of changed words flagged at the threshold that flags 5 % of the words of the unchanged recordings; right word = the changed word gets the lowest score; native FA = share of native words below each system's natural cut-off (0.6 / 60), lower is better (each system at its own cut-off, so this column is not a matched comparison; the hit@5 % column is). Cells: Pronunciada / Azure; the verdict is the paired utterance bootstrap on the records both systems scored (two-sided p in brackets). Source: `bench/eval_languages.py --steps swap` → `swap_ours_vs_azure.json`. Pronunciada's side was scored again on 29 November 2026 with the word-probability changes of that day (results/prereg_2026-11-28.md, amendments 9 and 10; all ten languages with the current code, Azure from its cached answers).
 
 | lang | far AUC | near AUC | near hit@5 % | far right word | native FA (< 0.6) |
 |---|---|---|---|---|---|
-| en | 0.995 / 0.994 ahead, n.s. (0.30) | 0.981 / 0.963 **ahead** (0.002) | 0.893 / 0.793 **ahead** (0.02) | 0.887 / 0.898 behind, n.s. (0.64) | 0.034 / 0.022 **behind** (0.002) |
-| zh | 0.992 / 0.989 ahead, n.s. (0.63) | 0.979 / 0.966 ahead, n.s. (0.05) | 0.913 / 0.896 ahead, n.s. (0.55) | 0.900 / 0.899 ahead, n.s. (0.99) | 0.028 / 0.036 **ahead** (0.05) |
-| ja | 0.996 / 0.979 **ahead** (0.004) | 0.976 / 0.919 **ahead** (0.002) | 0.887 / 0.680 **ahead** (0.002) | 0.966 / 0.875 **ahead** (0.002) | 0.027 / 0.020 behind, n.s. (0.08) |
-| es | 0.999 / 0.993 **ahead** (0.008) | 0.994 / 0.942 **ahead** (0.002) | 0.993 / 0.679 **ahead** (0.002) | 0.980 / 0.910 **ahead** (0.002) | 0.021 / 0.018 behind, n.s. (0.18) |
-| fr | 0.997 / 0.986 **ahead** (0.002) | 0.986 / 0.937 **ahead** (0.002) | 0.927 / 0.647 **ahead** (0.002) | 0.927 / 0.823 **ahead** (0.002) | 0.027 / 0.020 behind, n.s. (0.11) |
-| de | 0.997 / 0.982 **ahead** (0.002) | 0.979 / 0.887 **ahead** (0.002) | 0.907 / 0.517 **ahead** (0.002) | 0.940 / 0.921 ahead, n.s. (0.43) | 0.040 / 0.049 ahead, n.s. (0.07) |
-| it | 0.998 / 0.990 **ahead** (0.004) | 0.979 / 0.970 ahead, n.s. (0.25) | 0.887 / 0.913 behind, n.s. (0.45) | 0.980 / 0.929 **ahead** (0.01) | 0.023 / 0.037 **ahead** (0.002) |
-| pt | 0.998 / 0.991 **ahead** (0.002) | 0.967 / 0.938 **ahead** (0.01) | 0.887 / 0.724 **ahead** (0.002) | 0.960 / 0.906 **ahead** (0.03) | 0.024 / 0.020 behind, n.s. (0.41) |
-| ru | 0.992 / 0.982 **ahead** (0.002) | 0.909 / 0.909 level (0.99) | 0.667 / 0.342 **ahead** (0.002) | 0.933 / 0.761 **ahead** (0.002) | 0.045 / 0.054 ahead, n.s. (0.09) |
-| ko | 0.996 / 0.995 ahead, n.s. (0.55) | 0.974 / 0.937 **ahead** (0.002) | 0.867 / 0.708 **ahead** (0.002) | 0.980 / 0.973 ahead, n.s. (0.44) | 0.017 / 0.045 **ahead** (0.002) |
+| en | 0.996 / 0.994 **ahead** (0.05) | 0.984 / 0.963 **ahead** (0.002) | 0.900 / 0.793 **ahead** (0.004) | 0.900 / 0.898 ahead, n.s. (0.95) | 0.027 / 0.022 behind, n.s. (0.12) |
+| zh | 0.992 / 0.989 ahead, n.s. (0.63) | 0.979 / 0.966 ahead, n.s. (0.06) | 0.913 / 0.896 ahead, n.s. (0.57) | 0.900 / 0.899 ahead, n.s. (0.99) | 0.028 / 0.036 **ahead** (0.05) |
+| ja | 0.996 / 0.979 **ahead** (0.004) | 0.977 / 0.919 **ahead** (0.002) | 0.893 / 0.680 **ahead** (0.002) | 0.973 / 0.875 **ahead** (0.002) | 0.028 / 0.020 behind, n.s. (0.05) |
+| es | 0.999 / 0.993 **ahead** (0.002) | 0.994 / 0.942 **ahead** (0.002) | 0.993 / 0.679 **ahead** (0.002) | 0.980 / 0.910 **ahead** (0.002) | 0.013 / 0.018 ahead, n.s. (0.09) |
+| fr | 0.998 / 0.986 **ahead** (0.002) | 0.989 / 0.937 **ahead** (0.002) | 0.940 / 0.647 **ahead** (0.002) | 0.933 / 0.823 **ahead** (0.002) | 0.019 / 0.020 ahead, n.s. (0.73) |
+| de | 0.997 / 0.982 **ahead** (0.002) | 0.979 / 0.887 **ahead** (0.002) | 0.913 / 0.517 **ahead** (0.002) | 0.947 / 0.921 ahead, n.s. (0.31) | 0.034 / 0.049 **ahead** (0.004) |
+| it | 0.999 / 0.990 **ahead** (0.004) | 0.983 / 0.970 ahead, n.s. (0.06) | 0.907 / 0.913 behind, n.s. (1.00) | 0.987 / 0.929 **ahead** (0.002) | 0.020 / 0.037 **ahead** (0.002) |
+| pt | 0.999 / 0.991 **ahead** (0.002) | 0.970 / 0.938 **ahead** (0.004) | 0.880 / 0.724 **ahead** (0.002) | 0.960 / 0.906 **ahead** (0.03) | 0.019 / 0.020 ahead, n.s. (0.69) |
+| ru | 0.993 / 0.982 **ahead** (0.002) | 0.913 / 0.909 ahead, n.s. (0.77) | 0.700 / 0.342 **ahead** (0.002) | 0.933 / 0.761 **ahead** (0.002) | 0.039 / 0.054 **ahead** (0.008) |
+| ko | 0.996 / 0.995 ahead, n.s. (0.43) | 0.974 / 0.937 **ahead** (0.002) | 0.860 / 0.708 **ahead** (0.006) | 0.973 / 0.973 level (0.95) | 0.018 / 0.045 **ahead** (0.002) |
 
 ### cv-real: real Common Voice recordings judged by volunteers (test half)
 
@@ -429,8 +429,8 @@ End-to-end `Scorer.score` on 100 speechocean762 clips (mean 3.5 s of audio), lap
 
 | model | 4 threads, median (p95) | 1 thread, median (p95) |
 |---|---|---|
-| fp32 | 55 ms (79) | 106 ms (167) |
-| int8 | 43 ms (64) | 71 ms (110) |
+| fp32 | 57 ms (80) | 106 ms (167) |
+| int8 | 45 ms (64) | 72 ms (110) |
 
 Acoustic model download on first use: 260.3 MB (fp32) or 70.7 MB (int8, `Scorer(lang, precision="int8")`); MB = 10^6 bytes. The model cache keeps one file per precision (the download with the extra encoder outputs declared, the same size), so that is also the size on disk.
 

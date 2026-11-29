@@ -11,7 +11,7 @@ Phone level is scored on THEIR 47369 canonical phones: 47041 are aligned to one 
 | level | system | Pearson [95 % CI] | Spearman [95 % CI] | Δ Pearson vs Azure [95 % CI], p |
 |---|---|---|---|---|
 | phone | ours A (universal) | 0.629 [0.547, 0.687] | 0.432 [0.397, 0.467] | +0.091 [+0.071, +0.111], p=0.002 |
-| phone | **ours B (English) — shipped** | 0.705 [0.634, 0.752] | 0.477 [0.445, 0.510] | +0.166 [+0.145, +0.185], p=0.002 |
+| phone | **ours B (English) — shipped** | 0.698 [0.630, 0.746] | 0.501 [0.471, 0.532] | +0.159 [+0.138, +0.179], p=0.002 |
 | phone | ours C (+duration/rate) | 0.690 [0.615, 0.742] | 0.462 [0.430, 0.496] | +0.151 [+0.126, +0.173], p=0.002 |
 | phone | ours U (shipped universal) | 0.629 [0.547, 0.687] | 0.432 [0.397, 0.467] | +0.091 [+0.071, +0.111], p=0.002 |
 | phone | Azure | 0.538 [0.458, 0.600] | 0.339 [0.288, 0.388] | – |
@@ -127,18 +127,18 @@ First 100 speechocean762 test clips (mean 3.53 s of audio), one process, end-to-
 
 | precision | threads | median ms | p95 ms | real-time factor | load | g2p | fbank | model | adapter | align | features | calibrate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| fp32 | 4 | 55.0 | 79.0 | 0.0160 | 1.7 | 0.2 | 3.4 | 33.1 | 0.1 | 2.8 | 0.9 | 4.0 |
-| fp32 | 1 | 105.9 | 166.8 | 0.0314 | 0.7 | 0.1 | 3.3 | 85.5 | 0.1 | 2.6 | 0.9 | 4.0 |
-| int8 | 4 | 43.3 | 63.8 | 0.0127 | 0.7 | 0.2 | 3.4 | 22.9 | 0.1 | 2.7 | 0.9 | 3.9 |
-| int8 | 1 | 70.6 | 110.2 | 0.0207 | 0.7 | 0.1 | 3.3 | 49.5 | 0.1 | 2.6 | 0.9 | 3.9 |
+| fp32 | 4 | 56.5 | 80.2 | 0.0165 | 1.7 | 0.2 | 3.5 | 33.7 | 0.1 | 2.8 | 0.9 | 4.6 |
+| fp32 | 1 | 106.0 | 166.6 | 0.0315 | 0.7 | 0.1 | 3.3 | 84.9 | 0.1 | 2.6 | 0.9 | 4.5 |
+| int8 | 4 | 44.9 | 64.3 | 0.0132 | 0.7 | 0.2 | 3.4 | 23.6 | 0.1 | 2.7 | 1.0 | 4.6 |
+| int8 | 1 | 71.8 | 110.5 | 0.0211 | 0.7 | 0.1 | 3.3 | 50.2 | 0.1 | 2.7 | 1.0 | 4.5 |
 
-Calibrators alone (sound, word, sentence; English = shipped B + universal U): 13.54 ms for a 126-phone utterance. Model files: {'model.onnx': 260.3, 'model.int8.onnx': 70.7}; calibrator files (KB): {'config.json': 7.0, 'contrast_caps.json': 3.3, 'contrast_word': 0.1, 'de_identity_word.json': 1.3, 'identity': 0.2, 'ko_identity_word.json': 4.8, 'nativeness.npz': 26.4, 'omission.json': 8.1, 'phone_dist.npz': 13.0, 'prosody': 0.5, 'sentence.npz': 152.2, 'sentence_r19.npz': 192.7, 'sentence_r20.npz': 192.8, 'sentence_r4.npz': 128.7, 'sentence_zh_recal.json': 2.1, 'seqhead_en.npz': 25.2, 'seqhead_en.onnx': 2450.5, 'sound_B.npz': 314.4, 'sound_E.npz': 317.0, 'sound_E2.npz': 315.8, 'sound_E2_ctx.npz': 39.8, 'sound_E_emb.npz': 94.7, 'sound_U.npz': 284.3, 'stress_rel': 0.1, 'word.npz': 115.8, 'word_lang': 0.1, 'word_reg.npz': 21.4, 'word_reg_r6.npz': 31.9, 'word_reg_r7.npz': 32.6, 'word_step': 0.1}.
+Calibrators alone (sound, word, sentence; English = shipped B + universal U): 16.60 ms for a 126-phone utterance. Model files: {'model.onnx': 260.3, 'model.int8.onnx': 70.7}; calibrator files (KB): {'char_zh.npz': 21.4, 'config.json': 9.1, 'contrast_caps.json': 3.3, 'contrast_word': 0.1, 'de_identity_word.json': 1.3, 'identity': 0.2, 'ko_identity_word.json': 4.8, 'nativeness.npz': 26.4, 'omission.json': 8.1, 'phone_dist.npz': 13.0, 'prosody': 0.5, 'sentence.npz': 152.2, 'sentence_r19.npz': 192.7, 'sentence_r20.npz': 192.8, 'sentence_r4.npz': 128.7, 'sentence_zh_recal.json': 2.1, 'seqhead_en.npz': 25.2, 'seqhead_en.onnx': 2450.5, 'sound_B.npz': 314.4, 'sound_E.npz': 317.0, 'sound_E2.npz': 315.8, 'sound_E2_ctx.npz': 39.8, 'sound_E2_rank.npz': 254.7, 'sound_E_emb.npz': 94.7, 'sound_U.npz': 284.3, 'stress_rel': 0.1, 'word.npz': 115.8, 'word_lang': 0.1, 'word_reg.npz': 21.4, 'word_reg_r6.npz': 31.9, 'word_reg_r7.npz': 32.6, 'word_step': 0.1}.
 
 ## 5. Does int8 change the benchmark? (speechocean762 TEST, same protocol)
 
 | level | fp32 Pearson | int8 Pearson |
 |---|---|---|
-| phone (shipped B) | 0.705 | 0.704 |
+| phone (shipped B) | 0.698 | 0.698 |
 | phone (U) | 0.629 | 0.627 |
 | word accuracy | 0.672 | 0.671 |
 | sentence accuracy | 0.794 | 0.790 |

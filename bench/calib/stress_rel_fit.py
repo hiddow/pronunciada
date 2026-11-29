@@ -1,8 +1,10 @@
-"""English: a reliability-weighted stress factor for the word probability (the round-19 German recipe).
+"""A reliability-weighted stress factor for the word probability (the round-19 German recipe), per language.
 
-    python -m bench.calib.stress_rel_en collect     # rows: FLEURS en validation natives + 2 planted stress errors per clip
-    python -m bench.calib.stress_rel_en fit         # trade-off curve on the check fold, the pre-set rule picks the point
-    python -m bench.calib.stress_rel_en save        # pronunciada/data/calib/stress_rel/en.json
+    python -m bench.calib.stress_rel_fit collect [--lang en]   # rows: FLEURS validation natives + 2 planted stress errors per clip
+    python -m bench.calib.stress_rel_fit fit [--lang en]       # trade-off curve on the check fold, the pre-set rule picks the point
+    python -m bench.calib.stress_rel_fit save [--lang en]      # pronunciada/data/calib/stress_rel/<lang>.json
+
+English first (29 November 2026); the same script fits any language with a word-stress channel.
 
 Why: on FLEURS en validation (natives) 13 % of the words Pronunciada flags are flagged by the stress
 factor alone, and taking the factor out of the word probability made planted wrong words EASIER to find
@@ -31,9 +33,15 @@ from pathlib import Path
 import numpy as np
 
 LANG = "en"
-DEST = Path(__file__).resolve().parents[2] / "pronunciada" / "data" / "calib" / "stress_rel" / f"{LANG}.json"
-CAL = DEST.parents[1] / "prosody" / f"{LANG}.json"
 _SC = None
+
+
+def _dest() -> Path:
+    return Path(__file__).resolve().parents[2] / "pronunciada" / "data" / "calib" / "stress_rel" / f"{LANG}.json"
+
+
+def _cal() -> Path:
+    return _dest().parents[1] / "prosody" / f"{LANG}.json"
 
 
 def _work() -> Path:
@@ -46,7 +54,9 @@ def fold(src: str) -> str:
     return "fit" if int(hashlib.sha256(f"stress-rel-{LANG}:{src}".encode()).hexdigest(), 16) % 2 == 0 else "check"
 
 
-def _init():
+def _init(lang):
+    global LANG
+    LANG = lang
     for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
         os.environ[v] = "1"
     os.environ["PRONUNCIADA_STRESS_REL"] = "0"          # rows are collected with the shipped channel
@@ -92,7 +102,7 @@ def collect():
     wav = {(p, i): w for p, rows in by.items() for i, w in iter_parquet_audio(p, rows)}
     items = [dict(r, audio=(wav[(r["audio"].split(":")[1], int(r["audio"].split(":")[2]))], 16000)) for r in recs]
     rows = []
-    with ProcessPoolExecutor(4, initializer=_init) as ex:
+    with ProcessPoolExecutor(4, initializer=_init, initargs=(LANG,)) as ex:
         for rs in ex.map(_one, items, chunksize=4):
             rows += rs
     _work().write_bytes(pickle.dumps(rows))
@@ -103,7 +113,7 @@ def fit():
     from bench.calib.common import save_json
     from bench.round19 import stress_fit as SF
 
-    SF.CAL = CAL
+    SF.CAL = _cal()
     rows = pickle.loads(_work().read_bytes())
     rows = [r for r in rows if r["ref"] == "clean" or r["wrong"]]
     ft, ck = [r for r in rows if r["fold"] == "fit"], [r for r in rows if r["fold"] == "check"]
@@ -155,12 +165,15 @@ def save():
     assert np.allclose(R2.mean(0), np.array(d["rel"]["rel_mu"]))
     out = {"lang": LANG, **d["rel"], "rel_median": np.nanmedian(R, 0).tolist(), "shift": float(d["pick"]["knee"]),
            "features": "[min stress logit, second min, n scored syllables] + min logit x standardised reliability + reliability",
-           "fit_on": "FLEURS en validation, fit fold: native words and 2 planted stress errors per clip (bench/calib/stress_rel_en.py)"}
-    DEST.write_text(json.dumps(out, indent=1) + "\n")
-    print("written", DEST)
+           "fit_on": f"FLEURS {LANG} validation, fit fold: native words and 2 planted stress errors per clip (bench/calib/stress_rel_fit.py)"}
+    _dest().write_text(json.dumps(out, indent=1) + "\n")
+    print("written", _dest().name)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["collect", "fit", "save"])
-    {"collect": collect, "fit": fit, "save": save}[ap.parse_args().step]()
+    ap.add_argument("--lang", default="en")
+    a = ap.parse_args()
+    LANG = a.lang
+    {"collect": collect, "fit": fit, "save": save}[a.step]()

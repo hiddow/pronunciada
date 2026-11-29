@@ -129,17 +129,17 @@
   "area": "swap benchmark",
   "lang": "en",
   "measure": "far AUC",
-  "cat": "ahead (not significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "en",
-  "measure": "near AUC",
   "cat": "ahead (significant)"
  },
  {
   "area": "swap benchmark",
   "lang": "en",
+  "measure": "near AUC",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "en",
   "measure": "near hit@5 %",
   "cat": "ahead (significant)"
  },
@@ -147,13 +147,13 @@
   "area": "swap benchmark",
   "lang": "en",
   "measure": "far right word",
-  "cat": "behind (not significant)"
+  "cat": "ahead (not significant)"
  },
  {
   "area": "swap benchmark",
   "lang": "en",
   "measure": "native false alarms",
-  "cat": "behind (significant)"
+  "cat": "behind (not significant)"
  },
  {
   "area": "swap benchmark",
@@ -243,7 +243,7 @@
   "area": "swap benchmark",
   "lang": "es",
   "measure": "native false alarms",
-  "cat": "behind (not significant)"
+  "cat": "ahead (not significant)"
  },
  {
   "area": "swap benchmark",
@@ -273,7 +273,7 @@
   "area": "swap benchmark",
   "lang": "fr",
   "measure": "native false alarms",
-  "cat": "behind (not significant)"
+  "cat": "ahead (not significant)"
  },
  {
   "area": "swap benchmark",
@@ -303,7 +303,7 @@
   "area": "swap benchmark",
   "lang": "de",
   "measure": "native false alarms",
-  "cat": "ahead (not significant)"
+  "cat": "ahead (significant)"
  },
  {
   "area": "swap benchmark",
@@ -363,7 +363,7 @@
   "area": "swap benchmark",
   "lang": "pt",
   "measure": "native false alarms",
-  "cat": "behind (not significant)"
+  "cat": "ahead (not significant)"
  },
  {
   "area": "swap benchmark",
@@ -375,49 +375,49 @@
   "area": "swap benchmark",
   "lang": "ru",
   "measure": "near AUC",
+  "cat": "ahead (not significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ru",
+  "measure": "near hit@5 %",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ru",
+  "measure": "far right word",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ru",
+  "measure": "native false alarms",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ko",
+  "measure": "far AUC",
+  "cat": "ahead (not significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ko",
+  "measure": "near AUC",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ko",
+  "measure": "near hit@5 %",
+  "cat": "ahead (significant)"
+ },
+ {
+  "area": "swap benchmark",
+  "lang": "ko",
+  "measure": "far right word",
   "cat": "level"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ru",
-  "measure": "near hit@5 %",
-  "cat": "ahead (significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ru",
-  "measure": "far right word",
-  "cat": "ahead (significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ru",
-  "measure": "native false alarms",
-  "cat": "ahead (not significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ko",
-  "measure": "far AUC",
-  "cat": "ahead (not significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ko",
-  "measure": "near AUC",
-  "cat": "ahead (significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ko",
-  "measure": "near hit@5 %",
-  "cat": "ahead (significant)"
- },
- {
-  "area": "swap benchmark",
-  "lang": "ko",
-  "measure": "far right word",
-  "cat": "ahead (not significant)"
  },
  {
   "area": "swap benchmark",

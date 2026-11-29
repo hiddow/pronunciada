@@ -25,13 +25,13 @@
   <a href="https://huggingface.co/kimitonatsu/pronunciada">Hugging Face</a>
 </p>
 
-Pronunciada scores a language learner's pronunciation sound by sound, in 10 languages, on the learner's own device. It is open source, and it is the [state of the art for on-device pronunciation assessment](https://pronunciada.dev/benchmarks/). Against Microsoft Azure's cloud service it comes out ahead in all 10 languages: across 84 public tests it is significantly better on 52 and worse on 1.
+Pronunciada scores a language learner's pronunciation sound by sound, in 10 languages, on the learner's own device. It is open source, and it is the [state of the art for on-device pronunciation assessment](https://pronunciada.dev/benchmarks/). Against Microsoft Azure's cloud service it comes out ahead in all 10 languages: across 84 public tests it is significantly better on 55 and never significantly worse.
 
 It needs no GPU and no network. A sentence is scored in about 40 ms on a laptop CPU with a 71 MB model, and the audio never leaves the machine.
 
-**[Benchmarks on real learner speech →](https://pronunciada.dev/benchmarks/)** Pronunciada has a significantly higher overall multilingual score than Azure, OpenPronounce, Lingolix, TonePerfect and Chivox. Across every test, it is significantly better in 118 comparisons and worse in 1.
+**[Benchmarks on real learner speech →](https://pronunciada.dev/benchmarks/)** Pronunciada has a significantly higher overall multilingual score than Azure, OpenPronounce, Lingolix, TonePerfect and Chivox. Across every test, it is significantly better in 119 comparisons and significantly worse in none.
 
-![Key figures: 52 significant wins and 1 loss against Azure, 10 languages, a 71 MB small model, 41 ms per sentence on a laptop CPU.](docs/assets/stats.jpg)
+![Key figures: 55 significant wins and no significant loss against Azure, 10 languages, a 71 MB small model, 41 ms per sentence on a laptop CPU.](docs/assets/stats.jpg)
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
@@ -84,17 +84,17 @@ You give it a recording and the text the speaker was reading. It returns the pro
 
 Most language-learning apps buy their pronunciation scores from a cloud service, and the most widely used one is Microsoft Azure Pronunciation Assessment. Pronunciada was compared with it on 84 public tests, with the same recordings and text given to both.
 
-![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 14, 4, 1. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 5, 2, 0. Italian 3, 3, 0. Portuguese 4, 2, 0. Russian 3, 3, 0. Korean 3, 3, 0.](docs/assets/chart-tally.png)
+![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 15, 4, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 3, 3, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](docs/assets/chart-tally.png)
 
-Pronunciada is significantly better on 52 of the tests and Azure on 1. The other 31 show no significant difference. In each of the 10 languages Pronunciada wins more tests than it loses. Azure's one win is in English: it marks a native speaker's words down a little less often.
+Pronunciada is significantly better on 55 of the tests and Azure on none. The other 29 show no significant difference. In each of the 10 languages Pronunciada wins more tests than it loses.
 
 One test covers all 10 languages in the same way. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch. It is not a test on learner speech.
 
-![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.981 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.976 and 0.919, Spanish 0.994 and 0.942, French 0.986 and 0.937, German 0.979 and 0.887, Italian 0.979 and 0.970, Portuguese 0.967 and 0.938, Russian 0.909 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-languages.png)
+![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-languages.png)
 
 The most direct tests use recordings of learners that experts have graded by hand, which are public for English and Mandarin. Pronunciada agrees with the experts more closely than Azure on individual sounds, on words and on sentence accuracy. On English intonation the two are level.
 
-![Pearson correlation with expert scores on speechocean762, Pronunciada and Azure. Phoneme 0.705 and 0.538, word 0.672 and 0.589, sentence accuracy 0.794 and 0.673, sentence fluency 0.821 and 0.708, sentence prosody 0.810 and 0.827, sentence total 0.806 and 0.796.](docs/assets/chart-english.png)
+![Pearson correlation with expert scores on speechocean762, Pronunciada and Azure. Phoneme 0.698 and 0.538, word 0.672 and 0.589, sentence accuracy 0.794 and 0.673, sentence fluency 0.821 and 0.708, sentence prosody 0.810 and 0.827, sentence total 0.806 and 0.796.](docs/assets/chart-english.png)
 
 It is also better at finding the sounds and the Mandarin tones that teachers marked as wrong.
 
