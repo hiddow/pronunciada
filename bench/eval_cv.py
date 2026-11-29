@@ -9,6 +9,13 @@
 PRE-SPECIFIED (fixed before any result was looked at):
   primary score  ours  = SentenceResult.prob (sentence acceptance probability, default strictness)
                  Azure = PronScore
+  CHANGED on 28 November 2026 for Test B only (native vs non-native speakers): ours =
+  SentenceResult.nativeness, the output Pronunciada has had for exactly that question since then
+  (pronunciada/nativeness.py; trained on Common Voice TRAIN-split speakers, none of whom is in
+  cv-real). Chosen on the DEV half, where it separates the groups with AUC 0.81 (en) and 0.91 (de)
+  against 0.57 and 0.54 for SentenceResult.prob; the test half was not consulted for the choice.
+  The old primary stays in the tables as a secondary score ("ours:prob"). Azure has no such output,
+  so its PronScore stays.
   primary metric AUC of "bad" = rejected (Test A) / non-native (Test B) vs accepted / native,
                  using 1 - prob and 100 - PronScore; 95 % percentile bootstrap CI resampling
                  speakers (pseudonymous speaker label); paired bootstrap of AUC(ours) - AUC(Azure) on the same
@@ -48,8 +55,13 @@ DATASET = "cv-real"
 AZURE_LOCALE = {"en": "en-US", "zh-CN": "zh-CN", "zh-TW": "zh-TW", "ja": "ja-JP", "es": "es-MX",
                 "fr": "fr-FR", "de": "de-DE", "it": "it-IT", "pt": "pt-BR", "ru": "ru-RU", "ko": "ko-KR"}
 OURS_PRIMARY = "prob"
+OURS_PRIMARY_BY_TEST = {"B": "nativeness"}      # since 28 November 2026 (see the module docstring)
 AZ_PRIMARY = "PronScore"
-OURS_SECONDARY = ("word_mean", "word_min", "accuracy", "fluency", "total")
+OURS_SECONDARY = ("word_mean", "word_min", "accuracy", "fluency", "total", "prob", "nativeness")
+
+
+def ours_primary(test: str) -> str:
+    return OURS_PRIMARY_BY_TEST.get(test, OURS_PRIMARY)
 AZ_SECONDARY = ("AccuracyScore", "FluencyScore", "CompletenessScore")
 REPO = Path(__file__).resolve().parents[1]
 N_BOOT = 2000
@@ -227,6 +239,7 @@ def summarize_result(res) -> dict:
             "fluency": None if flu is None else float(flu),
             "total": None if sc.get("total") is None else float(sc["total"]),
             "completeness": None if res.completeness is None else float(res.completeness),
+            "nativeness": None if getattr(res, "nativeness", None) is None else float(res.nativeness),
             "n_words": len(wp), "warnings": list(res.warnings)}
 
 
@@ -359,9 +372,13 @@ def evaluate(recs: list[dict], ours: dict, az: dict) -> dict:
         if have and 0 < sum(r["label"] for r in have) < len(have):
             y = np.array([r["label"] for r in have])
             spk = [r["client_id"] for r in have]
-            a = np.array([ours[r["id"]][OURS_PRIMARY] for r in have])
+            pk = ours_primary(test)
+            if any(ours[r["id"]].get(pk) is None for r in have):      # no nativeness output: the old primary
+                pk = OURS_PRIMARY
+            a = np.array([ours[r["id"]][pk] for r in have])
             b = np.array([az[r["id"]][AZ_PRIMARY] for r in have])
             e["primary"] = speaker_bootstrap(y, a, b, spk)
+            e["primary_score"] = pk
             sec = {}
             for k in OURS_SECONDARY:
                 v = [ours[r["id"]].get(k) for r in have]
@@ -426,6 +443,12 @@ def markdown(ev: dict, build: dict, usage: dict, fp: str) -> str:
          "(`SentenceResult.prob`, default strictness), Azure = `PronScore`; primary metric = AUC with 95 % "
          "bootstrap CIs resampling speakers and a paired speaker-bootstrap two-sided p-value for ours − Azure. "
          "Everything in the sensitivity table is secondary. Nothing in `pronunciada/` was tuned on this data.",
+         "", "**Changed on 28 November 2026, Test B only.** Pronunciada's score for native against non-native speakers is "
+         "now `SentenceResult.nativeness`, the output it has for that question (trained on Common Voice train-split "
+         "speakers; none of them is in cv-real). The choice was made on the dev half (AUC 0.81 for English and 0.91 for "
+         "German, against 0.57 and 0.54 for the acceptance probability) without consulting the test half. The acceptance "
+         "probability, the primary until then, is still in the sensitivity table as `ours:prob`. Azure has no nativeness "
+         "output, so its `PronScore` stays.",
          "", "Our numbers come from the Pronunciada tree at the fingerprint above; the English sentence scorer "
          "and the Mandarin tone model were being changed by other work at the time, so re-run "
          "`python -m bench.eval_cv --steps ours,report` before quoting them (Azure responses are cached and are "

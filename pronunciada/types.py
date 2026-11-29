@@ -163,6 +163,9 @@ class SentenceResult:
     # audio-quality gate (pronunciada.quality.check): measured values, "issues" and
     # "retry_recommended"; scores are returned either way. None when the check is disabled
     audio: dict | None = None
+    # 0-1 probability that the speaker sounds native (pronunciada.nativeness); None when it is
+    # switched off or the language has no reference. It does not rank learners among themselves
+    nativeness: float | None = None
 
     def coaching(self, max_items: int | None = None, **gate) -> list[dict]:
         """Structured coaching items, most important first (pronunciada.coach.coaching)."""

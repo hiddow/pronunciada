@@ -128,7 +128,18 @@ def fit_ship(ref_jsonl: str):
     y = np.array([int(r["labels"]["native"]) for r in recs])
     M = fit_model(A, y)
     ref = reference(M, ref_jsonl)
+    # P(native) from the score in reference units: a logistic fit on the training speakers, out of fold
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GroupKFold
+
+    spk, lang = np.array([r["speaker"] for r in recs]), np.array([r["lang"] for r in recs])
+    oof = np.zeros(len(y))
+    for tr, te in GroupKFold(5).split(A, y, spk):
+        oof[te] = raw(fit_model(A[tr], y[tr]), A[te])
+    u = np.array([(z - ref[lg][0]) / ref[lg][1] for z, lg in zip(oof, lang)])
+    lr = LogisticRegression(C=1e3).fit(u[:, None], y)
     meta = {"layers": list(LAYERS), "alpha": ALPHA, "reference": {k: [round(a, 5), round(s, 5)] for k, (a, s) in ref.items()},
+            "calibration": [round(float(lr.coef_[0, 0]), 5), round(float(lr.intercept_[0]), 5)],
             "trained_on": "Common Voice 22.0 train split (CC0), self-declared native / non-native accents: " + ", ".join(LOCALES),
             "reference_from": "FLEURS train, 200 recordings per language", "n_train": int(len(y))}
     dest = ship_dir() / "nativeness.npz"

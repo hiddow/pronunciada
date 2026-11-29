@@ -7,11 +7,16 @@ score is put on a per-language scale with native reference recordings: u = (scor
 of that language's FLEURS-train speakers, so u is about 0 for a native speaker and clearly negative
 for a non-native one.
 
-The scorer uses it for one thing: in the languages listed in config "nativeness", the 0-10 sentence
-total loses up to `max` points as u falls from `start` to `start - width`. Above `start` nothing
-changes, so native speakers keep their score. It does not rank learners among themselves; every
-probability, the word and sound scores and the other sentence scores do not read it.
-PRONUNCIADA_NATIVENESS=0 turns it off.
+The scorer uses it for two things:
+
+* `SentenceResult.nativeness`, in every language with a reference: the probability (0-1) that the
+  speaker sounds native, a logistic function of u fitted on the training speakers out of fold;
+* in the languages listed under "langs" in config "nativeness", the 0-10 sentence total loses up to
+  `max` points as u falls from `start` to `start - width`. Above `start` nothing changes, so native
+  speakers keep their score.
+
+It does not rank learners among themselves; every other probability, the word and sound scores and
+the other sentence scores do not read it. PRONUNCIADA_NATIVENESS=0 turns it off.
 """
 from __future__ import annotations
 
@@ -30,6 +35,14 @@ class Nativeness:
             self.meta = json.loads(bytes(z["meta"]).decode("utf-8"))
         self.layers = tuple(self.meta["layers"])
         self.ref = {k: (float(a), float(s)) for k, (a, s) in self.meta["reference"].items()}
+        self.calib = tuple(float(x) for x in self.meta.get("calibration", (1.0, 0.0)))
+
+    def prob(self, u: float | None) -> float | None:
+        """P(the speaker sounds native) for a score in reference units."""
+        if u is None:
+            return None
+        a, b = self.calib
+        return float(1.0 / (1.0 + np.exp(-(a * u + b))))
 
     def u(self, pooled: dict | None, lang: str) -> float | None:
         """The score in the language's reference units, or None when the activations or the

@@ -133,8 +133,8 @@ class Scorer:
         from . import nativeness as _NV
 
         nv = cfg.get("nativeness", {})
-        self.nativeness_adjust = nv.get("langs", {}).get(self.lang)
-        self.nativeness = _NV.load(nv.get("model"), calib_dir) if self.nativeness_adjust else None
+        self.nativeness_adjust = nv.get("langs", {}).get(self.lang)      # None: the total is not adjusted
+        self.nativeness = _NV.load(nv.get("model"), calib_dir)           # SentenceResult.nativeness, every language
         from . import delivery as D
         from . import sentence_head as SH
 
@@ -500,7 +500,7 @@ class Scorer:
 
             nu = self.nativeness.u(pooled, self.lang)
             cache["nativeness_u"] = nu
-            if nu is not None:
+            if nu is not None and self.nativeness_adjust:
                 a = self.nativeness_adjust
                 pen = _nat_penalty(nu, a["start"], a["width"], a["max"])
                 if pen > 0:
@@ -946,6 +946,8 @@ class Scorer:
             scores = _sentence_recal(self.sent_recal, scores, [sy.tone_prob for w in words for sy in w.syllables])
         res = SentenceResult(self.lang, ref.text, sp, s, words, fluency=flu, completeness=comp,
                              warnings=list(c["warnings"]), scores=scores)
+        if self.nativeness is not None:
+            res.nativeness = self.nativeness.prob(c.get("nativeness_u"))
         res.audio = c.get("audio")
         res._pronunciada = c  # noqa: SLF001  (cached evidence for rescore / details)
         return res

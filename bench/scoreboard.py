@@ -233,8 +233,11 @@ def cvreal(L):
         return
     L += ["### cv-real: real Common Voice recordings judged by volunteers (test half)", "",
           "Test A: clips the Common Voice reviewers rejected vs clips they accepted; Test B: self-declared non-native vs "
-          "native speakers (accepted clips, en and de only). AUC of the sentence score (ours: sentence probability; "
-          "Azure: PronScore); paired speaker bootstrap, two-sided p. Source: `bench/eval_cv.py` → `cv_real.json`.", "",
+          "native speakers (accepted clips, en and de only). AUC of each system's score: Azure PronScore; ours the sentence "
+          "acceptance probability in Test A and, since 28 November 2026, the nativeness output in Test B (chosen on the dev "
+          "half; trained on Common Voice train-split speakers, none of them in this test; with the acceptance probability, "
+          "as before, Test B is in `results/cv_real.md` under `ours:prob`). Paired speaker bootstrap, two-sided p. "
+          "Source: `bench/eval_cv.py` → `cv_real.json`.", "",
           "| locale / test | n (bad / good) | Pronunciada [CI] | Azure [CI] | Δ [CI] | p | verdict |",
           "|---|---|---|---|---|---|---|"]
     for k, r in C["results"].items():

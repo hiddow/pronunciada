@@ -30,7 +30,10 @@ def test_reference_units(tmp_path):
 def test_sentence_total_adjustment_and_switch(tts, monkeypatch):
     import pronunciada
 
-    assert pronunciada.Scorer("en", threads=2).nativeness is None        # English is not adjusted
+    en = pronunciada.Scorer("en", threads=2)                             # English: the output, no adjustment
+    assert en.nativeness is not None and en.nativeness_adjust is None
+    r_en = en.score((tts("The quick brown fox jumps over the lazy dog"), 16000), "The quick brown fox jumps over the lazy dog")
+    assert 0.0 <= r_en.nativeness <= 1.0 and "nativeness" in r_en.to_dict()
     text = "Der schnelle braune Fuchs springt über den faulen Hund"
     wav = tts(text)                       # an English voice reading German: not native-like
     sc = pronunciada.Scorer("de", threads=2)
@@ -38,10 +41,12 @@ def test_sentence_total_adjustment_and_switch(tts, monkeypatch):
     res = sc.score((wav, 16000), text)
     u = res._pronunciada["nativeness_u"]
     assert u is not None and np.isfinite(u)
+    assert res.nativeness == pytest.approx(sc.nativeness.prob(u)) and 0.0 <= res.nativeness <= 1.0
     monkeypatch.setenv("PRONUNCIADA_NATIVENESS", "0")
     off = pronunciada.Scorer("de", threads=2)
     assert off.nativeness is None
     old = off.score((wav, 16000), text)
+    assert old.nativeness is None
     a = sc.nativeness_adjust
     want = max(old.scores["total"] * 10 - penalty(u, a["start"], a["width"], a["max"]), 0.0) / 10
     assert res.scores["total"] == pytest.approx(want, abs=1e-6)

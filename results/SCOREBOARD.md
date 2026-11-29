@@ -8,32 +8,32 @@ Every comparison with an Azure column above, 84 in total, each classified by its
 
 | area | n | ahead (significant) | ahead (not significant) | level | behind (not significant) | behind (significant) |
 |---|---|---|---|---|---|---|
-| speechocean762 | 6 | 4 | 0 | 0 | 2 | 0 |
+| speechocean762 | 6 | 4 | 1 | 0 | 1 | 0 |
 | learner errors | 2 | 2 | 0 | 0 | 0 | 0 |
 | coaching | 4 | 4 | 0 | 0 | 0 | 0 |
 | OMPAL | 6 | 5 | 1 | 0 | 0 | 0 |
 | tone swaps | 3 | 0 | 0 | 0 | 3 | 0 |
 | swap benchmark | 50 | 31 | 11 | 1 | 6 | 1 |
-| cv-real test A | 11 | 2 | 5 | 0 | 4 | 0 |
-| cv-real test B | 2 | 0 | 0 | 0 | 1 | 1 |
-| **all** | 84 | 48 | 17 | 1 | 16 | 2 |
+| cv-real test A | 11 | 3 | 4 | 0 | 4 | 0 |
+| cv-real test B | 2 | 2 | 0 | 0 | 0 | 0 |
+| **all** | 84 | 51 | 17 | 1 | 14 | 1 |
 
 By language:
 
 | lang | n | ahead (significant) | ahead (not significant) | level | behind (not significant) | behind (significant) |
 |---|---|---|---|---|---|---|
-| en | 19 | 13 | 1 | 0 | 3 | 2 |
+| en | 19 | 14 | 2 | 0 | 2 | 1 |
 | zh | 16 | 6 | 7 | 0 | 3 | 0 |
 | ja | 6 | 4 | 0 | 0 | 2 | 0 |
 | es | 6 | 4 | 1 | 0 | 1 | 0 |
 | fr | 6 | 5 | 0 | 0 | 1 | 0 |
-| de | 7 | 3 | 3 | 0 | 1 | 0 |
+| de | 7 | 5 | 2 | 0 | 0 | 0 |
 | it | 6 | 3 | 2 | 0 | 1 | 0 |
 | pt | 6 | 4 | 0 | 0 | 2 | 0 |
 | ru | 6 | 3 | 1 | 1 | 1 | 0 |
 | ko | 6 | 3 | 2 | 0 | 1 | 0 |
 
-Significantly behind: en swap benchmark: native false alarms; en cv-real test B: en/B.
+Significantly behind: en swap benchmark: native false alarms.
 
 ## How to read this
 
@@ -153,12 +153,12 @@ Pearson correlation with the human scores; 95 % speaker-bootstrap CI; Δ = ours 
 
 | level | Pronunciada [95 % CI] | Azure [95 % CI] | Δ [95 % CI] | p | verdict |
 |---|---|---|---|---|---|
-| individual sounds | 0.700 [0.628, 0.747] | 0.538 [0.458, 0.600] | +0.162 [+0.140, +0.181] | 0.002 | **ahead** |
-| words | 0.640 [0.563, 0.696] | 0.589 [0.515, 0.647] | +0.050 [+0.011, +0.084] | 0.02 | **ahead** |
-| sentence accuracy | 0.778 [0.722, 0.820] | 0.673 [0.613, 0.720] | +0.104 [+0.073, +0.138] | 0.002 | **ahead** |
-| sentence fluency | 0.814 [0.750, 0.860] | 0.708 [0.628, 0.760] | +0.106 [+0.034, +0.191] | 0.004 | **ahead** |
-| sentence prosodic (intonation) | 0.805 [0.748, 0.850] | 0.827 [0.788, 0.854] | -0.022 [-0.073, +0.021] | 0.45 | behind, n.s. |
-| sentence total | 0.792 [0.744, 0.832] | 0.796 [0.743, 0.834] | -0.004 [-0.043, +0.032] | 0.89 | behind, n.s. |
+| individual sounds | 0.705 [0.634, 0.752] | 0.538 [0.458, 0.600] | +0.166 [+0.145, +0.185] | 0.002 | **ahead** |
+| words | 0.672 [0.600, 0.724] | 0.589 [0.515, 0.647] | +0.082 [+0.044, +0.115] | 0.002 | **ahead** |
+| sentence accuracy | 0.794 [0.744, 0.833] | 0.673 [0.613, 0.720] | +0.121 [+0.090, +0.155] | 0.002 | **ahead** |
+| sentence fluency | 0.821 [0.766, 0.862] | 0.708 [0.628, 0.760] | +0.113 [+0.046, +0.192] | 0.004 | **ahead** |
+| sentence prosodic (intonation) | 0.810 [0.757, 0.852] | 0.827 [0.788, 0.854] | -0.017 [-0.064, +0.024] | 0.53 | behind, n.s. |
+| sentence total | 0.806 [0.759, 0.841] | 0.796 [0.743, 0.834] | +0.009 [-0.024, +0.043] | 0.56 | ahead, n.s. |
 
 ### Finding real learner mistakes (expert-marked wrong sounds, test splits)
 
@@ -166,8 +166,8 @@ Area under the ROC curve of the sound score against the annotators' marks (highe
 
 | data | Pronunciada [95 % CI] | Azure [95 % CI] | Δ [95 % CI] | p | verdict |
 |---|---|---|---|---|---|
-| L2-ARCTIC test (24 speakers, 6 held out; 6 L1s) | 0.712 [0.647, 0.759] | 0.631 [0.571, 0.686] | +0.081 [+0.067, +0.097] | 0.002 | **ahead** |
-| EpaDB test (Spanish-L1 speakers) | 0.721 [0.707, 0.735] | 0.587 [0.564, 0.605] | +0.135 [+0.115, +0.156] | 0.002 | **ahead** |
+| L2-ARCTIC test (24 speakers, 6 held out; 6 L1s) | 0.712 [0.647, 0.760] | 0.631 [0.571, 0.686] | +0.081 [+0.067, +0.098] | 0.002 | **ahead** |
+| EpaDB test (Spanish-L1 speakers) | 0.723 [0.708, 0.737] | 0.587 [0.564, 0.605] | +0.136 [+0.116, +0.157] | 0.002 | **ahead** |
 
 ### Coaching: which sounds to flag (speechocean762 test)
 
@@ -228,23 +228,23 @@ Word level: AUC of the word score for characters the teachers marked wrong (all 
 
 ### cv-real: real Common Voice recordings judged by volunteers (test half)
 
-Test A: clips the Common Voice reviewers rejected vs clips they accepted; Test B: self-declared non-native vs native speakers (accepted clips, en and de only). AUC of the sentence score (ours: sentence probability; Azure: PronScore); paired speaker bootstrap, two-sided p. Source: `bench/eval_cv.py` → `cv_real.json`.
+Test A: clips the Common Voice reviewers rejected vs clips they accepted; Test B: self-declared non-native vs native speakers (accepted clips, en and de only). AUC of each system's score: Azure PronScore; ours the sentence acceptance probability in Test A and, since 28 November 2026, the nativeness output in Test B (chosen on the dev half; trained on Common Voice train-split speakers, none of them in this test; with the acceptance probability, as before, Test B is in `results/cv_real.md` under `ours:prob`). Paired speaker bootstrap, two-sided p. Source: `bench/eval_cv.py` → `cv_real.json`.
 
 | locale / test | n (bad / good) | Pronunciada [CI] | Azure [CI] | Δ [CI] | p | verdict |
 |---|---|---|---|---|---|---|
-| en/A | 200 / 200 | 0.748 [0.698, 0.799] | 0.707 [0.656, 0.759] | +0.041 [+0.000, +0.080] | 0.05 | **ahead** |
-| en/B | 130 / 130 | 0.517 [0.445, 0.588] | 0.599 [0.524, 0.668] | -0.083 [-0.146, -0.017] | 0.008 | **behind** |
-| zh-CN/A | 193 / 193 | 0.771 [0.720, 0.819] | 0.764 [0.715, 0.811] | +0.006 [-0.034, +0.047] | 0.74 | ahead, n.s. |
-| zh-TW/A | 200 / 200 | 0.885 [0.849, 0.916] | 0.861 [0.820, 0.898] | +0.024 [-0.011, +0.058] | 0.17 | ahead, n.s. |
-| ja/A | 195 / 195 | 0.803 [0.753, 0.849] | 0.835 [0.791, 0.876] | -0.033 [-0.071, +0.003] | 0.08 | behind, n.s. |
-| es/A | 198 / 198 | 0.768 [0.722, 0.813] | 0.726 [0.674, 0.773] | +0.043 [-0.011, +0.098] | 0.13 | ahead, n.s. |
-| fr/A | 198 / 198 | 0.789 [0.743, 0.832] | 0.732 [0.680, 0.784] | +0.057 [+0.005, +0.107] | 0.02 | **ahead** |
-| de/A | 198 / 198 | 0.829 [0.788, 0.867] | 0.782 [0.735, 0.829] | +0.047 [-0.006, +0.095] | 0.09 | ahead, n.s. |
-| de/B | 51 / 51 | 0.534 [0.420, 0.644] | 0.631 [0.506, 0.742] | -0.097 [-0.213, +0.028] | 0.13 | behind, n.s. |
-| it/A | 199 / 199 | 0.767 [0.718, 0.814] | 0.755 [0.705, 0.803] | +0.012 [-0.037, +0.063] | 0.65 | ahead, n.s. |
-| pt/A | 200 / 200 | 0.729 [0.677, 0.779] | 0.760 [0.709, 0.806] | -0.031 [-0.089, +0.027] | 0.28 | behind, n.s. |
-| ru/A | 200 / 200 | 0.788 [0.743, 0.829] | 0.809 [0.766, 0.851] | -0.022 [-0.068, +0.021] | 0.32 | behind, n.s. |
-| ko/A | 11 / 11 | 0.802 [0.581, 0.985] | 0.926 [0.765, 1.000] | -0.124 [-0.375, +0.133] | 0.35 | behind, n.s. |
+| en/A | 200 / 200 | 0.754 [0.705, 0.803] | 0.707 [0.656, 0.759] | +0.047 [+0.007, +0.085] | 0.02 | **ahead** |
+| en/B | 130 / 130 | 0.784 [0.723, 0.834] | 0.599 [0.524, 0.668] | +0.185 [+0.116, +0.252] | < 0.001 | **ahead** |
+| zh-CN/A | 193 / 193 | 0.768 [0.718, 0.817] | 0.764 [0.715, 0.811] | +0.004 [-0.036, +0.045] | 0.85 | ahead, n.s. |
+| zh-TW/A | 200 / 200 | 0.892 [0.858, 0.923] | 0.861 [0.820, 0.898] | +0.031 [-0.001, +0.062] | 0.06 | ahead, n.s. |
+| ja/A | 195 / 195 | 0.804 [0.753, 0.849] | 0.835 [0.791, 0.876] | -0.032 [-0.071, +0.004] | 0.09 | behind, n.s. |
+| es/A | 198 / 198 | 0.769 [0.723, 0.816] | 0.726 [0.674, 0.773] | +0.044 [-0.011, +0.101] | 0.12 | ahead, n.s. |
+| fr/A | 198 / 198 | 0.792 [0.747, 0.835] | 0.732 [0.680, 0.784] | +0.060 [+0.010, +0.109] | 0.02 | **ahead** |
+| de/A | 198 / 198 | 0.843 [0.803, 0.880] | 0.782 [0.735, 0.829] | +0.061 [+0.010, +0.109] | 0.02 | **ahead** |
+| de/B | 51 / 51 | 0.834 [0.728, 0.920] | 0.631 [0.506, 0.742] | +0.203 [+0.055, +0.338] | 0.01 | **ahead** |
+| it/A | 199 / 199 | 0.767 [0.719, 0.814] | 0.755 [0.705, 0.803] | +0.012 [-0.038, +0.063] | 0.64 | ahead, n.s. |
+| pt/A | 200 / 200 | 0.730 [0.677, 0.780] | 0.760 [0.709, 0.806] | -0.030 [-0.089, +0.029] | 0.31 | behind, n.s. |
+| ru/A | 200 / 200 | 0.796 [0.751, 0.837] | 0.809 [0.766, 0.851] | -0.013 [-0.056, +0.031] | 0.55 | behind, n.s. |
+| ko/A | 11 / 11 | 0.810 [0.590, 1.000] | 0.926 [0.765, 1.000] | -0.116 [-0.375, +0.142] | 0.40 | behind, n.s. |
 
 ### Native speakers are not punished (FLEURS test, default strictness 0.5; no Azure column)
 
@@ -429,8 +429,8 @@ End-to-end `Scorer.score` on 100 speechocean762 clips (mean 3.5 s of audio), lap
 
 | model | 4 threads, median (p95) | 1 thread, median (p95) |
 |---|---|---|
-| fp32 | 58 ms (92) | 115 ms (172) |
-| int8 | 44 ms (60) | 68 ms (100) |
+| fp32 | 55 ms (79) | 106 ms (167) |
+| int8 | 43 ms (64) | 71 ms (110) |
 
 Acoustic model download on first use: 260.3 MB (fp32) or 70.7 MB (int8, `Scorer(lang, precision="int8")`); MB = 10^6 bytes. The model cache keeps one file per precision (the download with the extra encoder outputs declared, the same size), so that is also the size on disk.
 

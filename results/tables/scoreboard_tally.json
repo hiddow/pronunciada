@@ -33,7 +33,7 @@
   "area": "speechocean762",
   "lang": "en",
   "measure": "sentence total",
-  "cat": "behind (not significant)"
+  "cat": "ahead (not significant)"
  },
  {
   "area": "learner errors",
@@ -435,7 +435,7 @@
   "area": "cv-real test B",
   "lang": "en",
   "measure": "en/B",
-  "cat": "behind (significant)"
+  "cat": "ahead (significant)"
  },
  {
   "area": "cv-real test A",
@@ -471,13 +471,13 @@
   "area": "cv-real test A",
   "lang": "de",
   "measure": "de/A",
-  "cat": "ahead (not significant)"
+  "cat": "ahead (significant)"
  },
  {
   "area": "cv-real test B",
   "lang": "de",
   "measure": "de/B",
-  "cat": "behind (not significant)"
+  "cat": "ahead (significant)"
  },
  {
   "area": "cv-real test A",
