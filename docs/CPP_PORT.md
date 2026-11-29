@@ -1,0 +1,258 @@
+# C++ port of the scoring core
+
+One C++ code base for three uses: a demo that runs in the browser, measurements on a real phone,
+and a contribution to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It lives in `cpp/` and
+follows sherpa-onnx's conventions (CMake, ONNX Runtime, kaldi-native-fbank, config structs with
+`Validate()` / `ToString()`, an implementation class behind a pointer, a C API, hyphenated file
+names) so that moving it there later is a copy and a rename, not a rewrite.
+
+Text handling stays off the device. The port takes the expected sounds as input (the target format
+of `pronunciada.core`, version 1) and never reads a dictionary.
+
+## 1. What the minimal feature is
+
+Pronunciada's scorer has two kinds of evidence. The first kind is computed from the speech model's
+ordinary output, the frame-by-frame sound probabilities. The second kind reads more: the pitch of
+the voice, or the speech model's internal layers. The minimal feature is the first kind only.
+
+**Step 1, "posteriors only" (English first, any language's bundle works):**
+
+| stage | what it does | Python it mirrors |
+|---|---|---|
+| features | 80-bin fbank, kaldi-native-fbank, the options of `pronunciada/audio.py` | `audio.fbank` |
+| edge padding | silence added around a tightly cut clip before the model, removed after | `audio.edge_pad`, `Scorer._posteriors` |
+| speech model | ONNX Runtime on `model.q4.onnx` (52 MB) | `acoustic.AcousticModel` |
+| adapter | the language's small correction of the model's output | `adapter.Adapter` |
+| alignment | lattice of the expected sounds, forward-backward evidence, best path | `reference/lattice.py`, `reference/align.py` |
+| feature table | per-sound, per-word and per-sentence inputs | `reference/features.py`, `features.sentence_table` |
+| calibrators | gradient-boosted trees: sound, word, word 0-10, sentence | `reference/calibrate.py` |
+| contrast caps | the round-16 caps on a few confusable sounds (English th, Mandarin aspiration) | `calibrate.apply_contrast_caps` |
+| word presence | P(the word was said at all) | `scorer._present_prob` |
+| results | sentence, word and sound probabilities, timestamps, "heard instead" | `Scorer._assemble` |
+
+What this gives for **English**, measured against the released package on 15 practice clips before
+any C++ was written (the Python package has switches that turn the other evidence off, so the
+comparison is exact):
+
+- every sound probability: identical to the product;
+- every word's "sounds" probability and "was it said" probability: identical;
+- the sentence probability: identical (the newer English sentence model changed the 0-10 scores,
+  not the probability);
+- the word's final probability: differs for 42 % of words, by 0.004 on average and 0.19 at most,
+  because the product also multiplies in a word-stress factor.
+
+**Step 2, Mandarin tones:** a pitch tracker, the tone model (a 0.7 MB ONNX file), the tone factor
+in the word probability and the per-character score. The shipped tone model also reads two
+internal layers of the speech model, so step 2 loads the "scoring" copy of the model file (same
+weights, two more outputs declared; `scripts/export_sherpa_onnx.py --scoring`).
+
+**What waits, stated plainly:**
+
+- **Word stress** (English, German, Spanish, Italian, Portuguese, Russian) waits. It needs the pitch
+  tracker and internal layers like the tone model, plus a reliability rule that reads the
+  audio-quality check. It will reuse step 2's pitch code.
+- **Length** (Japanese long and short sounds) waits.
+- **Coaching** (the tips and "what to change") waits, and so does the audio-quality gate.
+- The **head-based channels** wait: the sound-identity and contrast heads that read internal
+  layers (Mandarin, Korean, Russian, Japanese, German, Spanish, Portuguese). For Mandarin this
+  means that after step 2 a sixth of the sound probabilities still differ a little from the
+  product (0.005 on average).
+- The **0-10 and 0-2 human-scale scores** wait in their product form (English ones read internal
+  layers and a small sequence model). The core computes the older, posteriors-only versions
+  because the sentence probability needs them as inputs; they are not exposed yet.
+- Not ported: the French carrier-recording trick for one-word clips, the optional explain-away
+  second pass (off by default), word alternatives (Spanish numbers), resampling (input must be
+  16 kHz mono).
+
+The planned per-sound **contrast** score has a reserved place: an optional extra value per sound in
+the result (section 4) and an optional section in the bundle (section 5).
+
+## 2. Why this cut
+
+A small first contribution is far more likely to be merged than a large one, and "posteriors only"
+is the largest piece that needs nothing new from sherpa-onnx's model loading: `model.q4.onnx`
+already loads there as an offline Zipformer CTC model. Everything after the speech model is plain
+arithmetic on its output, about two thousand lines with no dependency. English needs the least
+code. Mandarin comes second because the tone model is what Mandarin learners need most and it is
+the part sherpa-onnx's users will ask about.
+
+## 3. Module layout
+
+```
+cpp/
+  CMakeLists.txt                  options PRONUNCIADA_ENABLE_{TESTS,BINARY,C_API,WASM}
+  cmake/                          onnxruntime.cmake, kaldi-native-fbank.cmake (same pins as sherpa-onnx)
+  pronunciada/csrc/
+    pronunciation-scorer.{h,cc}            public class, config structs, result structs
+    pronunciation-scorer-impl.{h,cc}       the pipeline (behind a pointer)
+    pronunciation-bundle.{h,cc}            reader of the flat language bundle (file or memory)
+    pronunciation-acoustic-model.{h,cc}    ONNX Runtime session, fbank, edge padding
+    pronunciation-adapter.{h,cc}
+    pronunciation-lattice.{h,cc}
+    pronunciation-aligner.{h,cc}           evidence and best path
+    pronunciation-features.{h,cc}          sound, word and sentence tables
+    pronunciation-calibrator.{h,cc}        tree ensembles and calibration maps
+    pronunciation-target.{h,cc}            the target (expected sounds) and its JSON reader
+    pronunciation-math.h                   log-add, summation orders, quantiles
+    pronunciation-pitch.{h,cc}             step 2: pitch tracker and frame features
+    pronunciation-tone.{h,cc}              step 2: tone model, tone factor, character score
+    pronunciada-score.cc                   command-line tool: WAV + target JSON -> result JSON
+    *-test.cc                              GoogleTest, one executable per file
+  pronunciada/c-api/c-api.{h,cc}
+  wasm/                                    Emscripten build and a one-page demo
+  python-api-examples/                     ctypes example over the C API
+```
+
+Names follow sherpa-onnx: PascalCase types and functions, snake_case variables, a trailing
+underscore on members, header guards `PRONUNCIADA_CSRC_<NAME>_H_`. The namespace here is
+`pronunciada`; in sherpa-onnx it becomes `sherpa_onnx` and the files move to `sherpa-onnx/csrc/`
+unchanged. C++17, no dependency beyond ONNX Runtime and kaldi-native-fbank. Every loader takes a
+memory buffer as well as a path (Android assets, WebAssembly).
+
+## 4. Public C API
+
+```c
+typedef struct PronunciadaScorerConfig {
+  const char *model;        /* model.q4.onnx (step 2: model.q4.scoring.onnx) */
+  const char *bundle;       /* pronunciada-<lang>.bin */
+  int32_t num_threads;      /* 0 = ONNX Runtime default */
+  const char *provider;     /* "cpu" */
+  int32_t debug;
+} PronunciadaScorerConfig;
+
+typedef struct PronunciadaSound {
+  const char *ipa;          /* the expected sound */
+  float prob;               /* at the strictness of the call */
+  float prob_lenient, prob_strict;
+  float start, end;         /* seconds */
+  const char *heard;        /* what was heard instead, NULL when prob >= 0.5 */
+  float contrast;           /* reserved: per-sound contrast score, -1 = not computed */
+} PronunciadaSound;
+
+typedef struct PronunciadaSyllable {
+  int32_t first_sound, num_sounds;
+  float start, end;
+  int32_t tone_expected, tone_heard;   /* Mandarin; 0 = none */
+  float tone_prob, prob;               /* tone and per-character score; -1 = none */
+} PronunciadaSyllable;
+
+typedef struct PronunciadaWord {
+  const char *text;
+  float prob;               /* sounds x presence (x tone factor in step 2) */
+  float sounds_prob, present_prob, tone_prob;
+  int32_t omitted;
+  float start, end;
+  int32_t first_sound, num_sounds, first_syllable, num_syllables;
+} PronunciadaWord;
+
+typedef struct PronunciadaResult {
+  float prob;               /* sentence */
+  float strictness;
+  float completeness;
+  int32_t num_words, num_syllables, num_sounds;
+  const PronunciadaWord *words;
+  const PronunciadaSyllable *syllables;
+  const PronunciadaSound *sounds;
+  const char *warnings;     /* newline-separated, "" when none */
+  const char *json;         /* the same result as JSON */
+} PronunciadaResult;
+
+PronunciadaScorer *PronunciadaCreateScorer(const PronunciadaScorerConfig *config);
+void PronunciadaDestroyScorer(const PronunciadaScorer *scorer);
+
+/* samples: mono, 16 kHz, in [-1, 1]. target_json: the "pronunciada-target" version 1 object. */
+const PronunciadaResult *PronunciadaScore(const PronunciadaScorer *scorer, const float *samples,
+                                          int32_t n, int32_t sample_rate, const char *target_json,
+                                          float strictness);
+void PronunciadaDestroyResult(const PronunciadaResult *result);
+```
+
+The target goes in as JSON because that is how it is made and stored (`phones_for` on a server
+when the lesson is built) and because one string crosses every language binding without struct
+marshalling. Results are structs owned by the library; new fields are only ever added at the end,
+and the caller never allocates them, so adding the contrast score later breaks nobody. One word
+field is new compared with today's target: an optional `"uncertain": true` on a word whose
+reference pronunciation is a guess (a number, an abbreviation, a word read by letter rules). The
+Python scorer derives it from the text; the port takes it as data.
+
+## 5. Language bundle: one flat file
+
+C++ does not read `.npz`, zip or JSON model files. `scripts/export_cpp_bundle.py` writes one file
+per language, `pronunciada-<lang>.bin`:
+
+```
+bytes 0-7    "PRNCBNDL"
+uint32       format version (1)
+uint32       number of entries
+per entry    uint16 name length, name (UTF-8), uint8 type, uint8 ndim, uint32 dims[ndim],
+             uint64 offset, uint64 byte length
+data         little-endian arrays, each aligned to 8 bytes
+```
+
+Types: float32, float64, int32, int64, uint8, uint32, int16, and "text" (UTF-8 bytes; lists of
+strings are joined with newlines). The reader maps the file or wraps a memory buffer and hands out
+typed views without copying. Entries, by prefix:
+
+- `meta/…` language, bundle version, package version, the 127 tokens, the logit bias, the
+  uncertain-word shift;
+- `adapter/…` kind, floor, scale, weights;
+- `native/…` the native statistics, flattened to sorted key tables;
+- `dist` the 127 x 127 sound-distance table;
+- `model/<name>/…` one tree ensemble per head, the input column names, the calibration maps,
+  for: the language's sound model, the universal sound model, word, word 0-10, sentence;
+- `caps/…`, `omission/…` the small logistic formulas;
+- step 2: `tone/…` (the tone ONNX file as bytes, its settings, the projection of the internal
+  layers), `tone_word/…`, `char/…`, `contrast_word/…`;
+- reserved: `contrast/…` for the per-sound contrast score.
+
+A reader ignores entries it does not know, so a newer bundle works with an older library for the
+parts the library has. English is about 1 MB, Mandarin about 2 MB.
+
+## 6. Parity plan
+
+Python is the specification. Two checks, both scripted (`scripts/cpp_parity.py`) and both reported
+as a table in `results/cpp_parity_<lang>.md`:
+
+1. **Arithmetic check.** Python writes its adapted frame probabilities for each clip; the C++ tool
+   reads them instead of running the speech model. Every probability must then agree to 1e-9.
+   This proves the two thousand lines of ported logic, with no noise from the model.
+2. **End-to-end check.** The C++ tool starts from the WAV file. Every sentence, word and sound
+   probability must be within 1e-4 of Python. This is the gate in the task: at least 50 English
+   practice clips (FLEURS train), then the same for Mandarin.
+
+The Python side of the comparison is the released scorer with the evidence the port does not have
+switched off through switches the package already has (`prosody=False, delivery=False`, and for
+English the older sentence trees), and nothing in the Python scoring code is changed. The report
+also says, per output, how far that configuration is from the default product, so nobody reads
+"parity" as more than it is.
+
+Known risk: the calibrators are decision trees, so a difference of one part in a million in the
+speech model's output (another ONNX Runtime version, another CPU) can in rare cases flip a branch
+and move one probability by more than 1e-4. The arithmetic check separates that from a porting
+mistake. If it happens the report shows the clip and the size.
+
+## 7. Merge plan for sherpa-onnx, in small steps
+
+Nothing is posted without Bill's yes; drafts live in `issue-replies/`.
+
+1. **Timestamp fix** (a few lines): `OfflineZipformerCtcModel::SubsamplingFactor()` returns 4 for
+   every model; read `subsampling_factor` from the model's metadata and fall back to 4. Our export
+   already writes `subsampling_factor=2`, and today sherpa-onnx reports this model's timestamps at
+   twice the true time. Useful to them on its own.
+2. **A proposal issue**: what pronunciation scoring is, the three numbers it returns, the model and
+   bundle sizes, the parity table, a link to the browser demo. Ask where they want it.
+3. **Core pull request**: `pronunciation-*.{h,cc}` (step 1), the command-line tool, GoogleTest
+   files, one language bundle and the model in their release assets. No bindings.
+4. **C API and one Python example.**
+5. **WebAssembly demo** (`wasm/pronunciation/`), next to their forced-alignment demo.
+6. **Mandarin tones** (pitch tracker and tone model).
+7. **Mobile bindings** (Kotlin, Swift) and the remaining languages' bundles.
+
+Each step builds and is useful alone, and steps 3 to 7 only add files.
+
+## 8. Phone measurement
+
+The same `cpp/` builds for Android (NDK, CMake toolchain file) and iOS (Xcode). The measurement is
+the command-line tool's timing mode on the device: model load time, median and worst scoring time
+over the practice clips at 1, 2 and 4 threads, and peak memory. What it needs is written in
+`docs/CPP_PHONE_MEASUREMENT.md` once the browser build works.
