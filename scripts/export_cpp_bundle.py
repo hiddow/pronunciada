@@ -253,6 +253,65 @@ def _attr_head(b: Bundle, prefix: str, name: str) -> None:
     b.lines(prefix + "classes", m["classes"])
 
 
+def _mlp_head(b: Bundle, prefix: str, path: Path) -> None:
+    """A sound-class head: one GELU hidden layer, or a linear softmax."""
+    with np.load(path, allow_pickle=False) as z:
+        b.lines(prefix + "classes", [str(c) for c in z["classes"].tolist()])
+        for q in ("mu", "sd", "W1", "b1", "W2", "b2", "W", "b"):
+            if q in z.files:
+                b.array(prefix + q, z[q].astype(np.float32))
+
+
+def add_lang_identity(b: Bundle, lang: str) -> None:
+    """The language-specific identity channels of round 19: German (knee factor), Korean (a word
+    log-odds change that also reads the extra-sound evidence), Japanese (the word step), and the
+    German word recalibration."""
+    calib = data_file("calib")
+    if lang == "de":
+        _mlp_head(b, "lang_id/", data_file("coach/de_identity.npz"))
+        c = json.loads((calib / "de_identity_word.json").read_text(encoding="utf-8"))
+        b.lines("lang_id/offset_classes", list(c.get("offset", {})))
+        b.array("lang_id/offset", np.asarray(list(c.get("offset", {}).values()), np.float64))
+        b.array("lang_id/knee", np.asarray(c["knee"], np.float64))
+        b.scalar("lang_id/width", float(c["width"]))
+        b.scalar("lang_id/floor", float(c["floor"]))
+        w = json.loads((calib / "word_lang" / "de.json").read_text(encoding="utf-8"))
+        if w["features"][0] != "z_word":
+            raise ValueError("word_lang/de.json: unexpected first feature")
+        b.lines("word_lang/features", w["features"][1:])
+        b.array("word_lang/coef", np.asarray(w["coef"], np.float64))
+        b.scalar("word_lang/b0", float(w["b0"]))
+        b.scalar("word_lang/clip", float(w.get("clip", 12.0)))
+        b.scalar("word_lang/oov_shift", float(w.get("oov_shift", 0.0)))
+    elif lang == "ko":
+        _mlp_head(b, "lang_id/", data_file("coach/ko_identity.npz"))
+        c = json.loads((calib / "ko_identity_word.json").read_text(encoding="utf-8"))
+        if c.get("form") != "delta" or c.get("rivals") or c.get("offset"):
+            raise ValueError("ko_identity_word.json: the C++ core has the delta form without rivals or offsets")
+        b.array("lang_id/coef", np.asarray(c["coef"], np.float64))
+        b.scalar("lang_id/cap_up", float(c.get("cap_up", float("inf"))))
+        b.scalar("lang_id/ins_c", float(c.get("ins_c", 2.0)))
+        nr = c.get("no_raise_below")
+        b.scalar("lang_id/no_raise_below", float("nan") if nr is None else float(nr))
+        b.lines("lang_id/thr_keys", list(c["thr"]))
+        b.array("lang_id/thr", np.asarray(list(c["thr"].values()), np.float64))
+    elif lang == "ja":
+        from pronunciada import word_step as WS
+
+        P = WS.params("ja")
+        if P is None:
+            return
+        _mlp_head(b, "lang_id/", data_file("coach/ja_identity.npz"))
+        cfg = P["cfg"]
+        for k in ("c0", "a_id", "k_id", "a_len", "k_len", "a_mm", "cap"):
+            b.scalar(f"word_step/{k}", float(cfg[k]))
+        for k in ("a_long", "k_long", "a_ins", "k_ins"):
+            b.scalar(f"word_step/{k}", float(cfg.get(k, 0.0)))
+        b.lines("word_step/offset_keys", list(P["offsets"]))
+        b.array("word_step/offsets", np.asarray(list(P["offsets"].values()), np.float64))
+        b.scalar("word_step/offset_global", float(P["offset_global"]))
+
+
 def add_heads(b: Bundle, lang: str) -> None:
     """The channels that read the speech model's internal layers per sound: the round-17 contrast heads
     (a cap on the shown sound log-odds) and the round-19 sound-identity head with its word rule."""
@@ -285,6 +344,7 @@ def add_heads(b: Bundle, lang: str) -> None:
         b.lines(p + "member_class", cls)
         b.text(p + "head", e["head"])
         _attr_head(b, p + "attr/", e["head"])
+    add_lang_identity(b, lang)
     if lang == "de" or not ID.enabled(lang):
         return
     H, cal = ID._head(lang), ID._cal(lang)

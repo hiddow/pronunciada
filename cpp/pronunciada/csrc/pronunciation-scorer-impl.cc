@@ -182,7 +182,16 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   // ---- per-sound heads: they read encoder stacks 1, 3 and 5
   heads_.Load(b);
   has_identity_ = identity_.Load(b);
-  if ((!heads_.Empty() || has_identity_) && model_) {
+  has_lang_id_ = lang_id_.Load(b, lang_);
+  insertion_ = lang_ == "ko" || (lang_ == "ja" && b.Has("word_step/c0"));
+  if (b.Has("word_lang/features")) {
+    wl_features_ = b.Lines("word_lang/features");
+    wl_coef_ = b.Doubles("word_lang/coef");
+    wl_b0_ = b.Scalar("word_lang/b0");
+    wl_clip_ = b.Scalar("word_lang/clip");
+    wl_oov_shift_ = b.Scalar("word_lang/oov_shift");
+  }
+  if ((!heads_.Empty() || has_identity_ || has_lang_id_) && model_) {
     for (const char *k : {"enc1", "enc3", "enc5"}) {
       const std::string &name = layer_output_.at(k);
       if (!model_->HasOutput(name)) {
@@ -193,6 +202,7 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
                 name.c_str());
         heads_ = ContrastHeads();
         has_identity_ = false;
+        has_lang_id_ = false;
         break;
       }
       if (std::find(layers_.begin(), layers_.end(), name) == layers_.end()) {
@@ -640,7 +650,7 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
 
   // ---- evidence
   double t0 = NowMs();
-  Evidence ev = ScoreSlots(lp, T, V, slots, tokens_);
+  Evidence ev = ScoreSlots(lp, T, V, slots, tokens_, false, insertion_);
   double t1 = NowMs();
   bool fits = ev.possible && ev.l_can > -1e5;
   if (!fits) {
@@ -687,7 +697,7 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
   SoundVectors sv;
   std::vector<double> id_s;
   std::vector<std::string> id_cls;
-  if ((!heads_.Empty() || has_identity_) && acoustic && n) {
+  if ((!heads_.Empty() || has_identity_ || has_lang_id_) && acoustic && n) {
     std::vector<const std::vector<float> *> L;
     std::vector<int32_t> D;
     for (const char *k : {"enc1", "enc3", "enc5"}) {
@@ -722,6 +732,9 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     }
   }
   if (sv.num_sounds && has_identity_) identity_.Evidence(target, sv, &id_s, &id_cls);
+  std::vector<double> lid_s;
+  std::vector<std::string> lid_cls;
+  if (sv.num_sounds && has_lang_id_) lang_id_.Evidence(target, sv, &lid_s, &lid_cls);
   // ---- tones and word stress, from the audio and the alignment
   PitchTrack track;
   std::vector<SyllableProsody> tones;
@@ -1110,6 +1123,32 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     sent_zl = sent_zs = lo;
   }
 
+  // German: the shown word log-odds recalibrated (pronunciada/word_lang.py)
+  std::vector<double> wzl_shown = wzl, wzs_shown = wzs;
+  if (!wl_coef_.empty()) {
+    for (int32_t k = 0; k != nw; ++k) {
+      double rest = wl_b0_;
+      for (size_t f = 0; f != wl_features_.size(); ++f) {
+        double x;
+        if (wl_features_[f] == "log_n") {
+          x = std::log(std::max(1.0, W.num.at("n_phones")[k]));
+        } else {
+          x = W.num.at(wl_features_[f])[k];
+          x = x != x ? 0.0 : Clip(x, -wl_clip_, wl_clip_);
+        }
+        rest += wl_coef_[f + 1] * x;
+      }
+      if (target.words[k].oov) rest += wl_oov_shift_;
+      double zlc = Clip(wzl[k], -wl_clip_, wl_clip_);
+      double zsc = Clip(Minimum(wzs[k], wzl[k]), -wl_clip_, wl_clip_);
+      wzl_shown[k] = wl_coef_[0] * zlc + rest;
+      wzs_shown[k] = wl_coef_[0] * zsc + rest;
+    }
+  }
+  // Korean: the change of each word's log-odds from the identity evidence
+  std::vector<double> ko_delta;
+  if (lang_ == "ko" && !lid_s.empty()) ko_delta = lang_id_.KoreanDeltas(target, ev, lid_s, lid_cls);
+
   // ---- result (Scorer._assemble)
   double s = ClipStrictness(strictness);
   r.strictness = s;
@@ -1185,7 +1224,7 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       sy.stress_expected = ts.stress;
       span(ts.first_sound, ts.end_sound, w.start, &sy.start, &sy.end);
     }
-    w.sounds_prob = Sigmoid(BlendLogit(wzl[k], Minimum(wzs[k], wzl[k]), s));
+    w.sounds_prob = Sigmoid(BlendLogit(wzl_shown[k], Minimum(wzs_shown[k], wzl_shown[k]), s));
     double prob = w.sounds_prob;
     // tone or stress factor: from the word's scored syllables
     std::vector<double> pp;
@@ -1236,6 +1275,11 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     double p_con = 1.0;
     bool has_con = ContrastWordFactor(cap, tw.first_sound, tw.end_sound, s, &p_con);
     if (has_con) prob *= p_con;
+    if (lang_ == "de" && !lid_s.empty()) {
+      std::vector<double> ws(lid_s.begin() + tw.first_sound, lid_s.begin() + tw.end_sound);
+      double f = 1.0;
+      if (lang_id_.KneeFactor(ws, s, &f)) prob *= f;
+    }
     if (!id_s.empty()) {
       // which sound was said: the identity rule moves the word probability
       std::vector<double> ws(id_s.begin() + tw.first_sound, id_s.begin() + tw.end_sound);
@@ -1246,6 +1290,12 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     w.present_prob = PresentProb(llr_del, tw.first_sound, tw.end_sound);
     prob = prob * w.present_prob;
     w.omitted = w.present_prob < 0.5;
+    if (!ko_delta.empty()) {
+      // shift the word's log-odds
+      double pq = std::min(std::max(prob, 1e-6), 1 - 1e-6);
+      double pn = 1.0 / (1.0 + std::exp(-(std::log(pq / (1 - pq)) + ko_delta[k])));
+      prob *= pn / pq;
+    }
     if (has_uncertain_shift_ && tw.uncertain) {
       prob = ApplyShift(prob, uncertain_shift_);
     }

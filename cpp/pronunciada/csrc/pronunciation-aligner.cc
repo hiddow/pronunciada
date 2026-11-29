@@ -166,7 +166,8 @@ enum class FastStatus { kOk, kImpossible, kUnderflow };
 // slot's variants are stitched from them (see the Python reference).
 FastStatus FastScores(const std::vector<Slot> &slots, const Lattice &lat,
                       const Emissions &em, int32_t V, double *l_can,
-                      std::vector<double> *l_wild, std::vector<double> *l_del) {
+                      std::vector<double> *l_wild, std::vector<double> *l_del,
+                      bool insertion, std::vector<double> *l_ins) {
   int32_t n = static_cast<int32_t>(slots.size());
   int32_t T = em.T;
   int32_t S = lat.NumStates();
@@ -361,25 +362,50 @@ FastStatus FastScores(const std::vector<Slot> &slots, const Lattice &lat,
     return FastStatus::kOk;
   }
   int32_t P = static_cast<int32_t>(p_slot.size());
-  int32_t Kmax = *std::max_element(p_last.begin(), p_last.end()) + 1;
+  int32_t n_ins = insertion && n > 1 ? n - 1 : 0;
+  int32_t Kmax = std::max(*std::max_element(p_last.begin(), p_last.end()) + 1,
+                          n_ins ? 2 : 1);
+  // the insertion evidence of gap i reuses the first weight-0 chain row of
+  // slot i + 1, or gets an extra row fed like slot i + 1's wildcard
+  std::vector<int32_t> ins_row(n_ins, -1), row_slot(p_slot);
+  std::vector<double> row_w(p_w);
+  if (n_ins) {
+    for (int32_t i = 0; i != n_ins; ++i) {
+      for (int32_t r = 0; r != P; ++r) {
+        if (p_w[r] == 0.0 && p_slot[r] == i + 1) {
+          ins_row[i] = r;
+          break;
+        }
+      }
+    }
+    for (int32_t i = 0; i != n_ins; ++i) {
+      if (ins_row[i] < 0) {
+        ins_row[i] = static_cast<int32_t>(row_slot.size());
+        row_slot.push_back(i + 1);
+        row_w.push_back(0.0);
+      }
+    }
+  }
+  int32_t R2 = static_cast<int32_t>(row_slot.size());
+  std::vector<double> occ_ins(n_ins ? static_cast<size_t>(T) * n_ins * 2 : 0);
   // chain recursion in the log domain, rescaled by the forward scale:
   //   W_0[t] = logaddexp(W_0[t-1], feed[t]) + lew[t]
   //   W_k[t] = logaddexp(W_k[t-1], logaddexp(W_{k-1}[t-1], B_{k-1}[t-1])) + lew
   //   B_k[t] = logaddexp(B_k[t-1], W_k[t-1]) + leb[t]
-  std::vector<double> Wc(static_cast<size_t>(P) * Kmax, kNegInf);
-  std::vector<double> Bc(static_cast<size_t>(P) * Kmax, kNegInf);
+  std::vector<double> Wc(static_cast<size_t>(R2) * Kmax, kNegInf);
+  std::vector<double> Bc(static_cast<size_t>(R2) * Kmax, kNegInf);
   std::vector<double> Wn(Wc.size()), Bn(Bc.size());
   std::vector<double> occ(static_cast<size_t>(T) * P);
   for (int32_t t = 0; t != T; ++t) {
     double logc = A_aug(t + 1) - A_aug(t);
     double lew = em.At(t, V + 1) - logc;
     double leb = em.At(t, V) - logc;
-    for (int32_t r = 0; r != P; ++r) {
+    for (int32_t r = 0; r != R2; ++r) {
       const double *wc = &Wc[static_cast<size_t>(r) * Kmax];
       const double *bc = &Bc[static_cast<size_t>(r) * Kmax];
       double *wn = &Wn[static_cast<size_t>(r) * Kmax];
       double *bn = &Bn[static_cast<size_t>(r) * Kmax];
-      double feed = inj[static_cast<size_t>(t) * n + p_slot[r]] + p_w[r];
+      double feed = inj[static_cast<size_t>(t) * n + row_slot[r]] + row_w[r];
       wn[0] = LogAddExp(wc[0], feed) + lew;
       for (int32_t k = 1; k != Kmax; ++k) {
         wn[k] = LogAddExp(wc[k], LogAddExp(wc[k - 1], bc[k - 1])) + lew;
@@ -388,8 +414,18 @@ FastStatus FastScores(const std::vector<Slot> &slots, const Lattice &lat,
         bn[k] = LogAddExp(bc[k], wc[k]) + leb;
       }
       // occupancy of the chain's last state at frame t
-      occ[static_cast<size_t>(t) * P + r] =
-          LogAddExp(wn[p_last[r]], bn[p_last[r]]);
+      if (r < P) {
+        occ[static_cast<size_t>(t) * P + r] =
+            LogAddExp(wn[p_last[r]], bn[p_last[r]]);
+      }
+    }
+    for (int32_t i = 0; i != n_ins; ++i) {
+      // one or two extra sounds: chain states 0 and 1 of the row
+      const double *wn = &Wn[static_cast<size_t>(ins_row[i]) * Kmax];
+      const double *bn = &Bn[static_cast<size_t>(ins_row[i]) * Kmax];
+      for (int32_t kk = 0; kk != 2; ++kk) {
+        occ_ins[(static_cast<size_t>(t) * n_ins + i) * 2 + kk] = LogAddExp(wn[kk], bn[kk]);
+      }
     }
     Wc.swap(Wn);
     Bc.swap(Bn);
@@ -408,6 +444,24 @@ FastStatus FastScores(const std::vector<Slot> &slots, const Lattice &lat,
   l_wild->assign(n, 0.0);
   for (int32_t i = 0; i != n; ++i) {
     (*l_wild)[i] = LogAddExp(l_x[i], (*l_del)[i]);
+  }
+  if (n_ins) {
+    // the extra sounds are fed like slot i + 1's wildcard and drained like slot i's
+    l_ins->assign(n, kNaN);
+    for (int32_t i = 0; i != n_ins; ++i) {
+      double lc = kNegInf;
+      for (int32_t kk = 0; kk != 2; ++kk) {
+        col.assign(T, 0.0);
+        for (int32_t t = 0; t != T; ++t) {
+          double o = out[static_cast<size_t>(t) * n + i];
+          double oc = occ_ins[(static_cast<size_t>(t) * n_ins + i) * 2 + kk];
+          if (kk == Kmax - 1 && !(o > kNegInf)) oc = kNegInf;
+          col[t] = oc + o + (A[t] + B_aug(t + 1));
+        }
+        lc = LogAddExp(lc, Lse(col.data(), col.size(), false, &work));
+      }
+      (*l_ins)[i] = LogAddExp(*l_can, lc);
+    }
   }
   return FastStatus::kOk;
 }
@@ -519,7 +573,8 @@ std::vector<FreeToken> GreedyTokens(const float *lp, int32_t T, int32_t V) {
 
 Evidence ScoreSlots(const float *lp, int32_t T, int32_t V,
                     const std::vector<Slot> &slots,
-                    const std::vector<std::string> &tokens, bool exact) {
+                    const std::vector<std::string> &tokens, bool exact,
+                    bool insertion) {
   int32_t n = static_cast<int32_t>(slots.size());
   Evidence ev;
   ev.n_frames = T;
@@ -530,10 +585,13 @@ Evidence ScoreSlots(const float *lp, int32_t T, int32_t V,
   std::iota(all.begin(), all.end(), 0);
 
   double l_can = kNegInf;
-  std::vector<double> l_wild(n, kNegInf), l_del(n, kNegInf);
+  std::vector<double> l_wild(n, kNegInf), l_del(n, kNegInf), l_ins;
   if (T) {
     FastStatus st = FastStatus::kUnderflow;
-    if (!exact) st = FastScores(slots, lat, em, V, &l_can, &l_wild, &l_del);
+    if (!exact) {
+      st = FastScores(slots, lat, em, V, &l_can, &l_wild, &l_del, insertion, &l_ins);
+    }
+    if (st != FastStatus::kOk) l_ins.clear();
     if (st == FastStatus::kUnderflow) {
       ExactScores(slots, em, V, all, &l_can, &l_wild, &l_del);
     }
@@ -559,6 +617,12 @@ Evidence ScoreSlots(const float *lp, int32_t T, int32_t V,
   }
   bool possible = IsFinite(l_can);
   ev.possible = possible;
+  if (insertion) {
+    ev.llr_ins.assign(n, kNaN);
+    if (possible && !l_ins.empty()) {
+      for (int32_t i = 0; i != n; ++i) ev.llr_ins[i] = Minimum(l_can - l_ins[i], 0.0);
+    }
+  }
   ev.l_can = possible ? l_can : kLogFloor;
   ev.slots.resize(n);
   for (int32_t i = 0; i != n; ++i) {

@@ -279,6 +279,7 @@ def main() -> None:
 
     import pronunciada
     from pronunciada import uncertain_word as UW
+    from pronunciada import word_lang as WL
     from pronunciada.audio import load_audio
     from pronunciada.core import phones_for, reference_from_target, score_phones
     from pronunciada.scorer import Scorer
@@ -309,9 +310,11 @@ def main() -> None:
     for c in clips:
         wav = load_audio(c["audio"])
         target = phones_for(c["text"], lang)
-        flags = UW.flags(reference_from_target(target, lang))
-        for w, f in zip(target["words"], flags):
+        rft = reference_from_target(target, lang)
+        flags = UW.flags(rft)
+        for w, f, o in zip(target["words"], flags, WL.oov_words(rft)):
             w["uncertain"] = bool(f)
+            w["oov"] = bool(o)
         stem = work / c["id"]
         sf.write(f"{stem}.wav", wav, 16000, subtype="FLOAT")
         Path(f"{stem}.target.json").write_text(json.dumps(target, ensure_ascii=False), encoding="utf-8")

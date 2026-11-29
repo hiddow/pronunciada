@@ -44,13 +44,19 @@ struct Evidence {
   bool possible = false;  // the expected sounds fit into the audio
   int32_t n_frames = 0;
   std::vector<FreeToken> free_tokens;
+  // with insertion evidence: per gap after slot i, min(L_can - L_ins, 0), how
+  // much better one or two extra sounds there explain the audio (NaN where it
+  // is not computed); empty otherwise
+  std::vector<double> llr_ins;
 };
 
 // lp: [num_frames, vocab] row-major adapted log-posteriors.
 // exact = true skips the fast stitched pass (tests).
+// insertion: also compute the extra-sound evidence (Korean, Japanese).
 Evidence ScoreSlots(const float *lp, int32_t num_frames, int32_t vocab,
                     const std::vector<Slot> &slots,
-                    const std::vector<std::string> &tokens, bool exact = false);
+                    const std::vector<std::string> &tokens, bool exact = false,
+                    bool insertion = false);
 
 }  // namespace pronunciada
 

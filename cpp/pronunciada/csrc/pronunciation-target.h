@@ -50,6 +50,9 @@ struct TargetWord {
   // word read by letter rules): the word needs stronger evidence to be
   // flagged. Optional field "uncertain" of a word in the target.
   bool uncertain = false;
+  // German: the word was read by letter rules (not in the lexicon); the
+  // front-end notes it as "oov:<word>". Optional field "oov" of a word.
+  bool oov = false;
 };
 
 struct Target {

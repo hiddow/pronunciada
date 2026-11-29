@@ -18,6 +18,7 @@
 #include "pronunciada/csrc/pronunciation-calibrator.h"
 #include "pronunciada/csrc/pronunciation-features.h"
 #include "pronunciada/csrc/pronunciation-heads.h"
+#include "pronunciada/csrc/pronunciation-lang-identity.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
 #include "pronunciada/csrc/pronunciation-prosody.h"
 #include "pronunciada/csrc/pronunciation-sentence-head.h"
@@ -120,6 +121,13 @@ class PronunciationScorer::Impl {
   ContrastHeads heads_;
   SoundIdentity identity_;
   bool has_identity_ = false;
+  LangIdentity lang_id_;  // German, Korean, Japanese
+  bool has_lang_id_ = false;
+  bool insertion_ = false;  // the aligner computes the extra-sound evidence
+  // German word recalibration
+  std::vector<std::string> wl_features_;
+  std::vector<double> wl_coef_;
+  double wl_b0_ = 0.0, wl_clip_ = 12.0, wl_oov_shift_ = 0.0;
 
   // human-scale scores (config.delivery)
   struct Projection {

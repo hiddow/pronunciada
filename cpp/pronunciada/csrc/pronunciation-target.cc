@@ -282,6 +282,8 @@ bool ParseTarget(const std::string &json, Target *t, std::string *error) {
     word.text = Str(w.Find("text"));
     const Json *unc = w.Find("uncertain");
     word.uncertain = unc && unc->kind == Json::kBool && unc->b;
+    const Json *oov = w.Find("oov");
+    word.oov = oov && oov->kind == Json::kBool && oov->b;
     word.first_syllable = static_cast<int32_t>(t->syllables.size());
     word.first_sound = static_cast<int32_t>(t->sounds.size());
     int32_t wi = static_cast<int32_t>(t->words.size());
