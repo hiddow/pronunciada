@@ -1,10 +1,10 @@
 # C++ port of the scoring core
 
 One C++ code base for three uses: a demo that runs in the browser, measurements on a real phone,
-and a contribution to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It lives in `cpp/` and
-follows sherpa-onnx's conventions (CMake, ONNX Runtime, kaldi-native-fbank, config structs with
-`Validate()` / `ToString()`, an implementation class behind a pointer, a C API, hyphenated file
-names) so that moving it there later is a copy and a rename, not a rewrite.
+and a library in the layout of [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It lives in
+`cpp/` and follows sherpa-onnx's conventions (CMake, ONNX Runtime, kaldi-native-fbank, config
+structs with `Validate()` / `ToString()`, an implementation class behind a pointer, a C API,
+hyphenated file names), so the code fits that project's tree with a copy and a rename (section 7).
 
 Text handling stays off the device. The port takes the expected sounds as input (the target format
 of `pronunciada.core`, version 1) and never reads a dictionary.
@@ -106,8 +106,8 @@ word read by letter rules. `scripts/make_cpp_demo.py` shows how a target is made
 
 ## 2. Why this cut
 
-A small first contribution is far more likely to be merged than a large one, and "posteriors only"
-is the largest piece that needs nothing new from sherpa-onnx's model loading: `model.q4.onnx`
+"Posteriors only" came first because it is the largest piece that needs nothing new from
+sherpa-onnx's model loading: `model.q4.onnx`
 already loads there as an offline Zipformer CTC model. Everything after the speech model is plain
 arithmetic on its output, about two thousand lines with no dependency. English needs the least
 code. Mandarin comes second because the tone model is what Mandarin learners need most and it is
@@ -131,10 +131,15 @@ cpp/
     pronunciation-calibrator.{h,cc}        tree ensembles and calibration maps
     pronunciation-target.{h,cc}            the target (expected sounds) and its JSON reader
     pronunciation-math.h                   log-add, summation orders, quantiles
-    pronunciation-pitch.{h,cc}             step 2: pitch tracker and frame features
-    pronunciation-tone.{h,cc}              step 2: tone model, tone factor, character score
+    pronunciation-pitch.{h,cc}             pitch tracker and frame features
+    pronunciation-prosody.{h,cc}           tone and stress models, tone factor, character score
+    pronunciation-delivery.{h,cc}          delivery measures and pooled layer inputs
+    pronunciation-sentence-head.{h,cc}     the English sequence head
+    pronunciation-heads.{h,cc}             contrast and identity heads
+    pronunciation-lang-identity.{h,cc}     German, Korean and Japanese identity rules
+    pronunciation-length.{h,cc}            Japanese length channel, extra-sound counts
+    wave-reader.{h,cc}
     pronunciada-score.cc                   command-line tool: WAV + target JSON -> result JSON
-    *-test.cc                              GoogleTest, one executable per file
   pronunciada/c-api/c-api.{h,cc}
   wasm/                                    Emscripten build, a plain demo page and a self-test
   python-api-examples/                     ctypes example over the C API
@@ -308,28 +313,31 @@ recalibration. `--prosody 0` and `--delivery 0` switch them off.
 | English, 60 clips | the default product, nothing switched off | 59 of 60 clips; all 60 against Python with the pitch tracker's correlation summed directly | 1.3e-6 on that reference |
 | Mandarin, 60 clips | the default product with the round-17 contrast heads and the identity factor off | 51 of 60; all 60 on that reference | 6.6e-5 on that reference |
 
-Reports: `results/cpp_parity_en_full.md`, `results/cpp_parity_zh_full.md`. English is now the whole
+Reports (rewritten by every later run): `results/cpp_parity_en.md`, `results/cpp_parity_zh.md`. English is now the whole
 product: every sound, word and sentence probability and every human-scale score. What Mandarin
 still lacks is the two channels that read internal layers per sound (contrast heads, identity).
 
-## 7. Merge plan for sherpa-onnx, in small steps
+## 7. How the code maps onto sherpa-onnx's layout
 
-Nothing is posted without Bill's yes; drafts live in `issue-replies/`.
+| here | in sherpa-onnx's tree | notes |
+|---|---|---|
+| `cpp/pronunciada/csrc/pronunciation-*.{h,cc}` | `sherpa-onnx/csrc/` | same naming, namespace `pronunciada` in place of `sherpa_onnx` |
+| `PronunciationScorerConfig` with `Validate()` / `ToString()` | the `Offline*Config` structs | model path, threads, provider, debug as there |
+| `pronunciation-acoustic-model.cc` | `offline-zipformer-ctc-model.cc` | the same ZIPA model loads there as an offline Zipformer CTC model; the scorer also reads internal layers declared as extra outputs |
+| `pronunciada-score.cc` | `sherpa-onnx/csrc/sherpa-onnx-offline-*.cc` tools | one WAV and one target in, JSON out |
+| `cpp/pronunciada/c-api/c-api.{h,cc}` | `sherpa-onnx/c-api/c-api.{h,cc}` | opaque handles, result as JSON text plus a few numbers |
+| `cpp/wasm/` | `wasm/` | Emscripten build, a page and a self-test |
+| `cpp/python-api-examples/` | `python-api-examples/` | ctypes over the C API |
+| `cpp/cmake/onnxruntime.cmake`, `kaldi-native-fbank.cmake` | `cmake/` | the same pinned versions (ONNX Runtime 1.28.2) |
 
-1. **Timestamp fix** (a few lines): `OfflineZipformerCtcModel::SubsamplingFactor()` returns 4 for
-   every model; read `subsampling_factor` from the model's metadata and fall back to 4. Our export
-   already writes `subsampling_factor=2`, and today sherpa-onnx reports this model's timestamps at
-   twice the true time. Useful to them on its own.
-2. **A proposal issue**: what pronunciation scoring is, the three numbers it returns, the model and
-   bundle sizes, the parity table, a link to the browser demo. Ask where they want it.
-3. **Core pull request**: `pronunciation-*.{h,cc}` (step 1), the command-line tool, GoogleTest
-   files, one language bundle and the model in their release assets. No bindings.
-4. **C API and one Python example.**
-5. **WebAssembly demo** (`wasm/pronunciation/`), next to their forced-alignment demo.
-6. **Mandarin tones** (pitch tracker and tone model).
-7. **Mobile bindings** (Kotlin, Swift) and the remaining languages' bundles.
+What does not exist there: the language bundle (one flat file per language with the calibration
+models, `scripts/export_cpp_bundle.py`), the target format (the expected sounds, made off the
+device by `pronunciada.core.phones_for`), and the pitch tracker.
 
-Each step builds and is useful alone, and steps 3 to 7 only add files.
+One detail of the model's metadata matters for any runtime that reads it: the exported ZIPA model
+declares `subsampling_factor=2` (one output frame per 20 ms). A runtime that assumes 4 for every
+Zipformer CTC model reports its timestamps at twice the true time; the port uses 2, fixed for
+this model.
 
 ## 8. Browser and phone: where they stand
 
@@ -340,7 +348,7 @@ assembles a local page for all ten languages (`cpp/wasm/index.html`, `app.js`): 
 read one of three sentences whose expected sounds were computed beforehand, record with the
 microphone, see the sentence, word and sound probabilities; "Measure this device" scores the
 language's sample recording five times and shows the median time per sentence, the browser and the
-device memory the browser reports. Nothing is published.
+device memory the browser reports.
 
 **Download.** The page fetches the model and the language files itself instead of packing them
 into the module, so that:
@@ -435,19 +443,20 @@ package. Started locally, the process answers `/health` 0.8 to 0.9 s after launc
 Japanese and Chinese front-ends already loaded. Not built yet. Check: `results/cpp_typed_check.md`.
 
 The page shows the sound probabilities and times only; the exact sound heard and coaching hints
-are not shown (Bill, 29 November: of the sound-level feedback, only the two-sound check may be).
+are not shown; of the sound-level feedback, only the two-sound check is meant for the page.
 
 **Phone.** The phone numbers come first from the page itself: open it on the phone and press
 "Measure this device". A native measurement follows `docs/CPP_PHONE_MEASUREMENT.md`.
 
-## 9. Building on this laptop
+## 9. Building
 
-Two things about this machine, neither a property of the code:
+On a machine with CMake and a working C++ compiler, `cmake -S cpp -B build` and
+`cmake --build build` are enough. Two problems met on one macOS machine, neither a property of the
+code:
 
-- Homebrew refuses to install packages until the Xcode licence is accepted, so CMake came from
-  its official release (`~/.cache/pronunciada/cpp-tools/`, checksum verified) and ONNX Runtime from
-  the release sherpa-onnx pins (same checksum as in their CMake file).
-- The command-line tools' C++ headers are shadowed by an incomplete folder, so the build passes
-  `-DCMAKE_CXX_FLAGS="-nostdinc++ -isystem <SDK>/usr/include/c++/v1"` and sets
-  `DEVELOPER_DIR=/Library/Developer/CommandLineTools`. On a normal machine `cmake -S cpp -B build`
-  is enough.
+- Homebrew refuses to install packages until the Xcode licence is accepted; CMake can come from
+  its official release instead, and ONNX Runtime from the release sherpa-onnx pins (same checksum
+  as in their CMake file).
+- When the command-line tools' C++ headers are shadowed by an incomplete folder, pass
+  `-DCMAKE_CXX_FLAGS="-nostdinc++ -isystem <SDK>/usr/include/c++/v1"` and set
+  `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.

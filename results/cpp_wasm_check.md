@@ -25,8 +25,7 @@ native tool's result for the same file (20 FLEURS train clips per language, 3.5 
 | English | 20 | 12,963 | 4.8e-7 | 0 | 0 |
 | Mandarin with tones | 20 | 13,706 | 8.9e-7 | 0 | 0 |
 
-The same figures came out under Node 26 and in a browser (Chromium 156, the Claude desktop app's
-built-in browser, on the Apple M-series laptop). Safari, Firefox and phones were not tested.
+The same figures came out under Node 26 and in a browser (a Chromium 156 browser, on the Apple M-series laptop). Safari, Firefox and phones were not tested.
 
 ## Download size
 

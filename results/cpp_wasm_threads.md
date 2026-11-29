@@ -1,8 +1,7 @@
 # Browser: single-thread and threaded builds (29 November 2026, night)
 
 Same 20 FLEURS train clips per language (200 clips, 36 minutes of speech), the same page served
-locally by `scripts/serve_cpp_demo.py` with the two cross-origin isolation headers, in the Claude
-desktop app's browser (Chromium 156) on this laptop (Apple M-series, 12 threads). Each clip is
+locally by `scripts/serve_cpp_demo.py` with the two cross-origin isolation headers, in a Chromium 156 browser on an Apple M-series laptop (12 threads). Each clip is
 compared with the native C++ tool's result for the same file (every probability, score and
 timestamp; tolerance 1e-4). One warm-up clip per language, not counted. Check page:
 `cpp/wasm/selftest.html?threads=N` (0 = the single-thread build).

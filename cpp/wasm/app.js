@@ -17,6 +17,7 @@ const state = {
   data: null,         // sentences.json
   lang: null,
   sentence: 0,
+  consented: false,   // the visitor agreed to download the model (or it is already kept)
   typed: null,        // {text, target} of the visitor's own sentence, for the chosen language
   scorer: null,
   scorerLang: null,
@@ -124,21 +125,25 @@ async function start() {
   } catch (e) {
     cached = false;
   }
+  state.consented = cached;
   if (!cached) {
-    state.lang = first;
-    for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === first));
-    renderChoices();
+    // nothing is downloaded until this button is pressed; choosing a language meanwhile only
+    // changes what the button will download
     const go = el('record');
     go.disabled = false;
-    go.textContent = `Download the model (${mb(state.data.model_bytes + language().bundle_bytes)})`;
-    status('The model is downloaded once and kept by this browser.');
-    await new Promise((resolve) => {
-      go.onclick = resolve;
-    });
-    go.onclick = recordClick;
-    go.textContent = 'Record';
+    go.onclick = async () => {
+      state.consented = true;
+      go.onclick = recordClick;
+      go.textContent = 'Record';
+      await chooseLanguage(state.lang);
+    };
+    status('The model and the language file are downloaded once and kept by this browser.');
   }
   await chooseLanguage(first);
+}
+
+function downloadLabel() {
+  return `Download the model (${mb(state.data.model_bytes)}) and ${language().name} (${mb(language().bundle_bytes)})`;
 }
 
 function language() {
@@ -154,6 +159,10 @@ async function chooseLanguage(lang) {
   for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === lang));
   renderChoices();
   el('result').hidden = true;
+  if (!state.consented) {
+    el('record').textContent = downloadLabel();
+    return;
+  }
   setBusy(true);
   try {
     await loadScorer(lang);
@@ -239,6 +248,7 @@ function typedMessage(text, bad) {
 }
 
 el('typed').hidden = !TARGETS_URL;
+el('leadtyped').hidden = !TARGETS_URL;
 el('typedtext').maxLength = MAX_TYPED;
 el('typed').onsubmit = async (e) => {
   e.preventDefault();

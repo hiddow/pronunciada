@@ -1,7 +1,6 @@
 # Measuring the C++ core on a real phone
 
-What the measurement is, what it needs, and the laptop numbers to compare with. Nothing has been
-run on a phone yet: the first thing needed is to know which phone.
+What the measurement is, what it needs, and the numbers of a laptop to compare with.
 
 ## What is measured
 
@@ -19,7 +18,7 @@ pronunciada-score --model model.q4.onnx --bundle pronunciada-en.bin --list clips
 - `peak_memory_mb`: the most memory the process held.
 
 It is run at 1, 2 and 4 threads on the 60 English and the 60 Mandarin clips of the parity check
-(FLEURS train, about 10 seconds each), so the phone's numbers can be set next to the laptop's.
+(FLEURS train, about 10 seconds each), so the phone's numbers can be set next to the ones below.
 
 ## Laptop numbers (Apple M-series, 29 November 2026)
 
@@ -51,8 +50,8 @@ Needs:
 
 1. the phone, a USB cable, and "USB debugging" switched on (Settings, About phone, tap "Build
    number" seven times, then Developer options, USB debugging);
-2. Android's command-line tools on the laptop: `platform-tools` (15 MB) and the NDK (the compiler
-   for Android; about 1 GB to download and 2 to 3 GB unpacked, so it needs a yes first);
+2. Android's command-line tools on the computer: `platform-tools` (15 MB) and the NDK (the compiler
+   for Android; about 1 GB to download and 2 to 3 GB unpacked);
 3. ONNX Runtime for Android, the build sherpa-onnx pins (`onnxruntime-android-1.28.2.zip` from
    csukuangfj/onnxruntime-libs, 34 MB).
 
@@ -84,11 +83,10 @@ the same benchmark through the C API and shows the JSON line.
 
 Needs:
 
-1. the Xcode licence accepted on the laptop (it is not at the moment, and only the owner can do
-   it): `sudo xcodebuild -license accept`;
+1. Xcode with its licence accepted (`sudo xcodebuild -license accept`);
 2. an Apple ID signed in to Xcode (a free one is enough; the app then runs for 7 days);
 3. the phone connected, "Developer Mode" switched on (Settings, Privacy & Security), and the
-   laptop trusted;
+   computer trusted;
 4. ONNX Runtime for iOS, the build sherpa-onnx pins
    (`onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip` from the same place).
 
@@ -101,22 +99,20 @@ the clips added to the app as resources.
 The local page (`cpp/wasm/index.html`, assembled by `scripts/make_cpp_demo.py`) has a
 "Measure this device" button: it scores the chosen language's sample recording five times after a
 warm-up and shows the median time per sentence, the page's memory, the device memory the browser
-reports (Safari reports none) and the browser. To open it on the iPhone 17 Pro Max before anything
-is published, the phone and the laptop must be on the same Wi-Fi and the laptop serves the folder:
+reports (Safari reports none), whether the speech model ran on several threads, and the browser.
+To open it on a phone from a computer, both must be on the same Wi-Fi and the computer serves the
+folder:
 
 ```bash
-cd cpp/build-wasm-simd/install/bin/wasm && python3 -m http.server 6008 --bind 0.0.0.0
+python3 scripts/serve_cpp_demo.py --host 0.0.0.0
 ```
 
-Then open `http://<the laptop's address>:6008/` on the phone. One catch: Safari only allows the
-microphone on `https://` pages or `localhost`, so over the local network the measurement button
-works but recording does not; recording on the phone needs the page on an `https://` address (for
-example once it is on pronunciada.dev, or through a tunnel such as `cloudflared`).
+Then open `http://<the computer's address>:6008/` on the phone. Two catches over the local
+network: Safari only allows the microphone on `https://` pages or `localhost`, and browsers treat a
+plain-http address on the network as not secure, so the page is not cross-origin isolated there and
+runs single-threaded. The measurement button works either way; recording on the phone and the
+threaded build need the page on an `https://` address.
 
-What the browser number means: one thread, WebAssembly, so it is slower than a native app would be
-(on the laptop 2.2 times). It is the number a learner gets from the web page.
-
-## What is known
-
-Bill's phone is an iPhone 17 Pro Max (29 November 2026). The native measurement there is the
-iPhone section above; it waits until after the browser page.
+What the browser number means: WebAssembly is slower than a native app (on the laptop above 2.2
+times with one thread; with four threads the browser took 242 to 361 ms per clip,
+`results/cpp_wasm_threads.md`). It is the number a learner gets from the web page.
