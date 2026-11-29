@@ -129,10 +129,16 @@
  },
  "char_score_note": "Mandarin: one score per character, SyllableResult.prob = 1 - P(a teacher marks the character wrong); trees on the syllable's tone and sound evidence, fitted on the OMPAL dev learners' teacher marks (bench/calib/train_char_score.py, results/tables/calib_char_score.json). No other output reads it. PRONUNCIADA_CHAR_SCORE=0 turns it off.",
  "uncertain_word": {
-  "en": 2.0
+  "en": 2.0,
+  "es": 3.0,
+  "fr": 2.0,
+  "de": 2.0,
+  "it": 1.0,
+  "pt": 2.0,
+  "ru": 1.5
  },
- "uncertain_word_note": "log-odds added to WordResult.prob of a word whose reference pronunciation is a guess: read by letter rules, a number, or an upper-case abbreviation (pronunciada/uncertain_word.py). English: chosen on FLEURS en validation natives with planted word changes. PRONUNCIADA_UNCERTAIN_WORD=0 turns it off.",
- "stress_rel_note": "data/calib/stress_rel/<lang>.json: the stress factor in WordResult.prob is recalibrated on the reliability of the pitch / energy evidence for the word (pronunciada/stress_rel.py). German: round 19. English: bench/calib/stress_rel_en.py, FLEURS en validation, rule and curve in results/tables/stress_rel_en_curve.json. PRONUNCIADA_STRESS_REL=0 turns it off for every language.",
+ "uncertain_word_note": "log-odds added to WordResult.prob of a word whose reference pronunciation is a guess: read by letter rules, a number, or an upper-case abbreviation in mixed-case text (pronunciada/uncertain_word.py). Per language, the largest value on the grid 1 / 1.5 / 2 / 3 / 4 at which a clearly different word given the same shift is still caught 95 % of the time on the language's FLEURS validation natives with planted word changes. Japanese, Korean and Mandarin have no such words in that data and no entry. PRONUNCIADA_UNCERTAIN_WORD=0 turns it off.",
+ "stress_rel_note": "data/calib/stress_rel/<lang>.json: the stress factor in WordResult.prob is recalibrated on the reliability of the pitch / energy evidence for the word (pronunciada/stress_rel.py). German: round 19. English: bench/calib/stress_rel_fit.py, FLEURS en validation, rule and curve in results/tables/stress_rel_en_curve.json. PRONUNCIADA_STRESS_REL=0 turns it off for every language.",
  "sound_rank_model": {
   "en": "sound_E2_rank"
  },

@@ -332,7 +332,7 @@
    "path": "calib/stress_rel/en.json",
    "licence": "Apache-2.0",
    "source": "FLEURS (CC BY 4.0) en validation natives with planted stress errors",
-   "basis": "bench/calib/stress_rel_en.py",
+   "basis": "bench/calib/stress_rel_fit.py",
    "notes": "",
    "share_alike_question": false
   }
@@ -659,6 +659,14 @@
    "basis": "bench/prosody/prosody3.py (round 8), bench/prosody/stress_train.py",
    "notes": "Labels taken from the text front-end's references, which for it / pt / ru are built from the CC BY-SA WikiPron lexicons in data/lex/; docs/LICENSING.md section 5 treats the it / pt / ru adapters as CC BY-SA on this basis. Whether the same treatment applies here is an open owner decision (docs/LICENSING.md open question 4); declared licence unchanged. Shared file: read by scoring for en, de, es, it, pt, ru.",
    "share_alike_question": true
+  },
+  {
+   "path": "calib/stress_rel/es.json",
+   "licence": "Apache-2.0",
+   "source": "FLEURS (CC BY 4.0) es validation natives with planted stress errors",
+   "basis": "bench/calib/stress_rel_fit.py",
+   "notes": "",
+   "share_alike_question": false
   }
  ],
  "fr": [

@@ -52,5 +52,5 @@
  ],
  "shift": 1.0,
  "features": "[min stress logit, second min, n scored syllables] + min logit x standardised reliability + reliability",
- "fit_on": "FLEURS en validation, fit fold: native words and 2 planted stress errors per clip (bench/calib/stress_rel_en.py)"
+ "fit_on": "FLEURS en validation, fit fold: native words and 2 planted stress errors per clip (bench/calib/stress_rel_fit.py)"
 }

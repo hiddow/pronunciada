@@ -256,7 +256,7 @@ call actually does today:
   the reported 0-2 score with weight 0.3: on speechocean762 train folds Spearman 0.506 -> 0.530,
   Pearson 0.723 -> 0.710. Word and sentence scores read the score without it. (2) The stress factor
   in the word probability is weighted by how reliable the pitch and energy evidence is for the word,
-  as in German (`stress_rel/en.json`, `bench/calib/stress_rel_en.py`). (3) A word whose reference
+  as in German (`stress_rel/en.json`, `bench/calib/stress_rel_fit.py`). (3) A word whose reference
   pronunciation is a guess (read by letter rules, a number, an abbreviation) needs stronger evidence
   before it is flagged (`uncertain_word.py`): natives were flagged on a quarter of such words. On
   FLEURS validation natives (2) and (3) together lower the share of flagged words from 3.7 % to 2.9 %

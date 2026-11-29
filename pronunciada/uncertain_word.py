@@ -2,14 +2,17 @@
 
 For three kinds of word the text front-end cannot be sure how the word is said: a word that is not in
 the dictionary and was read by letter rules, a number (several standard readings) and an upper-case
-abbreviation. On native English recordings (FLEURS validation) such words were flagged 26 % of the
-time, dictionary words 2.6 %. For a language listed in config "uncertain_word", the word probability
-of such a word is moved towards acceptance by that many log-odds.
+abbreviation. Native speakers are flagged on such words far more often than on dictionary words
+(FLEURS validation, share of words below 0.6: English 26 % against 2.6 %, Spanish 12 % against 1.2 %,
+French 17 % against 1.8 %, German 17 % against 2.4 %, Italian 8 % against 1.5 %, Portuguese 11 % against
+1.8 %, Russian 27 % against 2.2 %). For a language listed in config "uncertain_word", the word
+probability of such a word is moved towards acceptance by that many log-odds.
 
-English: 2.0, the largest value on the grid 1 / 1.5 / 2 / 3 / 4 at which a clearly different word, given the
-same shift, is still caught 95 % of the time (96 %; a word one sound off: 70 %, from 87 %). Native words of
-these kinds are then flagged 12 % of the time. Only WordResult.prob changes. PRONUNCIADA_UNCERTAIN_WORD=0
-turns it off.
+The value per language is the largest on the grid 1 / 1.5 / 2 / 3 / 4 at which a clearly different word,
+given the same shift, is still caught 95 % of the time on that language's tuning clips: English 2,
+Spanish 3, French 2, German 2, Italian 1, Portuguese 2, Russian 1.5. The cost is known and accepted: a
+word of these kinds that is only one sound off is caught less often (English: 70 % of the time where it
+was 87 %). Only WordResult.prob changes. PRONUNCIADA_UNCERTAIN_WORD=0 turns it off.
 """
 from __future__ import annotations
 

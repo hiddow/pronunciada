@@ -23,7 +23,7 @@ def test_uncertain_shift_config(monkeypatch):
     from pronunciada import calibrate as C
 
     cfg = C.config()
-    assert UW.shift_for("en", cfg) == 2.0 and UW.shift_for("de", cfg) is None
+    assert UW.shift_for("en", cfg) == 2.0 and UW.shift_for("es", cfg) == 3.0 and UW.shift_for("ja", cfg) is None
     monkeypatch.setenv("PRONUNCIADA_UNCERTAIN_WORD", "0")
     assert UW.shift_for("en", cfg) is None
 
@@ -31,7 +31,8 @@ def test_uncertain_shift_config(monkeypatch):
 def test_stress_rel_languages(monkeypatch):
     from pronunciada import stress_rel as SR
 
-    assert SR.params("en") is not None and SR.params("de") is not None and SR.params("es") is None
+    assert SR.params("en") is not None and SR.params("de") is not None and SR.params("es") is not None
+    assert SR.params("it") is None and SR.params("pt") is None and SR.params("ru") is None      # the rule picked nothing for them
     assert SR.params("en")["shift"] == 1.0
     monkeypatch.setenv("PRONUNCIADA_STRESS_REL", "0")
     assert SR.params("en") is None and SR.params("de") is None
