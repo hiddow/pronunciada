@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronunciada in the browser</title>
+<style>
+  :root { --bg: #fff; --fg: #16181d; --muted: #667085; --line: #e3e6eb; --good: #12805c; --mid: #b25e09; --bad: #c22f2f; --panel: #f6f7f9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111317; --fg: #eceef2; --muted: #98a2b3; --line: #2a2e36; --good: #4cc79a; --mid: #f0a04b; --bad: #f47174; --panel: #1a1d23; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  button, label.file { font: inherit; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  input[type=file] { display: none; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 110px; font: 12px/1.4 ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+  #status { color: var(--muted); font-size: 14px; }
+  #sentence { font-size: 28px; font-weight: 600; margin: 20px 0 4px; }
+  #words { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .word { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .word b { display: block; font-size: 18px; }
+  .word span { font-size: 12px; color: var(--muted); }
+  .good b { color: var(--good); } .mid b { color: var(--mid); } .bad b { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  details { margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pronunciada in the browser</h1>
+  <p class="lead">The recording is scored on this device. Nothing is uploaded.</p>
+
+  <div class="row">
+    <button id="sample" disabled>Use the sample</button>
+    <label class="file">Choose a recording<input id="file" type="file" accept="audio/*"></label>
+    <button id="record" disabled>Record</button>
+    <span id="audio-name"></span>
+  </div>
+
+  <details open>
+    <summary>Expected sounds (the target, as JSON)</summary>
+    <textarea id="target" spellcheck="false"></textarea>
+  </details>
+
+  <div class="row">
+    <label>Strictness <input id="strictness" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+    <button id="score" class="primary" disabled>Score</button>
+    <span id="status">Loading the model (52 MB)…</span>
+  </div>
+
+  <div id="result" hidden>
+    <div id="sentence"></div>
+    <div id="words"></div>
+    <table>
+      <thead><tr><th>sound</th><th>probability</th><th>from</th><th>to</th><th>heard instead</th></tr></thead>
+      <tbody id="sounds"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="pronunciada.js"></script>
+<script src="app.js"></script>
+<script src="pronunciada-wasm-main.js"></script>
+</body>
+</html>

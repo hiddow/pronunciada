@@ -67,7 +67,11 @@ weights, two more outputs declared; `scripts/export_sherpa_onnx.py --scoring`).
   16 kHz mono).
 
 The planned per-sound **contrast** score has a reserved place: an optional extra value per sound in
-the result (section 4) and an optional section in the bundle (section 5).
+the result (section 4) and an optional section in the bundle (section 5). In Python it is being
+built as a question about one sound against a named other sound
+(`result.contrast(word, sound, against="i")`), so the C API will most likely also get a call of
+that shape, `PronunciadaContrast(result, sound_index, against_ipa)`, which means a result keeps its
+frame probabilities until it is freed. Nothing in the present structs has to change for that.
 
 ## 2. Why this cut
 
@@ -101,8 +105,9 @@ cpp/
     pronunciada-score.cc                   command-line tool: WAV + target JSON -> result JSON
     *-test.cc                              GoogleTest, one executable per file
   pronunciada/c-api/c-api.{h,cc}
-  wasm/                                    Emscripten build and a one-page demo
+  wasm/                                    Emscripten build and a one-page demo (written, not built yet)
   python-api-examples/                     ctypes example over the C API
+  build-wasm-simd.sh
 ```
 
 Names follow sherpa-onnx: PascalCase types and functions, snake_case variables, a trailing
@@ -132,6 +137,7 @@ typedef struct PronunciadaSound {
 } PronunciadaSound;
 
 typedef struct PronunciadaSyllable {
+  const char *text;
   int32_t first_sound, num_sounds;
   float start, end;
   int32_t tone_expected, tone_heard;   /* Mandarin; 0 = none */
@@ -148,6 +154,7 @@ typedef struct PronunciadaWord {
 } PronunciadaWord;
 
 typedef struct PronunciadaResult {
+  const char *error;        /* "" on success */
   float prob;               /* sentence */
   float strictness;
   float completeness;
@@ -159,7 +166,11 @@ typedef struct PronunciadaResult {
   const char *json;         /* the same result as JSON */
 } PronunciadaResult;
 
-PronunciadaScorer *PronunciadaCreateScorer(const PronunciadaScorerConfig *config);
+const PronunciadaScorer *PronunciadaCreateScorer(const PronunciadaScorerConfig *config);
+/* the model and the bundle from memory: Android assets, WebAssembly */
+const PronunciadaScorer *PronunciadaCreateScorerFromBuffers(const PronunciadaScorerConfig *config,
+                                                            const void *model, uint64_t model_size,
+                                                            const void *bundle, uint64_t bundle_size);
 void PronunciadaDestroyScorer(const PronunciadaScorer *scorer);
 
 /* samples: mono, 16 kHz, in [-1, 1]. target_json: the "pronunciada-target" version 1 object. */
@@ -272,9 +283,27 @@ Nothing is posted without Bill's yes; drafts live in `issue-replies/`.
 
 Each step builds and is useful alone, and steps 3 to 7 only add files.
 
-## 8. Phone measurement
+## 8. Browser and phone: where they stand
 
-The same `cpp/` builds for Android (NDK, CMake toolchain file) and iOS (Xcode). The measurement is
-the command-line tool's timing mode on the device: model load time, median and worst scoring time
-over the practice clips at 1, 2 and 4 threads, and peak memory. What it needs is written in
-`docs/CPP_PHONE_MEASUREMENT.md` once the browser build works.
+**Browser.** The WebAssembly build is written but has not been built: `cpp/build-wasm-simd.sh`,
+`cpp/wasm/` (the Emscripten target, a JavaScript wrapper `pronunciada.js`, and a one-page demo that
+scores a file or a microphone recording). It follows sherpa-onnx's own WebAssembly builds: the same
+Emscripten version (4.0.23), the same prebuilt ONNX Runtime library, the model and the language file
+packed into the page's data file. What blocks it is the Emscripten SDK, about 1.5 GB installed, which
+needs a yes before it goes on this laptop. Homebrew cannot install anything here until the Xcode
+licence is accepted (`sudo xcodebuild -license accept`); the SDK's own installer does not need that.
+
+**Phone.** `docs/CPP_PHONE_MEASUREMENT.md` says what is measured, the laptop numbers, and exactly
+what an Android phone or an iPhone needs. The tool's benchmark mode (`--benchmark`) is in place.
+
+## 9. Building on this laptop
+
+Two things about this machine, neither a property of the code:
+
+- Homebrew refuses to install packages until the Xcode licence is accepted, so CMake came from
+  its official release (`~/.cache/pronunciada/cpp-tools/`, checksum verified) and ONNX Runtime from
+  the release sherpa-onnx pins (same checksum as in their CMake file).
+- The command-line tools' C++ headers are shadowed by an incomplete folder, so the build passes
+  `-DCMAKE_CXX_FLAGS="-nostdinc++ -isystem <SDK>/usr/include/c++/v1"` and sets
+  `DEVELOPER_DIR=/Library/Developer/CommandLineTools`. On a normal machine `cmake -S cpp -B build`
+  is enough.

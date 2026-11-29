@@ -11,6 +11,10 @@
 // The target is the "pronunciada-target" JSON object that the Python
 // package's phones_for(text, lang) returns (docs/PHONES.md).
 
+#include <sys/resource.h>
+
+#include <algorithm>
+#include <chrono>  // NOLINT
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -51,6 +55,10 @@ Options:
   --num-samples N     length of the recording in samples, with --posteriors
   --tones 0           do not score tones (Mandarin): sound-based scores only
   --repeat N          score each clip N times and report the last (timing)
+  --benchmark         with --list: after one warm-up pass, score every clip
+                      --repeat times and print load time, time per clip
+                      (median, 90th percentile, worst), speed against real
+                      time and peak memory as one JSON object; no result files
   --debug             print what is loaded
 )usage";
 
@@ -119,6 +127,83 @@ int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
   return 0;
 }
 
+double NowMs() {
+  return std::chrono::duration<double, std::milli>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+// Peak resident memory of this process, MB
+double PeakMemoryMb() {
+  struct rusage u;
+  getrusage(RUSAGE_SELF, &u);
+#ifdef __APPLE__
+  return u.ru_maxrss / (1024.0 * 1024.0);  // bytes
+#else
+  return u.ru_maxrss / 1024.0;  // kilobytes
+#endif
+}
+
+// Timing of the whole pipeline on a list of recordings: what a phone
+// measurement reports (docs/CPP_PHONE_MEASUREMENT.md).
+int Benchmark(const pronunciada::PronunciationScorer &scorer,
+              const std::vector<Job> &jobs, float strictness, int repeat,
+              double load_ms, int num_threads) {
+  struct Clip {
+    std::vector<float> samples;
+    pronunciada::Target target;
+  };
+  std::vector<Clip> clips;
+  double audio_s = 0.0;
+  for (const Job &j : jobs) {
+    Clip c;
+    std::string json, error;
+    int32_t rate = 0;
+    if (!ReadFile(j.target, &json) ||
+        !pronunciada::ParseTarget(json, &c.target, &error) ||
+        !pronunciada::ReadWave(j.wav, &c.samples, &rate, &error) ||
+        rate != 16000) {
+      fprintf(stderr, "cannot use %s: %s\n", j.wav.c_str(), error.c_str());
+      return 1;
+    }
+    audio_s += c.samples.size() / 16000.0;
+    clips.push_back(std::move(c));
+  }
+  auto run = [&](const Clip &c) {
+    return scorer.Score(c.samples.data(), static_cast<int32_t>(c.samples.size()),
+                        16000, c.target, strictness);
+  };
+  for (const Clip &c : clips) run(c);  // warm-up
+  std::vector<double> total, model, align, score;
+  for (int k = 0; k != repeat; ++k) {
+    for (const Clip &c : clips) {
+      double t = NowMs();
+      pronunciada::PronunciationResult r = run(c);
+      total.push_back(NowMs() - t);
+      model.push_back(r.ms_model + r.ms_adapter);
+      align.push_back(r.ms_align);
+      score.push_back(r.ms_score);
+    }
+  }
+  auto pct = [](std::vector<double> v, double q) {
+    std::sort(v.begin(), v.end());
+    return v[static_cast<size_t>(q * (v.size() - 1) + 0.5)];
+  };
+  double sum = 0.0;
+  for (double v : total) sum += v;
+  printf("{\"language\": \"%s\", \"clips\": %zu, \"audio_s\": %.1f, "
+         "\"threads\": %d, \"repeat\": %d, \"load_ms\": %.0f, "
+         "\"clip_ms\": {\"median\": %.1f, \"p90\": %.1f, \"max\": %.1f}, "
+         "\"median_ms\": {\"features_and_model\": %.1f, \"alignment\": %.1f, "
+         "\"scoring\": %.1f}, \"times_real_time\": %.1f, "
+         "\"peak_memory_mb\": %.0f}\n",
+         scorer.Language().c_str(), clips.size(), audio_s, num_threads, repeat,
+         load_ms, pct(total, 0.5), pct(total, 0.9), pct(total, 1.0),
+         pct(model, 0.5), pct(align, 0.5), pct(score, 0.5),
+         audio_s * repeat * 1000.0 / sum, PeakMemoryMb());
+  return 0;
+}
+
 int DumpPitch(const std::string &bundle_path, const std::string &wav,
               const std::string &out) {
   std::string error;
@@ -158,6 +243,7 @@ int DumpPitch(const std::string &bundle_path, const std::string &wav,
 int main(int argc, char *argv[]) {
   std::map<std::string, std::string> opt;
   bool debug = false;
+  bool benchmark = false;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     if (a == "--help" || a == "-h") {
@@ -166,6 +252,10 @@ int main(int argc, char *argv[]) {
     }
     if (a == "--debug") {
       debug = true;
+      continue;
+    }
+    if (a == "--benchmark") {
+      benchmark = true;
       continue;
     }
     if (a.rfind("--", 0) != 0 || i + 1 >= argc) {
@@ -235,6 +325,7 @@ int main(int argc, char *argv[]) {
   for (const Job &j : jobs) all_posteriors = all_posteriors && !j.posteriors.empty();
 
   std::unique_ptr<pronunciada::PronunciationScorer> scorer;
+  double t_load = NowMs();
   if (all_posteriors && config.model.empty()) {
     // no speech model needed: only the bundle is loaded
     std::string bundle;
@@ -249,6 +340,10 @@ int main(int argc, char *argv[]) {
     scorer = pronunciada::PronunciationScorer::Create(config);
   }
   if (!scorer) return 2;
+  if (benchmark) {
+    return Benchmark(*scorer, jobs, strictness, repeat, NowMs() - t_load,
+                     config.num_threads);
+  }
   int rc = 0;
   for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat);
   return rc;

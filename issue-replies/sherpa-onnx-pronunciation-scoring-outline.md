@@ -31,11 +31,12 @@ turn that evidence into calibrated probabilities for sounds, words and the sente
 tones come from a pitch tracker and a 0.7 MB sequence model.
 
 **Size.** The model is 52 MB (4- and 8-bit weights, float arithmetic; it needs ONNX Runtime 1.23
-or newer). One data file per language is about 3 MB. The code is about 5,500 lines of C++17,
+or newer). One data file per language is about 3 MB. The code is about 6,000 lines of C++17,
 headers included, with no dependency beyond ONNX Runtime and kaldi-native-fbank.
 
-**Speed.** On an Apple M-series laptop, 60 recordings of 10 seconds on average are scored in
-8 seconds in one process, model load included (about 0.13 s per recording).
+**Speed.** On an Apple M-series laptop a 10-second recording is scored in about 0.1 to 0.17 s
+at 4 threads and 0.3 s at one; almost all of it is the speech model, and everything after the
+model takes about 9 ms. Peak memory is about 430 MB. Phone numbers will follow.
 
 **Where it is today.** The scorer is the open-source Python package
 [Pronunciada](https://github.com/moglearn/pronunciada) (Apache-2.0, on PyPI). I have ported its
@@ -73,10 +74,10 @@ Each one builds and is useful alone. All of them only add files, except where no
 | # | Pull request | Size | Contents |
 |---|---|---|---|
 | 0 | Timestamp fix (separate draft) | 12 lines | `offline-zipformer-ctc-model.cc` reads `subsampling_factor` from the metadata |
-| 1 | Core, English | about 4,200 lines | `pronunciation-{scorer,scorer-impl,bundle,acoustic-model,adapter,lattice,aligner,features,calibrator,target}.{h,cc}`, `pronunciation-math.h`, the binary `sherpa-onnx-offline-pronunciation-scorer.cc`, GoogleTest files, an entry in `csrc/CMakeLists.txt` |
-| 2 | C API and a Python example | about 500 lines | `c-api.h` / `c-api.cc` additions, `python-api-examples/offline-pronunciation-scoring.py`, pybind11 bindings |
+| 1 | Core, English | about 4,500 lines | `pronunciation-{scorer,scorer-impl,bundle,acoustic-model,adapter,lattice,aligner,features,calibrator,target}.{h,cc}`, `pronunciation-math.h`, the binary `sherpa-onnx-offline-pronunciation-scorer.cc`, GoogleTest files, an entry in `csrc/CMakeLists.txt` |
+| 2 | C API and a Python example | about 400 lines | `c-api.h` / `c-api.cc` additions, `python-api-examples/offline-pronunciation-scoring.py`, pybind11 bindings |
 | 3 | WebAssembly demo | about 500 lines | `wasm/pronunciation/` (CMake, a JS wrapper, `index.html`), `build-wasm-simd-pronunciation.sh` |
-| 4 | Mandarin tones | about 1,200 lines | `pronunciation-{pitch,tone}.{h,cc}`, the tone factor and the per-character score in the scorer |
+| 4 | Mandarin tones | about 1,000 lines | `pronunciation-{pitch,tone}.{h,cc}`, the tone factor and the per-character score in the scorer |
 | 5 | Mobile bindings | per language | Kotlin (with the symlink in `android/SherpaOnnxAar`), Swift, then the others |
 | 6 | More languages | data only | bundles for the other eight languages; German, Japanese and Korean first need three small word rules ported |
 
