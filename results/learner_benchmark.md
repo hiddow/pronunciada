@@ -19,6 +19,44 @@ with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect).
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
 
+## Added late on 28 November 2026: a Mandarin score per character
+
+Not a blind change: the OMPAL result published earlier that day was the reason for it. Pronunciada's
+characters ranked worse than TonePerfect's (any error 0.789 against 0.845, tone-only error 0.777 against
+0.851) because Pronunciada had no score per character; its word probability stood in for one.
+`SyllableResult.prob` now gives one (`pronunciada/char_score.py`), fitted on the teacher marks of the 28
+OMPAL learners who are not in the test. The change and the rule for the single run on the test speakers
+were written down first (`results/prereg_2026-11-28.md`, amendment 8). The test recordings were scored
+once, at commit aefad16.
+
+OMPAL test, 21 speakers, 8,156 characters, area under the ROC curve; p from the paired speaker bootstrap
+against Pronunciada's new score:
+
+| characters with | Pronunciada, per character | Pronunciada, word probability (before) | TonePerfect | Azure |
+|---|---|---|---|---|
+| any error | 0.862 | 0.789 | 0.845 (p 0.22) | 0.704 (p < 0.001) |
+| a tone error only | 0.855 | 0.777 | 0.851 (p 0.76) | 0.679 (p < 0.001) |
+| a consonant or vowel error | 0.896 | 0.851 | 0.819 (p < 0.001) | 0.822 (p < 0.001) |
+
+On the 299 recordings Chivox answered (3,022 characters): any error 0.880 against Chivox 0.690, tone only
+0.874 against 0.660, consonant or vowel 0.909 against 0.828 (p < 0.01 in each).
+
+What this does and does not show:
+
+- The two rows where TonePerfect was significantly ahead are now level, with Pronunciada's figure the
+  higher one; on consonant and vowel errors Pronunciada is significantly ahead.
+- Pronunciada's score is fitted on learners from the same corpus as the test: same prompts, same
+  teachers, other speakers. TonePerfect states that it used other OMPAL recordings too. Azure and Chivox
+  did not. So this is a result about new speakers of a known corpus. There is no second Mandarin learner
+  corpus with teacher marks to test either system on.
+- On the development learners, cross-validated by speaker, the same score reached 0.870 / 0.868 / 0.878,
+  so the test speakers came out within 0.02 of what the tuning data predicted.
+- Nothing else in the package changed: word, sentence and tone outputs are identical with and without
+  the new score, and so is the overall multilingual score, which reads sentence scores.
+
+Across all tables Pronunciada is now significantly better in 118 of 163 comparisons, level in 44 and
+significantly worse in 1 (English sounds by rank order, against OpenPronounce's distilled model).
+
 ## Added on 28 November 2026: a new Pronunciada, three more corpora, French and Italian
 
 **Read this first.** Everything from "Added on 25 November 2026" down describes the run of 25 November

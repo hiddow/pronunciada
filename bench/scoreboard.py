@@ -151,7 +151,9 @@ def mandarin(L):
         return
     L += ["## Mandarin", "",
           "### Real learners: OMPAL test (French-L1 learners of Taiwan Mandarin; 21 speakers, teachers mark every character)", "",
-          "Word level: AUC of the word score for characters the teachers marked wrong (all test speakers). Sentence level: "
+          "Word level: AUC of Pronunciada's score per character (since 28 November 2026 `SyllableResult.prob`, fitted on the "
+          "OMPAL **dev** learners' teacher marks; until then the word probability, whose figures are in `results/ompal.md`) "
+          "and of Azure's word score for characters the teachers marked wrong (all test speakers). Sentence level: "
           "Pearson with the mean teacher score, learners only. Azure zh-TW with the Traditional prompt (primary). "
           "Paired speaker bootstrap, two-sided p. **Current** = the shipped system, whose Mandarin defaults (tone model, "
           "sentence recalibration, word contrast factor) were chosen on OMPAL **dev** learners (different speakers, same L1); "
@@ -402,8 +404,8 @@ def how_to_read(L):
           "- **Data the system was tuned on**: speechocean762 train, FLEURS train / validation, OMPAL dev, cv-real dev. "
           "Every row above is on a held-out split. **L2-ARCTIC and EpaDB are fully unseen**: since the license-clean "
           "refit (results/licence_refit.md) no shipped model, threshold or selection used either corpus, train or "
-          "test. The current Mandarin system's defaults were chosen on OMPAL dev learners, so on OMPAL test it "
-          "is no longer at first contact; the round-6 column is.",
+          "test. The current Mandarin system's defaults were chosen on OMPAL dev learners and its score per character is fitted "
+          "on them, so on OMPAL test it is no longer at first contact; the round-6 column is.",
           "- **Design rounds followed earlier held-out looks.** Rounds 2–19 were each designed after an earlier "
           "held-out evaluation had been seen, and each change was selected on separate dev data (train / validation / "
           "dev halves) before the held-out sets were run once. The held-out sets have therefore been looked at many "

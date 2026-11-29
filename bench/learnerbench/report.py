@@ -803,6 +803,7 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
     seg, flu = {}, {}
     rows = []
     word, sent = {}, {}
+    word_old = {}                      # Pronunciada's word probability per character: the unit score until 28 Nov 2026
     U0 = S0 = None
     for name, s in S.items():
         if "zh" not in s.langs and s.cat == "A":
@@ -816,6 +817,8 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
         if U0 is None:
             U0, S0 = U, St
         word[name] = np.asarray(U["ours_unit"], float)
+        if s.name.startswith("pronunciada"):
+            word_old[name] = np.asarray(U["ours_word"], float)
         keep = ~St["native"].astype(bool)
         sent[name] = np.asarray(St["ours_accuracy"], float)[keep]
         flu[name] = np.asarray(St["ours_fluency"], float)[keep]
@@ -840,6 +843,9 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
     rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): any error", U0["spk"],
                     lambda v: _AUCWrap(-v, pos, neg), word, note="all 21 speakers, natives included (as results/ompal.md)",
                     n_pos=int(pos.sum())))
+    OLD = " (Pronunciada's word probability, its score until 28 Nov 2026)"
+    rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): any error" + OLD, U0["spk"],
+                    lambda v: _AUCWrap(-v, pos, neg), word_old, n_pos=int(pos.sum())))
     if sample is not None:
         ps = U0["seg_wrong"].astype(bool)
         rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): consonant or vowel error", U0["spk"],
@@ -847,6 +853,10 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
         pt = U0["tone_only"].astype(bool)
         rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): tone-only error", U0["spk"],
                         lambda v: _AUCWrap(-v, pt, neg), word, n_pos=int(pt.sum())))
+        rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): consonant or vowel error" + OLD, U0["spk"],
+                        lambda v: _AUCWrap(-v, ps, neg), word_old, n_pos=int(ps.sum())))
+        rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): tone-only error" + OLD, U0["spk"],
+                        lambda v: _AUCWrap(-v, pt, neg), word_old, n_pos=int(pt.sum())))
     y = S0["t_accuracy"].astype(float)[keep]
     spk = S0["spk"][keep]
     rows.append(Row(T, "zh", "teacher scores", "Pearson", "sentence accuracy", spk, lambda v: Pearson(v, y), sent,

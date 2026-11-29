@@ -11,19 +11,19 @@ Every comparison with an Azure column above, 84 in total, each classified by its
 | speechocean762 | 6 | 4 | 1 | 0 | 1 | 0 |
 | learner errors | 2 | 2 | 0 | 0 | 0 | 0 |
 | coaching | 4 | 4 | 0 | 0 | 0 | 0 |
-| OMPAL | 6 | 5 | 1 | 0 | 0 | 0 |
+| OMPAL | 6 | 6 | 0 | 0 | 0 | 0 |
 | tone swaps | 3 | 0 | 0 | 0 | 3 | 0 |
 | swap benchmark | 50 | 31 | 11 | 1 | 6 | 1 |
 | cv-real test A | 11 | 3 | 4 | 0 | 4 | 0 |
 | cv-real test B | 2 | 2 | 0 | 0 | 0 | 0 |
-| **all** | 84 | 51 | 17 | 1 | 14 | 1 |
+| **all** | 84 | 52 | 16 | 1 | 14 | 1 |
 
 By language:
 
 | lang | n | ahead (significant) | ahead (not significant) | level | behind (not significant) | behind (significant) |
 |---|---|---|---|---|---|---|
 | en | 19 | 14 | 2 | 0 | 2 | 1 |
-| zh | 16 | 6 | 7 | 0 | 3 | 0 |
+| zh | 16 | 7 | 6 | 0 | 3 | 0 |
 | ja | 6 | 4 | 0 | 0 | 2 | 0 |
 | es | 6 | 4 | 1 | 0 | 1 | 0 |
 | fr | 6 | 5 | 0 | 0 | 1 | 0 |
@@ -41,7 +41,7 @@ Significantly behind: en swap benchmark: native false alarms.
 - **Real-learner evidence exists only for English** (speechocean762, L2-ARCTIC, EpaDB) **and Mandarin** (OMPAL). The other eight languages have no learner corpus with expert marks here.
 - **cv-real labels are volunteers' votes**, not expert pronunciation marks: a clip can be rejected for noise, a misread word or a bad microphone. Test B uses self-declared accents.
 - **Azure was sent each clip once** (cached responses, Nov 2026, region westus, the locales listed in each results file); its run-to-run variation is not measured. Azure has no per-word stress, no length channel and no per-sound scores outside English, so those rows have no Azure column.
-- **Data the system was tuned on**: speechocean762 train, FLEURS train / validation, OMPAL dev, cv-real dev. Every row above is on a held-out split. **L2-ARCTIC and EpaDB are fully unseen**: since the license-clean refit (results/licence_refit.md) no shipped model, threshold or selection used either corpus, train or test. The current Mandarin system's defaults were chosen on OMPAL dev learners, so on OMPAL test it is no longer at first contact; the round-6 column is.
+- **Data the system was tuned on**: speechocean762 train, FLEURS train / validation, OMPAL dev, cv-real dev. Every row above is on a held-out split. **L2-ARCTIC and EpaDB are fully unseen**: since the license-clean refit (results/licence_refit.md) no shipped model, threshold or selection used either corpus, train or test. The current Mandarin system's defaults were chosen on OMPAL dev learners and its score per character is fitted on them, so on OMPAL test it is no longer at first contact; the round-6 column is.
 - **Design rounds followed earlier held-out looks.** Rounds 2–19 were each designed after an earlier held-out evaluation had been seen, and each change was selected on separate dev data (train / validation / dev halves) before the held-out sets were run once. The held-out sets have therefore been looked at many times across rounds; small differences should be read with that in mind.
 - **Significance**: "significant" = two-sided paired p < 0.05 in the table's own test (or a paired 95 % CI excluding 0 where the table has no p); no correction for the number of comparisons. "Level" = equal at the shown precision.
 
@@ -188,16 +188,16 @@ Naming the sound heard instead, on 568 real substitutions: ours (balanced) names
 
 ### Real learners: OMPAL test (French-L1 learners of Taiwan Mandarin; 21 speakers, teachers mark every character)
 
-Word level: AUC of the word score for characters the teachers marked wrong (all test speakers). Sentence level: Pearson with the mean teacher score, learners only. Azure zh-TW with the Traditional prompt (primary). Paired speaker bootstrap, two-sided p. **Current** = the shipped system, whose Mandarin defaults (tone model, sentence recalibration, word contrast factor) were chosen on OMPAL **dev** learners (different speakers, same L1); **first contact** = the round-6 system, before anything had looked at OMPAL (historical table `ompal_tone_zh_v2.json`, not re-run). Azure is untuned in both. Source: `bench/eval_ompal.py` → `ompal.json`.
+Word level: AUC of Pronunciada's score per character (since 28 November 2026 `SyllableResult.prob`, fitted on the OMPAL **dev** learners' teacher marks; until then the word probability, whose figures are in `results/ompal.md`) and of Azure's word score for characters the teachers marked wrong (all test speakers). Sentence level: Pearson with the mean teacher score, learners only. Azure zh-TW with the Traditional prompt (primary). Paired speaker bootstrap, two-sided p. **Current** = the shipped system, whose Mandarin defaults (tone model, sentence recalibration, word contrast factor) were chosen on OMPAL **dev** learners (different speakers, same L1); **first contact** = the round-6 system, before anything had looked at OMPAL (historical table `ompal_tone_zh_v2.json`, not re-run). Azure is untuned in both. Source: `bench/eval_ompal.py` → `ompal.json`.
 
 | measure | first contact | current [95 % CI] | Azure [95 % CI] | Δ current − Azure | p | verdict |
 |---|---|---|---|---|---|---|
-| word: any error | 0.797 | 0.790 [0.749, 0.836] | 0.704 [0.655, 0.749] | +0.086 | < 0.001 | **ahead** |
-| word: tone-only error | 0.792 | 0.777 [0.730, 0.828] | 0.679 [0.616, 0.737] | +0.097 | < 0.001 | **ahead** |
-| word: consonant / vowel error | 0.820 | 0.853 [0.800, 0.892] | 0.822 [0.737, 0.874] | +0.031 | 0.12 | ahead, n.s. |
-| sentence accuracy | 0.388 | 0.634 [0.467, 0.742] | 0.363 [0.175, 0.484] | +0.272 | < 0.001 | **ahead** |
-| sentence fluency | 0.594 | 0.590 [0.485, 0.678] | 0.343 [0.201, 0.462] | +0.247 | < 0.001 | **ahead** |
-| sentence prosody | 0.419 | 0.530 [0.345, 0.676] | 0.189 [0.032, 0.321] | +0.341 | < 0.001 | **ahead** |
+| word: any error | 0.797 | 0.862 [0.829, 0.895] | 0.704 [0.655, 0.749] | +0.158 | < 0.001 | **ahead** |
+| word: tone-only error | 0.792 | 0.855 [0.820, 0.890] | 0.679 [0.616, 0.737] | +0.176 | < 0.001 | **ahead** |
+| word: consonant / vowel error | 0.820 | 0.896 [0.859, 0.925] | 0.822 [0.737, 0.874] | +0.074 | < 0.001 | **ahead** |
+| sentence accuracy | 0.388 | 0.632 [0.461, 0.741] | 0.363 [0.175, 0.484] | +0.269 | < 0.001 | **ahead** |
+| sentence fluency | 0.594 | 0.591 [0.487, 0.678] | 0.343 [0.201, 0.462] | +0.248 | < 0.001 | **ahead** |
+| sentence prosody | 0.419 | 0.529 [0.343, 0.676] | 0.189 [0.032, 0.321] | +0.340 | < 0.001 | **ahead** |
 
 ### Tones: same syllable, different tone in the prompt (FLEURS test, native audio)
 

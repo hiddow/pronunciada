@@ -1536,25 +1536,25 @@
    "n_pos": 1220,
    "systems": {
     "pronunciada-fp32": {
-     "value": 0.789389,
+     "value": 0.862111,
      "ci": [
-      0.745876,
-      0.835695
+      0.828862,
+      0.895908
      ]
     },
     "pronunciada-int8": {
-     "value": 0.787159,
+     "value": 0.862288,
      "ci": [
-      0.743899,
-      0.833392
+      0.829773,
+      0.895168
      ],
      "base_minus": {
-      "value": 0.00223,
+      "value": -0.000177,
       "ci": [
-       -0.000531,
-       0.004624
+       -0.002812,
+       0.002587
       ],
-      "p": 0.125787
+      "p": 0.912109
      }
     },
     "openpronounce-1.1.0": {
@@ -1573,10 +1573,10 @@
       0.64369
      ],
      "base_minus": {
-      "value": 0.187044,
+      "value": 0.259766,
       "ci": [
-       0.154615,
-       0.240075
+       0.226728,
+       0.304366
       ],
       "p": 0.0002
      }
@@ -1588,10 +1588,10 @@
       0.750594
      ],
      "base_minus": {
-      "value": 0.085228,
+      "value": 0.15795,
       "ci": [
-       0.059385,
-       0.131919
+       0.130217,
+       0.198946
       ],
       "p": 0.0002
      }
@@ -1603,16 +1603,51 @@
       0.87047
      ],
      "base_minus": {
-      "value": -0.055688,
+      "value": 0.017034,
       "ci": [
-       -0.088095,
-       -0.012371
+       -0.010891,
+       0.048166
       ],
-      "p": 0.012999
+      "p": 0.220378
      }
     },
     "lingolix": {
      "status": "not supported (no Mandarin)"
+    }
+   }
+  },
+  {
+   "test": "OMPAL test, TonePerfect sample (745 recordings)",
+   "lang": "zh",
+   "label_type": "teacher marks",
+   "metric": "AUC",
+   "unit": "word (character): any error (Pronunciada's word probability, its score until 28 Nov 2026)",
+   "n_items": 8156,
+   "n_speakers": 21,
+   "note": "",
+   "n_pos": 1220,
+   "systems": {
+    "pronunciada-fp32": {
+     "value": 0.789389,
+     "ci": [
+      0.745409,
+      0.836416
+     ]
+    },
+    "pronunciada-int8": {
+     "value": 0.787159,
+     "ci": [
+      0.743544,
+      0.834235
+     ],
+     "base_minus": {
+      "value": 0.00223,
+      "ci": [
+       -0.000565,
+       0.004565
+      ],
+      "p": 0.126387
+     }
     }
    }
   },
@@ -1628,25 +1663,25 @@
    "n_pos": 212,
    "systems": {
     "pronunciada-fp32": {
-     "value": 0.85057,
+     "value": 0.895586,
      "ci": [
-      0.797031,
-      0.888269
+      0.859275,
+      0.924439
      ]
     },
     "pronunciada-int8": {
-     "value": 0.854404,
+     "value": 0.898681,
      "ci": [
-      0.801652,
-      0.892154
+      0.861417,
+      0.926691
      ],
      "base_minus": {
-      "value": -0.003834,
+      "value": -0.003094,
       "ci": [
-       -0.009444,
-       0.001384
+       -0.007473,
+       0.002102
       ],
-      "p": 0.134187
+      "p": 0.212179
      }
     },
     "openpronounce-1.1.0": {
@@ -1661,46 +1696,46 @@
     "zipa-alone": {
      "value": 0.839394,
      "ci": [
-      0.786912,
-      0.880734
+      0.786619,
+      0.880553
      ],
      "base_minus": {
-      "value": 0.011176,
+      "value": 0.056192,
       "ci": [
-       -0.019147,
-       0.041604
+       0.029576,
+       0.092125
       ],
-      "p": 0.477152
+      "p": 0.0002
      }
     },
     "azure": {
      "value": 0.821896,
      "ci": [
-      0.735582,
-      0.874309
+      0.73349,
+      0.872325
      ],
      "base_minus": {
-      "value": 0.028674,
+      "value": 0.07369,
       "ci": [
-       -0.008286,
-       0.084477
+       0.030597,
+       0.139758
       ],
-      "p": 0.150185
+      "p": 0.0002
      }
     },
     "toneperfect": {
      "value": 0.819283,
      "ci": [
-      0.777164,
-      0.852371
+      0.776258,
+      0.852837
      ],
      "base_minus": {
-      "value": 0.031286,
+      "value": 0.076303,
       "ci": [
-       -0.006766,
-       0.066842
+       0.044708,
+       0.111056
       ],
-      "p": 0.10399
+      "p": 0.0002
      }
     },
     "lingolix": {
@@ -1720,25 +1755,25 @@
    "n_pos": 1008,
    "systems": {
     "pronunciada-fp32": {
-     "value": 0.776522,
+     "value": 0.85507,
      "ci": [
-      0.72809,
-      0.830501
+      0.817972,
+      0.891243
      ]
     },
     "pronunciada-int8": {
-     "value": 0.773017,
+     "value": 0.854634,
      "ci": [
-      0.725389,
-      0.826214
+      0.817914,
+      0.890564
      ],
      "base_minus": {
-      "value": 0.003505,
+      "value": 0.000437,
       "ci": [
-       0.000553,
-       0.00595
+       -0.002279,
+       0.003427
       ],
-      "p": 0.021598
+      "p": 0.791121
      }
     },
     "openpronounce-1.1.0": {
@@ -1753,14 +1788,14 @@
     "zipa-alone": {
      "value": 0.552489,
      "ci": [
-      0.504168,
-      0.589951
+      0.504119,
+      0.591017
      ],
      "base_minus": {
-      "value": 0.224032,
+      "value": 0.302581,
       "ci": [
-       0.187086,
-       0.291729
+       0.272148,
+       0.356275
       ],
       "p": 0.0002
      }
@@ -1768,14 +1803,14 @@
     "azure": {
      "value": 0.6794,
      "ci": [
-      0.616859,
-      0.734134
+      0.615786,
+      0.736488
      ],
      "base_minus": {
-      "value": 0.097122,
+      "value": 0.175671,
       "ci": [
-       0.064368,
-       0.152313
+       0.140258,
+       0.224458
       ],
       "p": 0.0002
      }
@@ -1783,20 +1818,90 @@
     "toneperfect": {
      "value": 0.850501,
      "ci": [
-      0.82353,
-      0.877486
+      0.823585,
+      0.877572
      ],
      "base_minus": {
-      "value": -0.07398,
+      "value": 0.004569,
       "ci": [
-       -0.114846,
-       -0.025362
+       -0.029735,
+       0.036796
       ],
-      "p": 0.004
+      "p": 0.755724
      }
     },
     "lingolix": {
      "status": "not supported (no Mandarin)"
+    }
+   }
+  },
+  {
+   "test": "OMPAL test, TonePerfect sample (745 recordings)",
+   "lang": "zh",
+   "label_type": "teacher marks",
+   "metric": "AUC",
+   "unit": "word (character): consonant or vowel error (Pronunciada's word probability, its score until 28 Nov 2026)",
+   "n_items": 8156,
+   "n_speakers": 21,
+   "note": "",
+   "n_pos": 212,
+   "systems": {
+    "pronunciada-fp32": {
+     "value": 0.85057,
+     "ci": [
+      0.796642,
+      0.888559
+     ]
+    },
+    "pronunciada-int8": {
+     "value": 0.854404,
+     "ci": [
+      0.801026,
+      0.892629
+     ],
+     "base_minus": {
+      "value": -0.003834,
+      "ci": [
+       -0.009215,
+       0.001296
+      ],
+      "p": 0.134387
+     }
+    }
+   }
+  },
+  {
+   "test": "OMPAL test, TonePerfect sample (745 recordings)",
+   "lang": "zh",
+   "label_type": "teacher marks",
+   "metric": "AUC",
+   "unit": "word (character): tone-only error (Pronunciada's word probability, its score until 28 Nov 2026)",
+   "n_items": 8156,
+   "n_speakers": 21,
+   "note": "",
+   "n_pos": 1008,
+   "systems": {
+    "pronunciada-fp32": {
+     "value": 0.776522,
+     "ci": [
+      0.728395,
+      0.829504
+     ]
+    },
+    "pronunciada-int8": {
+     "value": 0.773017,
+     "ci": [
+      0.725552,
+      0.825615
+     ],
+     "base_minus": {
+      "value": 0.003505,
+      "ci": [
+       0.000502,
+       0.005955
+      ],
+      "p": 0.022798
+     }
     }
    }
   },
@@ -1814,23 +1919,23 @@
     "pronunciada-fp32": {
      "value": 0.632123,
      "ci": [
-      0.45535,
-      0.741853
+      0.457286,
+      0.741952
      ]
     },
     "pronunciada-int8": {
      "value": 0.634672,
      "ci": [
-      0.459127,
-      0.741905
+      0.461933,
+      0.741744
      ],
      "base_minus": {
       "value": -0.00255,
       "ci": [
-       -0.008256,
-       0.003186
+       -0.008395,
+       0.003182
       ],
-      "p": 0.393161
+      "p": 0.388561
      }
     },
     "openpronounce-1.1.0": {
@@ -1845,14 +1950,14 @@
     "zipa-alone": {
      "value": 0.30164,
      "ci": [
-      0.086397,
-      0.425103
+      0.090541,
+      0.426978
      ],
      "base_minus": {
       "value": 0.330483,
       "ci": [
-       0.203866,
-       0.460651
+       0.207543,
+       0.464683
       ],
       "p": 0.0002
      }
@@ -1860,14 +1965,14 @@
     "azure": {
      "value": 0.362804,
      "ci": [
-      0.170245,
-      0.478325
+      0.173718,
+      0.480856
      ],
      "base_minus": {
       "value": 0.269319,
       "ci": [
-       0.197327,
-       0.343105
+       0.198623,
+       0.347811
       ],
       "p": 0.0002
      }
@@ -1875,14 +1980,14 @@
     "toneperfect": {
      "value": 0.384992,
      "ci": [
-      0.216659,
-      0.489299
+      0.214164,
+      0.492041
      ],
      "base_minus": {
       "value": 0.247131,
       "ci": [
-       0.1632,
-       0.314413
+       0.166071,
+       0.316282
       ],
       "p": 0.0002
      }
@@ -1906,23 +2011,23 @@
     "pronunciada-fp32": {
      "value": 0.636524,
      "ci": [
-      0.447309,
-      0.760041
+      0.442802,
+      0.760586
      ]
     },
     "pronunciada-int8": {
      "value": 0.637282,
      "ci": [
-      0.450285,
-      0.759008
+      0.445596,
+      0.759544
      ],
      "base_minus": {
       "value": -0.000757,
       "ci": [
-       -0.006636,
-       0.005137
+       -0.006722,
+       0.005265
       ],
-      "p": 0.876712
+      "p": 0.885711
      }
     },
     "openpronounce-1.1.0": {
@@ -1937,14 +2042,14 @@
     "zipa-alone": {
      "value": 0.30815,
      "ci": [
-      0.074811,
-      0.468096
+      0.066697,
+      0.469572
      ],
      "base_minus": {
       "value": 0.328375,
       "ci": [
-       0.216605,
-       0.438304
+       0.218081,
+       0.436736
       ],
       "p": 0.0002
      }
@@ -1952,14 +2057,14 @@
     "azure": {
      "value": 0.424383,
      "ci": [
-      0.204835,
-      0.564511
+      0.201016,
+      0.565902
      ],
      "base_minus": {
       "value": 0.212141,
       "ci": [
-       0.153523,
-       0.30503
+       0.154603,
+       0.300607
       ],
       "p": 0.0002
      }
@@ -1967,14 +2072,14 @@
     "toneperfect": {
      "value": 0.400885,
      "ci": [
-      0.183911,
-      0.545858
+      0.175378,
+      0.545116
      ],
      "base_minus": {
       "value": 0.23564,
       "ci": [
-       0.148785,
-       0.326126
+       0.148024,
+       0.325763
       ],
       "p": 0.0002
      }
@@ -1998,36 +2103,36 @@
     "pronunciada-fp32": {
      "value": 0.591382,
      "ci": [
-      0.485217,
-      0.674671
+      0.483091,
+      0.676394
      ]
     },
     "pronunciada-int8": {
      "value": 0.593454,
      "ci": [
-      0.493591,
-      0.674235
+      0.491801,
+      0.676056
      ],
      "base_minus": {
       "value": -0.002072,
       "ci": [
-       -0.011431,
-       0.0044
+       -0.011941,
+       0.004422
       ],
-      "p": 0.571543
+      "p": 0.59534
      }
     },
     "zipa-alone": {
      "value": 0.127162,
      "ci": [
-      -0.035684,
-      0.253757
+      -0.035102,
+      0.254509
      ],
      "base_minus": {
       "value": 0.46422,
       "ci": [
-       0.357562,
-       0.580083
+       0.357948,
+       0.57593
       ],
       "p": 0.0002
      }
@@ -2035,14 +2140,14 @@
     "azure": {
      "value": 0.343241,
      "ci": [
-      0.197511,
-      0.456
+      0.190868,
+      0.457297
      ],
      "base_minus": {
       "value": 0.248141,
       "ci": [
-       0.172682,
-       0.334464
+       0.170145,
+       0.334377
       ],
       "p": 0.0002
      }
@@ -2075,38 +2180,38 @@
     "pronunciada-fp32": {
      "value": 0.749095,
      "ci": [
-      0.613451,
-      0.86821
+      0.610418,
+      0.868741
      ]
     },
     "pronunciada-int8": {
      "value": 0.75392,
      "ci": [
-      0.609191,
-      0.879337
+      0.606784,
+      0.87929
      ],
      "base_minus": {
       "value": -0.004825,
       "ci": [
-       -0.051793,
-       0.035314
+       -0.053624,
+       0.035774
       ],
-      "p": 0.868113
+      "p": 0.89731
      }
     },
     "openpronounce-1.1.0": {
      "value": 0.586852,
      "ci": [
-      0.31823,
-      0.827254
+      0.318623,
+      0.824452
      ],
      "base_minus": {
       "value": 0.162244,
       "ci": [
-       -0.041557,
-       0.388152
+       -0.0386,
+       0.39181
       ],
-      "p": 0.126987
+      "p": 0.121788
      }
     },
     "openpronounce-1.1.0-student": {
@@ -2115,76 +2220,76 @@
     "openpronounce-0.4.0": {
      "value": 0.637515,
      "ci": [
-      0.455687,
-      0.796012
+      0.45163,
+      0.797457
      ],
      "base_minus": {
       "value": 0.11158,
       "ci": [
-       0.009047,
-       0.215714
+       0.010309,
+       0.21935
       ],
-      "p": 0.036396
+      "p": 0.031397
      }
     },
     "azure": {
      "value": 0.58082,
      "ci": [
-      0.437867,
-      0.711057
+      0.43415,
+      0.71285
      ],
      "base_minus": {
       "value": 0.168275,
       "ci": [
-       0.049108,
-       0.28903
+       0.050632,
+       0.288348
       ],
-      "p": 0.008599
+      "p": 0.007399
      }
     },
     "lingolix": {
      "value": 0.602533,
      "ci": [
-      0.507068,
-      0.694544
+      0.507062,
+      0.696103
      ],
      "base_minus": {
       "value": 0.146562,
       "ci": [
-       0.023921,
-       0.274561
+       0.022203,
+       0.275913
       ],
-      "p": 0.019798
+      "p": 0.021598
      }
     },
     "zipa-alone": {
      "value": 0.589867,
      "ci": [
-      0.512077,
-      0.67071
+      0.511568,
+      0.671378
      ],
      "base_minus": {
       "value": 0.159228,
       "ci": [
-       0.052969,
-       0.252925
+       0.053375,
+       0.253679
       ],
-      "p": 0.006599
+      "p": 0.005999
      }
     },
     "toneperfect": {
      "value": 0.624849,
      "ci": [
-      0.502365,
-      0.746155
+      0.501532,
+      0.748348
      ],
      "base_minus": {
       "value": 0.124246,
       "ci": [
-       0.013204,
-       0.238941
+       0.012261,
+       0.240288
       ],
-      "p": 0.029797
+      "p": 0.030397
      }
     }
    }
@@ -2203,7 +2308,7 @@
     "pronunciada-fp32": {
      "value": 0.9125,
      "ci": [
-      0.732049,
+      0.7375,
       1.0
      ]
     },
@@ -2216,8 +2321,8 @@
      "base_minus": {
       "value": 0.0,
       "ci": [
-       -0.064935,
-       0.066667
+       -0.061767,
+       0.064935
       ],
       "p": 1.0
      }
@@ -2225,16 +2330,16 @@
     "openpronounce-1.1.0": {
      "value": 0.6125,
      "ci": [
-      0.323077,
-      0.876923
+      0.320988,
+      0.875
      ],
      "base_minus": {
       "value": 0.3,
       "ci": [
-       0.08642,
-       0.55
+       0.090909,
+       0.555556
       ],
-      "p": 0.005199
+      "p": 0.0048
      }
     },
     "openpronounce-1.1.0-student": {
@@ -2250,30 +2355,30 @@
       "value": 0.1875,
       "ci": [
        0.0,
-       0.402597
+       0.407407
       ],
-      "p": 0.077392
+      "p": 0.077
      }
     },
     "azure": {
      "value": 0.575,
      "ci": [
-      0.285714,
-      0.851852
+      0.294027,
+      0.839506
      ],
      "base_minus": {
       "value": 0.3375,
       "ci": [
-       0.090909,
-       0.604938
+       0.097222,
+       0.6
       ],
-      "p": 0.007399
+      "p": 0.0062
      }
     },
     "lingolix": {
      "value": 0.8625,
      "ci": [
-      0.630769,
+      0.638889,
       1.0
      ],
      "base_minus": {
@@ -2282,37 +2387,37 @@
        -0.083333,
        0.208333
       ],
-      "p": 0.589941
+      "p": 0.5992
      }
     },
     "zipa-alone": {
      "value": 0.7875,
      "ci": [
-      0.527778,
+      0.530864,
       0.9875
      ],
      "base_minus": {
       "value": 0.125,
       "ci": [
-       -0.08642,
-       0.376623
+       -0.077922,
+       0.375
       ],
-      "p": 0.29937
+      "p": 0.2984
      }
     },
     "toneperfect": {
      "value": 0.775,
      "ci": [
-      0.519456,
-      0.962996
+      0.523077,
+      0.962963
      ],
      "base_minus": {
       "value": 0.1375,
       "ci": [
-       -0.025,
+       -0.024707,
        0.35
       ],
-      "p": 0.135186
+      "p": 0.1258
      }
     }
    }
@@ -2331,8 +2436,8 @@
     "-duration": {
      "value": 0.386007,
      "ci": [
-      0.142855,
-      0.656146
+      0.146967,
+      0.65445
      ]
     }
    }
@@ -2351,38 +2456,38 @@
     "pronunciada-fp32": {
      "value": 0.691621,
      "ci": [
-      0.575539,
-      0.796924
+      0.574398,
+      0.79798
      ]
     },
     "pronunciada-int8": {
      "value": 0.699863,
      "ci": [
-      0.582236,
-      0.808494
+      0.582317,
+      0.809877
      ],
      "base_minus": {
       "value": -0.008242,
       "ci": [
-       -0.048507,
-       0.024652
+       -0.048863,
+       0.024924
       ],
-      "p": 0.691131
+      "p": 0.670533
      }
     },
     "openpronounce-1.1.0": {
      "value": 0.602679,
      "ci": [
-      0.415439,
-      0.782077
+      0.413287,
+      0.780305
      ],
      "base_minus": {
       "value": 0.088942,
       "ci": [
-       -0.094639,
-       0.271369
+       -0.091066,
+       0.270638
       ],
-      "p": 0.349565
+      "p": 0.339966
      }
     },
     "openpronounce-1.1.0-student": {
@@ -2391,76 +2496,76 @@
     "openpronounce-0.4.0": {
      "value": 0.57864,
      "ci": [
-      0.444625,
-      0.702772
+      0.447311,
+      0.70192
      ],
      "base_minus": {
       "value": 0.112981,
       "ci": [
-       0.016371,
-       0.199664
+       0.016323,
+       0.202517
       ],
-      "p": 0.023598
+      "p": 0.027797
      }
     },
     "azure": {
      "value": 0.541552,
      "ci": [
-      0.432143,
-      0.643416
+      0.432918,
+      0.643166
      ],
      "base_minus": {
       "value": 0.150069,
       "ci": [
-       0.046211,
-       0.248352
+       0.043514,
+       0.250256
       ],
-      "p": 0.008799
+      "p": 0.006999
      }
     },
     "lingolix": {
      "value": 0.540522,
      "ci": [
-      0.439848,
-      0.632979
+      0.438491,
+      0.630977
      ],
      "base_minus": {
       "value": 0.151099,
       "ci": [
-       0.057301,
-       0.250185
+       0.058156,
+       0.249772
       ],
-      "p": 0.0024
+      "p": 0.0012
      }
     },
     "zipa-alone": {
      "value": 0.572115,
      "ci": [
-      0.499693,
-      0.645851
+      0.498205,
+      0.643806
      ],
      "base_minus": {
       "value": 0.119505,
       "ci": [
-       0.022461,
-       0.200113
+       0.024918,
+       0.201307
       ],
-      "p": 0.017798
+      "p": 0.013799
      }
     },
     "toneperfect": {
      "value": 0.523352,
      "ci": [
-      0.39941,
-      0.633675
+      0.398678,
+      0.633561
      ],
      "base_minus": {
       "value": 0.168269,
       "ci": [
-       0.07594,
-       0.26201
+       0.07664,
+       0.261417
       ],
-      "p": 0.001
+      "p": 0.0012
      }
     }
    }
@@ -2479,38 +2584,38 @@
     "pronunciada-fp32": {
      "value": 0.736842,
      "ci": [
-      0.586953,
-      0.871795
+      0.587861,
+      0.86875
      ]
     },
     "pronunciada-int8": {
      "value": 0.747368,
      "ci": [
-      0.6,
-      0.883191
+      0.596591,
+      0.879609
      ],
      "base_minus": {
       "value": -0.010526,
       "ci": [
-       -0.055263,
-       0.028494
+       -0.055749,
+       0.029484
       ],
-      "p": 0.6448
+      "p": 0.666667
      }
     },
     "openpronounce-1.1.0": {
      "value": 0.636842,
      "ci": [
-      0.468476,
-      0.800021
+      0.4625,
+      0.798611
      ],
      "base_minus": {
       "value": 0.1,
       "ci": [
-       -0.050926,
-       0.255564
+       -0.051305,
+       0.259259
       ],
-      "p": 0.1998
+      "p": 0.187619
      }
     },
     "openpronounce-1.1.0-student": {
@@ -2519,76 +2624,76 @@
     "openpronounce-0.4.0": {
      "value": 0.523684,
      "ci": [
-      0.344946,
-      0.703317
+      0.344737,
+      0.696864
      ],
      "base_minus": {
       "value": 0.213158,
       "ci": [
-       0.071875,
-       0.368765
+       0.074074,
+       0.37037
       ],
-      "p": 0.0022
+      "p": 0.003
      }
     },
     "azure": {
      "value": 0.436842,
      "ci": [
-      0.259259,
-      0.62188
+      0.25641,
+      0.619318
      ],
      "base_minus": {
       "value": 0.3,
       "ci": [
-       0.121875,
-       0.479216
+       0.119545,
+       0.476883
       ],
-      "p": 0.0028
+      "p": 0.0022
      }
     },
     "lingolix": {
      "value": 0.539474,
      "ci": [
-      0.373943,
-      0.703833
+      0.372822,
+      0.70625
      ],
      "base_minus": {
       "value": 0.197368,
       "ci": [
-       0.028947,
-       0.371007
+       0.028109,
+       0.367531
       ],
-      "p": 0.0218
+      "p": 0.022402
      }
     },
     "zipa-alone": {
      "value": 0.623684,
      "ci": [
-      0.46372,
-      0.778125
+      0.460526,
+      0.77208
      ],
      "base_minus": {
       "value": 0.113158,
       "ci": [
        -0.021875,
-       0.248157
+       0.250712
       ],
-      "p": 0.1026
+      "p": 0.105411
      }
     },
     "toneperfect": {
      "value": 0.371053,
      "ci": [
-      0.205128,
-      0.547038
+      0.204499,
+      0.550369
      ],
      "base_minus": {
       "value": 0.365789,
       "ci": [
        0.194444,
-       0.535742
+       0.536585
       ],
-      "p": 0.0004
+      "p": 0.0002
      }
     }
    }
@@ -2607,8 +2712,8 @@
     "-duration": {
      "value": 0.42033,
      "ci": [
-      0.20225,
-      0.642458
+      0.20262,
+      0.647545
      ]
     }
    }
@@ -2881,7 +2986,7 @@
    "es",
    "zh"
   ],
-  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and de LeaP, native against learner recordings of the same prompt (the system's sentence score, the learner suite's primary tests). Speakers are resampled within each language; a system is compared with Pronunciada fp32 on the languages both cover.",
+  "note": "Combined score: the unweighted mean over languages of one concordance C per language (0.5 = chance, 1 = perfect agreement): en speechocean762 test, the system's sentence accuracy score against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' mean accuracy; es Heroico / USMA and SPLLOC2 (their mean), de LeaP, fr and it L2FOC, native against learner recordings of the same prompt, story or turn (the system's sentence score). Speakers are resampled within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, amendment 2) and were taken out after the results were seen (amendment 6): no system is far from chance on them. `combined_preregistered` is the score as first fixed.",
   "per_language": {
    "en": {
     "test": "speechocean762 test, TonePerfect sample (2496 recordings)",
