@@ -19,6 +19,7 @@
 #include "pronunciada/csrc/pronunciation-features.h"
 #include "pronunciada/csrc/pronunciation-heads.h"
 #include "pronunciada/csrc/pronunciation-lang-identity.h"
+#include "pronunciada/csrc/pronunciation-length.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
 #include "pronunciada/csrc/pronunciation-prosody.h"
 #include "pronunciada/csrc/pronunciation-sentence-head.h"
@@ -125,6 +126,12 @@ class PronunciationScorer::Impl {
   LangIdentity lang_id_;  // German, Korean, Japanese
   bool has_lang_id_ = false;
   bool insertion_ = false;  // the aligner computes the extra-sound evidence
+  LengthChannel length_;    // Japanese
+  bool has_length_ = false;
+  // Japanese word step (pronunciada/word_step.py); empty: none
+  std::map<std::string, double> step_;
+  std::unordered_map<std::string, double> step_offsets_;
+  double step_offset_global_ = 0.0;
   // German word recalibration
   std::vector<std::string> wl_features_;
   std::vector<double> wl_coef_;

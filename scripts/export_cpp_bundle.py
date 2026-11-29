@@ -262,6 +262,47 @@ def _mlp_head(b: Bundle, prefix: str, path: Path) -> None:
                 b.array(prefix + q, z[q].astype(np.float32))
 
 
+def add_length(b: Bundle, lang: str) -> None:
+    """Japanese: the length channel (pronunciada/length.py with the round-19 model of length_r19.py)."""
+    from pronunciada import attr_heads as AH
+    from pronunciada import length as L
+    from pronunciada.ja_round19 import on
+
+    par = L.params(lang)
+    if par is None:
+        return
+    if lang != "ja" or not par.get("r19"):
+        raise ValueError("the C++ core has the Japanese round-19 length model only")
+    b.text("length/lang", lang)
+    b.array("length/r19_labels", np.array([1 if on("labels") else 0], np.int32))
+    for c in ("v", "c"):
+        M = par["model"][c]
+        if "feat" not in M:
+            raise ValueError("length model: trees expected")
+        p = f"length/model/{c}/"
+        b.lines(p + "features", M["features"])
+        b.scalar(p + "init", float(M["init"]))
+        b.scalar(p + "learning_rate", float(M["learning_rate"]))
+        b.array(p + "feat", np.asarray(M["feat"], np.int32))
+        b.array(p + "thr", np.asarray(M["thr"], np.float64))
+        b.array(p + "leaf", np.asarray(M["leaf"], np.float64))
+    W = par["word"]
+    b.array("length/word/knee", np.asarray(W["knee"], np.float64))
+    b.scalar("length/word/width", float(W["width"]))
+    b.scalar("length/word/floor", float(W["floor"]))
+    H = par.get("head")
+    if H:
+        mem, cls = [], []
+        for ipa in H["members"]:
+            c = AH.labels(ipa).get("long")
+            if c is not None:
+                mem.append(ipa)
+                cls.append(c)
+        b.lines("length/head/members", mem)
+        b.lines("length/head/member_class", cls)
+        _attr_head(b, "length/head/attr/", "long")
+
+
 def add_carriers(b: Bundle, lang: str) -> None:
     """French: the short native recordings a short clip is heard after (pronunciada/audio.py carriers)."""
     from pronunciada import audio as AU
@@ -360,6 +401,7 @@ def add_heads(b: Bundle, lang: str) -> None:
         _attr_head(b, p + "attr/", e["head"])
     add_lang_identity(b, lang)
     add_carriers(b, lang)
+    add_length(b, lang)
     if lang == "de" or not ID.enabled(lang):
         return
     H, cal = ID._head(lang), ID._cal(lang)

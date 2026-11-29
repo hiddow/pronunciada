@@ -58,6 +58,10 @@ struct SoundScore {
   double contrast = -1.0;
   /// The sound on the experts' 0-2 scale (2 = right, 0 = wrong or missing).
   double score = -1.0;
+  /// Japanese length channel: "long" / "short" when the sound's length is
+  /// judged, and the probability that it matches the text (-1 = not judged).
+  std::string length_expected;
+  double length_prob = -1.0;
   // evidence behind the score (natural-log likelihood ratios)
   double llr_sub = 0.0;
   double llr_del = 0.0;
@@ -89,6 +93,7 @@ struct WordScore {
   double tone_prob = -1.0;    // -1 = no tone factor
   double stress_prob = -1.0;  // P(the word's stress is right); -1 = none
   double score = -1.0;        // the word on a 0-10 scale; -1 = not computed
+  double length_prob = -1.0;  // the word's length factor; -1 = none
   bool omitted = false;
   double start = 0.0;
   double end = 0.0;

@@ -282,6 +282,12 @@ bool ParseTarget(const std::string &json, Target *t, std::string *error) {
     word.text = Str(w.Find("text"));
     const Json *unc = w.Find("uncertain");
     word.uncertain = unc && unc->kind == Json::kBool && unc->b;
+    if (const Json *cs = w.Find("char_span")) {
+      if (cs->kind == Json::kArray && cs->arr.size() == 2) {
+        word.char_start = OptInt(&cs->arr[0], 0);
+        word.char_end = OptInt(&cs->arr[1], 0);
+      }
+    }
     const Json *oov = w.Find("oov");
     word.oov = oov && oov->kind == Json::kBool && oov->b;
     word.first_syllable = static_cast<int32_t>(t->syllables.size());

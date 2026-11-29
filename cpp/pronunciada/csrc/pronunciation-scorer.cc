@@ -94,6 +94,7 @@ std::string PronunciationResult::ToJson() const {
     if (w.tone_prob >= 0) Num(os, "tone_prob", w.tone_prob);
     if (w.stress_prob >= 0) Num(os, "stress_prob", w.stress_prob);
     if (w.score >= 0) Num(os, "score", w.score);
+    if (w.length_prob >= 0) Num(os, "length_prob", w.length_prob);
     os << "\"omitted\": " << (w.omitted ? "true" : "false") << ", ";
     Num(os, "start", w.start);
     Num(os, "end", w.end);
@@ -125,6 +126,10 @@ std::string PronunciationResult::ToJson() const {
       Num(os, "end", p.end);
       if (p.contrast >= 0) Num(os, "contrast", p.contrast);
       if (p.score >= 0) Num(os, "score", p.score);
+      if (p.length_prob >= 0) {
+        Num(os, "length_prob", p.length_prob);
+        os << "\"length_expected\": \"" << p.length_expected << "\", ";
+      }
       Num(os, "llr_sub", p.llr_sub);
       Num(os, "llr_del", p.llr_del);
       if (p.has_heard) {

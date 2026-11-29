@@ -132,7 +132,9 @@ def as_dict(res, scorer=None) -> dict:
                            "start": s.start, "end": s.end} for s in w.syllables],
             "phones": [{"ipa": p.ipa, "prob": p.prob, "p_lenient": p.features["p_lenient"],
                         "p_strict": p.features["p_strict"], "start": p.start, "end": p.end, "heard": p.heard,
-                        "llr_sub": p.features["llr_sub"], "llr_del": p.features["llr_del"]} for p in w.phones]})
+                        "llr_sub": p.features["llr_sub"], "llr_del": p.features["llr_del"],
+                        "length_prob": getattr(p, "length_prob", None)} for p in w.phones]})
+        words[-1]["length_prob"] = w.length_prob
         if det is not None:
             words[-1]["score"] = float(det["word_accuracy"][k])
             a = sum(len(x.phones) for x in res.words[:k])
@@ -160,6 +162,8 @@ PROB_FIELDS = {  # label -> (level, key)
     "sentence: total (0-1)": ("sentence", "total"),
     "sentence: nativeness": ("sentence", "nativeness"),
     "word score (0-10)": ("word", "score"),
+    "word: length factor": ("word", "length_prob"),
+    "sound: length": ("phone", "length_prob"),
     "sound score (0-2)": ("phone", "score"),
     "word probability": ("word", "prob"),
     "word: sounds": ("word", "sounds_prob"),

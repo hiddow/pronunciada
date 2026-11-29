@@ -53,6 +53,9 @@ struct TargetWord {
   // German: the word was read by letter rules (not in the lexicon); the
   // front-end notes it as "oov:<word>". Optional field "oov" of a word.
   bool oov = false;
+  // offsets of the word in the prompt text, in code points ("char_span")
+  int32_t char_start = 0;
+  int32_t char_end = 0;
 };
 
 struct Target {

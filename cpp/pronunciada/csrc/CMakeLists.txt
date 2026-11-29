@@ -9,6 +9,7 @@ set(sources
   pronunciation-heads.cc
   pronunciation-lang-identity.cc
   pronunciation-lattice.cc
+  pronunciation-length.cc
   pronunciation-pitch.cc
   pronunciation-prosody.cc
   pronunciation-scorer-impl.cc

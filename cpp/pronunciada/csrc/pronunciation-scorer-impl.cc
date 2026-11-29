@@ -194,6 +194,17 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   has_identity_ = identity_.Load(b);
   has_lang_id_ = lang_id_.Load(b, lang_);
   insertion_ = lang_ == "ko" || (lang_ == "ja" && b.Has("word_step/c0"));
+  has_length_ = length_.Load(b, tokens_);
+  if (b.Has("word_step/c0")) {
+    for (const char *k : {"c0", "a_id", "k_id", "a_len", "k_len", "a_mm", "cap", "a_long",
+                          "k_long", "a_ins", "k_ins"}) {
+      step_[k] = b.Scalar(std::string("word_step/") + k);
+    }
+    std::vector<std::string> ok = b.Lines("word_step/offset_keys");
+    std::vector<double> ov = b.Doubles("word_step/offsets");
+    for (size_t q = 0; q != ok.size(); ++q) step_offsets_[ok[q]] = ov[q];
+    step_offset_global_ = b.Scalar("word_step/offset_global");
+  }
   if (b.Has("word_lang/features")) {
     wl_features_ = b.Lines("word_lang/features");
     wl_coef_ = b.Doubles("word_lang/coef");
@@ -1156,6 +1167,16 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       wzs_shown[k] = wl_coef_[0] * zsc + rest;
     }
   }
+  // Japanese: the length channel, and what the word step reads
+  LengthChannel::Result lres;
+  bool have_len = has_length_ && fits && acoustic;
+  if (have_len) {
+    lres = length_.Score(target, ev, lp, T, V, acoustic->fbank.data(), acoustic->num_fbank,
+                         sv.num_sounds ? &sv : nullptr);
+  }
+  bool use_step = !step_.empty() && !lid_s.empty() && fits;
+  std::vector<int32_t> extra;
+  if (use_step && step_.at("a_mm") != 0) extra = ExtraCounts(target, ev, tokens_);
   // Korean: the change of each word's log-odds from the identity evidence
   std::vector<double> ko_delta;
   if (lang_ == "ko" && !lid_s.empty()) ko_delta = lang_id_.KoreanDeltas(target, ev, lid_s, lid_cls);
@@ -1178,6 +1199,10 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     if (p.has_heard && e.n_frames > 0) p.heard = e.heard;
     p.llr_sub = e.llr_sub;
     p.llr_del = e.llr_del;
+    if (have_len && IsFinite(lres.prob[i])) {
+      p.length_prob = lres.prob[i];
+      p.length_expected = lres.expected[i];
+    }
   }
   r.syllables.resize(target.syllables.size());
   r.words.resize(nw);
@@ -1283,6 +1308,17 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
         shown = *std::min_element(pp.begin(), pp.end());
       }
     }
+    if (have_len) {
+      // the length factor (applied here unless the word step takes the evidence)
+      std::vector<double> lv;
+      for (int32_t i = tw.first_sound; i != tw.end_sound; ++i) {
+        if (IsFinite(lres.prob[i])) lv.push_back(lres.prob[i]);
+      }
+      if (!lv.empty()) {
+        w.length_prob = length_.WordFactor(lv, s);
+        if (!use_step) prob *= w.length_prob;
+      }
+    }
     double p_con = 1.0;
     bool has_con = ContrastWordFactor(cap, tw.first_sound, tw.end_sound, s, &p_con);
     if (has_con) prob *= p_con;
@@ -1306,6 +1342,48 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       double pq = std::min(std::max(prob, 1e-6), 1 - 1e-6);
       double pn = 1.0 / (1.0 + std::exp(-(std::log(pq / (1 - pq)) + ko_delta[k])));
       prob *= pn / pq;
+    }
+    if (use_step) {
+      // Japanese: a capped two-sided step on the word log-odds
+      auto lg = [](double x) { return std::log(std::max(x, 1e-6) / std::max(1 - x, 1e-6)); };
+      bool has_s = false, has_len_v = false, has_long = false;
+      double smin = kInf, zlen = kInf, zlong = kInf;
+      static const std::string kV = "aeiouyæøœɐɑɒɔɘəɛɜɞɤɨɪɯɵɶʉʊʌʏ";
+      for (int32_t i = tw.first_sound; i != tw.end_sound; ++i) {
+        if (IsFinite(lid_s[i])) {
+          const char *pos = i == tw.end_sound - 1 ? "final" : i == tw.first_sound ? "first" : "mid";
+          auto it = step_offsets_.find(lid_cls[i] + "|" + pos);
+          smin = std::min(smin, lid_s[i] - (it == step_offsets_.end() ? step_offset_global_ : it->second));
+          has_s = true;
+        }
+        if (have_len && IsFinite(lres.prob[i])) {
+          zlen = std::min(zlen, lg(lres.prob[i]));
+          has_len_v = true;
+          std::vector<std::string> cp = SplitUtf8(target.sounds[i].ipa);
+          if (lres.expected[i] == "long" && !cp.empty() && kV.find(cp[0]) != std::string::npos) {
+            zlong = std::min(zlong, lg(lres.prob[i]));
+            has_long = true;
+          }
+        }
+      }
+      double ins = kInf;
+      bool has_ins = false;
+      for (int32_t q = std::max(tw.first_sound - 1, 0); q < tw.end_sound - 1; ++q) {
+        if (q < static_cast<int32_t>(ev.llr_ins.size()) && IsFinite(ev.llr_ins[q])) {
+          ins = std::min(ins, ev.llr_ins[q]);
+          has_ins = true;
+        }
+      }
+      if (!has_ins) ins = 0.0;
+      double u = step_.at("c0") - step_.at("a_mm") * (extra.empty() ? 0 : extra[k]);
+      if (has_s) u += step_.at("a_id") * std::min(smin - step_.at("k_id"), 0.0);
+      if (has_len_v) u += step_.at("a_len") * std::min(zlen - step_.at("k_len"), 0.0);
+      if (has_long) u += step_.at("a_long") * std::min(zlong - step_.at("k_long"), 0.0);
+      u += step_.at("a_ins") * std::min(ins - step_.at("k_ins"), 0.0);
+      double st = std::min(u, step_.at("cap"));
+      double pq = std::min(std::max(prob, 1e-6), 1 - 1e-6);
+      double z = std::log(pq / (1 - pq)) + st;
+      prob = 1.0 / (1.0 + std::exp(-std::max(std::min(z, 30.0), -30.0)));
     }
     if (has_uncertain_shift_ && tw.uncertain) {
       prob = ApplyShift(prob, uncertain_shift_);
