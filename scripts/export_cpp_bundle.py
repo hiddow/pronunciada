@@ -171,6 +171,12 @@ def add_caps(b: Bundle, lang: str, calib_dir: Path) -> None:
         b.scalar(p + "offset", float(off))
 
 
+def data_file(rel: str) -> Path:
+    import pronunciada
+
+    return Path(pronunciada.__file__).resolve().parent / "data" / rel
+
+
 def build(lang: str) -> Bundle:
     import pronunciada
     from pronunciada import audio as AU
@@ -231,7 +237,86 @@ def build(lang: str) -> Bundle:
     b.scalar("meta/uncertain_shift", float("nan") if shift is None else float(shift))
     add_prosody(b, lang, cfg, data)
     add_scores(b, lang, cfg, calib)
+    add_heads(b, lang)
     return b
+
+
+def _attr_head(b: Bundle, prefix: str, name: str) -> None:
+    """One coaching attribute head (pronunciada/attr_heads.py): columns, standardisation, softmax layer."""
+    from pronunciada import attr_heads as AH
+
+    m = AH.shipped().heads[name]
+    b.array(prefix + "cols", m["cols"].astype(np.int32))
+    b.array(prefix + "ctx", np.array([1 if m["ctx"] else 0], np.int32))
+    for k in ("mu", "sd", "W", "b"):
+        b.array(prefix + k, m[k].astype(np.float32))
+    b.lines(prefix + "classes", m["classes"])
+
+
+def add_heads(b: Bundle, lang: str) -> None:
+    """The channels that read the speech model's internal layers per sound: the round-17 contrast heads
+    (a cap on the shown sound log-odds) and the round-19 sound-identity head with its word rule."""
+    from pronunciada import attr_heads as AH
+    from pronunciada import contrast_heads as CH
+    from pronunciada import identity as ID
+
+    entries = CH.entries(lang)
+    b.array("heads/count", np.array([len(entries)], np.int32))
+    for k, e in enumerate(entries):
+        p = f"heads/{k}/"
+        b.text(p + "contrast", e["contrast"])
+        b.array(p + "cap", np.array([1 if e.get("cap") else 0], np.int32))
+        b.scalar(p + "s0", float(e["s0"]))
+        b.scalar(p + "slope", float(e["slope"]))
+        if e["contrast"] == "tense":
+            # the Korean lax / tense head; members are the sounds with a "tense" mark in the target
+            with np.load(data_file("coach/ko_tense.npz"), allow_pickle=False) as z:
+                for q in ("mu", "sd", "W", "b"):
+                    b.array(p + "tense/" + q, z[q].astype(np.float32))
+            continue
+        # the head class of each member's expected value (its articulatory label)
+        mem, cls = [], []
+        for ipa in e["members"]:
+            c = AH.labels(ipa).get(e["head"])
+            if c is not None:
+                mem.append(ipa)
+                cls.append(c)
+        b.lines(p + "members", mem)
+        b.lines(p + "member_class", cls)
+        b.text(p + "head", e["head"])
+        _attr_head(b, p + "attr/", e["head"])
+    if lang == "de" or not ID.enabled(lang):
+        return
+    H, cal = ID._head(lang), ID._cal(lang)
+    rule = ID.rule(lang)
+    p = "identity/"
+    b.lines(p + "classes", [str(c) for c in H["classes"].tolist()])
+    for q in ("mu", "sd", "W1", "b1", "W2", "b2"):
+        b.array(p + q, H[q].astype(np.float32))
+    b.lines(p + "merge", [f"{k}\t{v}" for k, v in cal.get("merge", {}).items()])
+    b.lines(p + "skip", list(cal.get("skip", ())))
+    sd = cal.get("skip_deletable")
+    b.scalar(p + "skip_deletable", float("nan") if sd is None else float(sd))
+    off = cal.get("offset", {})
+    b.lines(p + "offset_classes", list(off))
+    b.array(p + "offset", np.asarray([float(v) for v in off.values()], np.float64))
+    b.text(p + "form", rule.get("form", "knee"))
+    b.text(p + "on", rule.get("on") or "prob")
+    if rule.get("form", "knee") == "knee":
+        b.array(p + "knee", np.asarray(rule["knee"], np.float64))
+        b.scalar(p + "width", float(rule["width"]))
+        b.scalar(p + "floor", float(rule["floor"]))
+    else:
+        b.array(p + "coef", np.asarray(rule["coef"], np.float64))
+        b.scalar(p + "cap", float(rule.get("cap", 3.0)))
+    for q in ("no_raise_below", "tone_gate", "no_raise_ins_below"):
+        v = rule.get(q)
+        b.scalar(p + q, float("nan") if v is None else float(v))
+    if rule.get("tone_ramp") is not None:
+        b.array(p + "tone_ramp", np.asarray(rule["tone_ramp"], np.float64))
+    nr = rule.get("no_raise_cls") or {}
+    b.lines(p + "no_raise_cls", list(nr))
+    b.array(p + "no_raise_cls_below", np.asarray([float(v) for v in nr.values()], np.float64))
 
 
 def _projection(b: Bundle, prefix: str, name: str, calib: Path) -> bool:

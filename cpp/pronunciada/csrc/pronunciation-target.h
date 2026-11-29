@@ -20,6 +20,11 @@ struct TargetSound {
   // acceptable variants: (ipa, log prior); an empty ipa = may be dropped
   std::vector<std::pair<std::string, double>> alts;
   bool nucleus = false;
+  // Korean obstruents: 1 tense (fortis), 0 lax; -1 = not marked
+  int32_t tense = -1;
+  // Japanese, Italian, German: "long" / "short" when the prompt fixes the
+  // length; empty = not fixed
+  std::string length;
   int32_t word = 0;
   int32_t syllable = 0;
 };

@@ -6,6 +6,7 @@ set(sources
   pronunciation-calibrator.cc
   pronunciation-delivery.cc
   pronunciation-features.cc
+  pronunciation-heads.cc
   pronunciation-lattice.cc
   pronunciation-pitch.cc
   pronunciation-prosody.cc

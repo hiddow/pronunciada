@@ -307,6 +307,9 @@ bool ParseTarget(const std::string &json, Target *t, std::string *error) {
         if (s.ipa.empty()) return fail("a sound has no 'ipa'");
         const Json *nuc = ph.Find("nucleus");
         s.nucleus = nuc && nuc->kind == Json::kBool && nuc->b;
+        const Json *tense = ph.Find("tense");
+        if (tense && tense->kind == Json::kBool) s.tense = tense->b ? 1 : 0;
+        s.length = Str(ph.Find("length"));
         s.word = wi;
         s.syllable = si;
         if (const Json *alts = ph.Find("alts")) {

@@ -17,6 +17,7 @@
 #include "pronunciada/csrc/pronunciation-bundle.h"
 #include "pronunciada/csrc/pronunciation-calibrator.h"
 #include "pronunciada/csrc/pronunciation-features.h"
+#include "pronunciada/csrc/pronunciation-heads.h"
 #include "pronunciada/csrc/pronunciation-scorer.h"
 #include "pronunciada/csrc/pronunciation-prosody.h"
 #include "pronunciada/csrc/pronunciation-sentence-head.h"
@@ -115,6 +116,11 @@ class PronunciationScorer::Impl {
   std::vector<double> prosody_word_coef_;  // empty: no word-level factor
   double prosody_word_c_len_ = 0.0;
   double prosody_word_c_str_ = 0.0;
+  // per-sound channels on the internal layers
+  ContrastHeads heads_;
+  SoundIdentity identity_;
+  bool has_identity_ = false;
+
   // human-scale scores (config.delivery)
   struct Projection {
     std::vector<std::string> layers;  // "enc1", or "enc1.std" for half of it

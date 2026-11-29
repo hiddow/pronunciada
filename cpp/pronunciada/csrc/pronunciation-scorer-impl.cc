@@ -174,11 +174,34 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
     prosody_word_c_str_ = b.Scalar("prosody_word/c_str");
   }
   // ---- human-scale scores
-  delivery_ = config.delivery && b.Has("layers/keys");
-  if (delivery_) {
+  if (b.Has("layers/keys")) {
     std::vector<std::string> keys = b.Lines("layers/keys");
     std::vector<std::string> outs = b.Lines("layers/outputs");
     for (size_t k = 0; k != keys.size(); ++k) layer_output_[keys[k]] = outs[k];
+  }
+  // ---- per-sound heads: they read encoder stacks 1, 3 and 5
+  heads_.Load(b);
+  has_identity_ = identity_.Load(b);
+  if ((!heads_.Empty() || has_identity_) && model_) {
+    for (const char *k : {"enc1", "enc3", "enc5"}) {
+      const std::string &name = layer_output_.at(k);
+      if (!model_->HasOutput(name)) {
+        fprintf(stderr,
+                "pronunciada: the model file does not declare the internal layer "
+                "'%s'; the contrast and identity heads are skipped. Use the "
+                "scoring copy of the model (model.q4.scoring.onnx).\n",
+                name.c_str());
+        heads_ = ContrastHeads();
+        has_identity_ = false;
+        break;
+      }
+      if (std::find(layers_.begin(), layers_.end(), name) == layers_.end()) {
+        layers_.push_back(name);
+      }
+    }
+  }
+  delivery_ = config.delivery && b.Has("layers/keys");
+  if (delivery_) {
     has_word_score_ = b.Has("model/word_score/num");
     if (has_word_score_) {
       word_score_.Load(b, "word_score");
@@ -660,6 +683,45 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       zs[i] = Minimum(zs[i], cap[i]);
     }
   }
+  // ---- the per-sound heads on the internal layers
+  SoundVectors sv;
+  std::vector<double> id_s;
+  std::vector<std::string> id_cls;
+  if ((!heads_.Empty() || has_identity_) && acoustic && n) {
+    std::vector<const std::vector<float> *> L;
+    std::vector<int32_t> D;
+    for (const char *k : {"enc1", "enc3", "enc5"}) {
+      auto it = acoustic->layers.find(layer_output_.at(k));
+      if (it == acoustic->layers.end()) break;
+      L.push_back(&it->second);
+      D.push_back(acoustic->layer_dim.at(layer_output_.at(k)));
+    }
+    if (L.size() == 3) {
+      sv.num_sounds = n;
+      sv.dim = D[0] + D[1] + D[2];
+      sv.v.resize(static_cast<size_t>(n) * sv.dim);
+      std::vector<std::pair<int32_t, int32_t>> win = SoundWindows(ev, T);
+      for (int32_t i = 0; i != n; ++i) {
+        float *o = &sv.v[static_cast<size_t>(i) * sv.dim];
+        for (size_t l = 0; l != 3; ++l) {
+          MeanFrames(*L[l], D[l], win[i].first, win[i].second, o);
+          o += D[l];
+        }
+      }
+      sv.SetContext();
+    }
+  }
+  if (sv.num_sounds && !heads_.Empty()) {
+    // composed with the shown log-odds (and the contrast evidence) by the minimum
+    std::vector<double> hz = heads_.CapColumn(target, sv);
+    for (int32_t i = 0; i != n; ++i) {
+      if (!IsFinite(hz[i])) continue;
+      zl[i] = Minimum(zl[i], hz[i]);
+      zs[i] = Minimum(zs[i], hz[i]);
+      cap[i] = IsFinite(cap[i]) ? std::min(cap[i], hz[i]) : hz[i];
+    }
+  }
+  if (sv.num_sounds && has_identity_) identity_.Evidence(target, sv, &id_s, &id_cls);
   // ---- tones and word stress, from the audio and the alignment
   PitchTrack track;
   std::vector<SyllableProsody> tones;
@@ -1172,8 +1234,14 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
       }
     }
     double p_con = 1.0;
-    if (ContrastWordFactor(cap, tw.first_sound, tw.end_sound, s, &p_con)) {
-      prob *= p_con;
+    bool has_con = ContrastWordFactor(cap, tw.first_sound, tw.end_sound, s, &p_con);
+    if (has_con) prob *= p_con;
+    if (!id_s.empty()) {
+      // which sound was said: the identity rule moves the word probability
+      std::vector<double> ws(id_s.begin() + tw.first_sound, id_s.begin() + tw.end_sound);
+      std::vector<std::string> wc(id_cls.begin() + tw.first_sound, id_cls.begin() + tw.end_sound);
+      double tone = is_tone && !pp.empty() && !prosody_word_coef_.empty() ? w.tone_prob : -1.0;
+      prob = identity_.ApplyWord(ws, wc, prob, s, w.sounds_prob, tone, has_con ? p_con : -1.0);
     }
     w.present_prob = PresentProb(llr_del, tw.first_sound, tw.end_sound);
     prob = prob * w.present_prob;
