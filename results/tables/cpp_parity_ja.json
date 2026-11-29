@@ -1,0 +1,539 @@
+{
+ "lang": "ja",
+ "tone": true,
+ "package": "1.1.5",
+ "clips": [
+  "fleurs-ja-train-10058409367003216197",
+  "fleurs-ja-train-12280586358230111829",
+  "fleurs-ja-train-12880749590166424318",
+  "fleurs-ja-train-13265867231025121904",
+  "fleurs-ja-train-13401525009735550952",
+  "fleurs-ja-train-13534860874479021632",
+  "fleurs-ja-train-13539407653655772890",
+  "fleurs-ja-train-13721113742909575479",
+  "fleurs-ja-train-13979664038588606745",
+  "fleurs-ja-train-14390919952576835097",
+  "fleurs-ja-train-14729832051748775527",
+  "fleurs-ja-train-15030209769589729996",
+  "fleurs-ja-train-15307423225007553022",
+  "fleurs-ja-train-15867492849278944479",
+  "fleurs-ja-train-15993567702070031201",
+  "fleurs-ja-train-166659959402531384",
+  "fleurs-ja-train-16701742377735456670",
+  "fleurs-ja-train-16726198148231652250",
+  "fleurs-ja-train-16794028733920817068",
+  "fleurs-ja-train-17426673359642738130",
+  "fleurs-ja-train-11347548210936829854",
+  "fleurs-ja-train-1150631315982704159",
+  "fleurs-ja-train-16418146596871861275",
+  "fleurs-ja-train-15161949523191769936",
+  "fleurs-ja-train-10040589373554525482",
+  "fleurs-ja-train-17250980450801881438",
+  "fleurs-ja-train-12161003672945351275",
+  "fleurs-ja-train-16448075983604878257",
+  "fleurs-ja-train-11365885688642588387",
+  "fleurs-ja-train-13525668062749108784",
+  "fleurs-ja-train-15123521399549127139",
+  "fleurs-ja-train-14672954431106796171",
+  "fleurs-ja-train-16025345522231025805",
+  "fleurs-ja-train-15418854034398443789",
+  "fleurs-ja-train-1539840457443634654",
+  "fleurs-ja-train-11336355332451105996",
+  "fleurs-ja-train-10861064436199252824",
+  "fleurs-ja-train-15244084129699379955",
+  "fleurs-ja-train-16839407793754876766",
+  "fleurs-ja-train-15446365273112248925",
+  "fleurs-ja-train-13133650394957108074",
+  "fleurs-ja-train-10578208898589612725",
+  "fleurs-ja-train-10494132954937184935",
+  "fleurs-ja-train-11452207005274581803",
+  "fleurs-ja-train-11631238625610388196",
+  "fleurs-ja-train-14199052506087560089",
+  "fleurs-ja-train-12369034127727768622",
+  "fleurs-ja-train-15315767406915444774",
+  "fleurs-ja-train-10990354916820713439",
+  "fleurs-ja-train-12128498100172288566",
+  "fleurs-ja-train-13115187112484587457",
+  "fleurs-ja-train-142063931953132533",
+  "fleurs-ja-train-16661534825277187140",
+  "fleurs-ja-train-14518070861677437522",
+  "fleurs-ja-train-13380110062982599592",
+  "fleurs-ja-train-16318817723670615806",
+  "fleurs-ja-train-15900265010456519296",
+  "fleurs-ja-train-16881082420712652103",
+  "fleurs-ja-train-1608995130472521991",
+  "fleurs-ja-train-11608581959769082672"
+ ],
+ "python_config": "Scorer(lang, frontend=False): the default product, nothing switched off",
+ "summary": {
+  "e2e": {
+   "rows": {
+    "sentence probability": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: accuracy (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: fluency (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: prosody (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: total (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: nativeness": {
+     "values": 60,
+     "max": 4.385380947269368e-15,
+     "mean": 4.200343776498509e-16,
+     "over_tol": 0
+    },
+    "word score (0-10)": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: length factor": {
+     "values": 1465,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: length": {
+     "values": 4024,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound score (0-2)": {
+     "values": 6102,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 1664,
+     "max": 2.5354625107776307e-06,
+     "mean": 3.3055840828651692e-09,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.076256618150485e-12,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.0762567637057816e-12,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.076256618150485e-12,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 22144,
+    "timestamp_mismatch": 0,
+    "heard": 6102,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 2.5354625107776307e-06,
+   "tol": 0.0001,
+   "pass": true,
+   "clips_over_tol": 0,
+   "python_self_unstable_clips": 1,
+   "python_self_max": [
+    3.079920229964728e-08,
+    7.779702826393731e-08,
+    2.5862728525449796e-07,
+    6.800436774812013e-07,
+    4.0440392923279944e-08,
+    3.7310247136268515e-07,
+    9.04097069875931e-07,
+    7.804956370094374e-08,
+    1.6382637457734717e-07,
+    5.7436196132520934e-08,
+    2.0111676402034817e-07,
+    5.509991574115247e-08,
+    2.0744796569438506e-07,
+    1.2169697159447601e-06,
+    3.4065804621619122e-09,
+    2.680374403540853e-07,
+    2.9278180253000663e-06,
+    3.4804872695026745e-07,
+    2.444765568876406e-07,
+    1.6775254485512647e-07,
+    7.965180607305555e-07,
+    1.7846661093390281e-07,
+    1.287070823974279e-06,
+    7.949569522658351e-07,
+    4.508249942247744e-07,
+    6.980036448833715e-08,
+    6.700984822582967e-08,
+    6.224575596069926e-07,
+    1.0516804471727426e-07,
+    5.113491201580445e-07,
+    7.189691009212851e-08,
+    1.9739524703688005e-07,
+    8.732997171800871e-07,
+    1.6623876830657025e-07,
+    1.480094524719533e-08,
+    1.9514690829947057e-07,
+    3.454210310005479e-07,
+    2.7073603370286747e-07,
+    0.006307674978018762,
+    1.392077911832601e-07,
+    3.222834407123898e-07,
+    7.638032817336438e-08,
+    9.383942378704546e-08,
+    1.9583726551530845e-07,
+    3.106421120335767e-08,
+    7.121366951690078e-08,
+    3.068600040734282e-08,
+    6.676274175443364e-07,
+    3.4990870534379326e-08,
+    1.3283108790673737e-07,
+    3.8099428700810734e-07,
+    5.846436823553347e-08,
+    1.1009799560923739e-07,
+    1.5996292601627715e-07,
+    3.799716568053668e-07,
+    1.9479024182533777e-07,
+    1.7195771251365954e-07,
+    8.032331244578472e-08,
+    3.3930584641961303e-07,
+    1.5976474243561967e-07
+   ]
+  },
+  "direct": {
+   "rows": {
+    "sentence probability": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: accuracy (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: fluency (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: prosody (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: total (0-1)": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sentence: nativeness": {
+     "values": 60,
+     "max": 4.385380947269368e-15,
+     "mean": 4.200343776498509e-16,
+     "over_tol": 0
+    },
+    "word score (0-10)": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: length factor": {
+     "values": 1465,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: length": {
+     "values": 4024,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound score (0-2)": {
+     "values": 6102,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 1664,
+     "max": 2.5354625107776307e-06,
+     "mean": 3.3055840828651692e-09,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 1664,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.076256618150485e-12,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.0762567637057816e-12,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 6102,
+     "max": 3.0931238681475293e-09,
+     "mean": 1.076256618150485e-12,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 22144,
+    "timestamp_mismatch": 0,
+    "heard": 6102,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 2.5354625107776307e-06,
+   "tol": 0.0001,
+   "pass": true,
+   "clips_over_tol": 0
+  }
+ },
+ "gap_to_product": {
+  "rows": {
+   "sentence probability": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: accuracy (0-1)": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: fluency (0-1)": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: prosody (0-1)": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: total (0-1)": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sentence: nativeness": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word score (0-10)": {
+    "values": 1664,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: length factor": {
+    "values": 1465,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: length": {
+    "values": 4024,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound score (0-2)": {
+    "values": 6102,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word probability": {
+    "values": 1664,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: sounds": {
+    "values": 1664,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: was it said": {
+    "values": 1664,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound probability": {
+    "values": 6102,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: lenient": {
+    "values": 6102,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: strict": {
+    "values": 6102,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   }
+  },
+  "other": {
+   "timestamps": 22144,
+   "timestamp_mismatch": 0,
+   "heard": 6102,
+   "heard_mismatch": 0,
+   "omitted_mismatch": 0,
+   "tone_heard_mismatch": 0,
+   "missing": 0
+  },
+  "max": 0.0,
+  "tol": 0.0001,
+  "pass": true
+ },
+ "per_clip_max": {
+  "e2e": [
+   0.0,
+   6.661338147750939e-16,
+   4.440892098500626e-16,
+   3.3306690738754696e-16,
+   2.220446049250313e-16,
+   1.887379141862766e-15,
+   1.1102230246251565e-16,
+   2.0274313061729998e-07,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   2.220446049250313e-16,
+   2.6645352591003757e-15,
+   0.0,
+   3.0931238681475293e-09,
+   8.412897553045084e-07,
+   1.0025686682756108e-09,
+   1.1102230246251565e-16,
+   8.431152442867074e-10,
+   1.205988263697222e-07,
+   1.1102230246251565e-16,
+   5.551115123125783e-17,
+   1.1102230246251565e-16,
+   1.1224702761714056e-06,
+   2.220446049250313e-16,
+   1.83227834016364e-08,
+   3.3861802251067274e-15,
+   0.0,
+   1.1102230246251565e-16,
+   0.0,
+   2.319450298493564e-09,
+   8.023591272290909e-09,
+   0.0,
+   0.0,
+   2.220446049250313e-16,
+   3.3306690738754696e-16,
+   3.3306690738754696e-16,
+   2.5354625107776307e-06,
+   4.440892098500626e-16,
+   3.047004198605818e-08,
+   2.220446049250313e-16,
+   4.440892098500626e-16,
+   4.571404699227344e-09,
+   0.0,
+   2.220446049250313e-16,
+   0.0,
+   2.5141363135805506e-07,
+   2.220446049250313e-16,
+   1.1102230246251565e-16,
+   2.220446049250313e-16,
+   0.0,
+   1.099121290648597e-07,
+   4.385380947269368e-15,
+   2.220446049250313e-16,
+   7.766067500192264e-08,
+   1.1102230246251565e-16,
+   9.803612699421649e-09,
+   8.164907971952573e-09,
+   1.1102230246251565e-16
+  ]
+ },
+ "cpp_seconds": {
+  "e2e": 9.233953667106107
+ },
+ "audio_seconds": 707.52
+}
