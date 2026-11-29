@@ -18,7 +18,22 @@ from .audio import fbank, load_audio
 from .text.ipa import load_tokens
 
 HF_URL = "https://huggingface.co/anyspeech/{name}/resolve/main/{file}"
-PRECISION_FILES = {"fp32": "model.onnx", "fp16": "model.fp16.onnx", "int8": "model.int8.onnx"}
+PRECISION_FILES = {"fp32": "model.onnx", "fp16": "model.fp16.onnx", "int8": "model.int8.onnx", "q4": "model.q4.onnx"}
+# Files that are not in ZIPA's own repository: {(model, file): (address, SHA-256)}; the address names
+# one commit, so the bytes cannot change, and the download is checked against the SHA-256.
+# model.q4.onnx (52 MB) is ZIPA's model.onnx with the weights of its matrix multiplications stored
+# in 4 or 8 bits (MatMulNBits, layer by layer; the arithmetic stays 32-bit float), the other weights
+# in float16 and six identical tables merged: bench/opt/wquant.py, recipe
+# bench/opt/wq_recipes/wq-u52.json, tests in results/small_model_2026-11-29.md. CC BY 4.0, as ZIPA.
+OWN_FILES = {
+    ("zipa-small-crctc-500k", "model.q4.onnx"): (
+        "https://huggingface.co/kimitonatsu/pronunciada/resolve/5859863ba5b627e5690c5ac707be723af2ea2f7f/"
+        "zipa-small-crctc-500k/model.q4.onnx",
+        "17156f4e9342140d795fc24f65637a51109a0c5f4958771801f5fbfa4dc042d5"),
+}
+# ONNX Runtime versions older than this cannot run the precision's file (measured: 1.18 to 1.21
+# refuse to load 8-bit MatMulNBits, 1.22 fails on its first run; 1.23.0 and later agree to the bit).
+MIN_ORT = {"q4": (1, 23)}
 NON_SPEECH = 4                  # ids 0..3: <blk> <sos/eos> <unk> ▁
 MIN_FBANK_FRAMES = 9            # model needs >= 9 input frames to emit one output frame
 SILENCE_FEAT = float(np.log(np.finfo(np.float32).eps))   # log-mel value of digital silence
@@ -649,7 +664,7 @@ def cache_root(cache_dir: str | None = None) -> str:
     return cache_dir or os.environ.get("PRONUNCIADA_CACHE") or os.path.expanduser("~/.cache/pronunciada")
 
 
-def _download(url: str, dest: str) -> None:
+def _download(url: str, dest: str, sha256: str | None = None) -> None:
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     part = dest + ".part"
     import urllib.request          # only when downloading: ~14 ms of import time otherwise
@@ -661,6 +676,9 @@ def _download(url: str, dest: str) -> None:
             if not chunk:
                 break
             f.write(chunk)
+    if sha256 is not None and _sha256(part) != sha256:
+        os.remove(part)
+        raise ValueError(f"{os.path.basename(dest)}: the download does not match its recorded SHA-256")
     os.replace(part, dest)
 
 
@@ -675,8 +693,28 @@ def ensure_model_file(name: str, file: str, cache_dir: str | None = None) -> str
                 return restore_download(name, prec, cache_dir)
             except (OSError, ValueError):
                 pass
-        _download(HF_URL.format(name=name, file=file), path)
+        own = OWN_FILES.get((name, file))
+        if own is not None:
+            _download(own[0], path, sha256=own[1])
+        elif file == PRECISION_FILES["q4"]:
+            raise ValueError(f"precision 'q4' is not available for the model {name!r}")
+        else:
+            _download(HF_URL.format(name=name, file=file), path)
     return path
+
+
+def check_runtime(precision: str, ort_version: str) -> None:
+    """Raise a plain error when the installed ONNX Runtime is too old for the precision's file."""
+    need = MIN_ORT.get(precision)
+    if need is None:
+        return
+    import re
+
+    have = tuple(int(x) for x in re.findall(r"\d+", ort_version)[:2])
+    if have < need:
+        raise RuntimeError(
+            f"precision={precision!r} needs onnxruntime {need[0]}.{need[1]} or newer (installed: {ort_version}). "
+            f"Upgrade it (pip install -U onnxruntime) or use precision='int8' or 'fp32'.")
 
 
 class AcousticModel:
@@ -702,6 +740,7 @@ class AcousticModel:
         self.name, self.precision = name, precision
         model_path = backbone_file()
         if model_path is None:
+            check_runtime(precision, ort.__version__)
             try:
                 model_path = backbone_model_file(name, precision, cache_dir)   # the one file of the cache
             except Exception:  # noqa: BLE001  (cannot build / write it: use the download as before)

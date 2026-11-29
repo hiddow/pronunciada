@@ -15,6 +15,12 @@
    "notes": "fp32; same attribution"
   },
   {
+   "file": "model.q4.onnx",
+   "licence": "CC-BY-4.0",
+   "source": "huggingface.co/kimitonatsu/pronunciada (zipa-small-crctc-500k/model.q4.onnx), a modified copy of huggingface.co/anyspeech/zipa-small-crctc-500k model.onnx",
+   "notes": "matrix-multiplication weights in 4 or 8 bits (MatMulNBits), other weights float16, six identical tables merged; bench/opt/wquant.py, recipe wq-u52; same attribution"
+  },
+  {
    "file": "tokens.txt",
    "licence": "CC-BY-4.0",
    "source": "huggingface.co/anyspeech/zipa-small-crctc-500k (identical to pronunciada/data/zipa_tokens.txt)",

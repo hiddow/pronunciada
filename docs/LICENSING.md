@@ -34,6 +34,7 @@ Short version:
 | model | where | license | attribution | notes |
 |---|---|---|---|---|
 | ZIPA `anyspeech/zipa-small-crctc-500k` (64 M parameters; `model.onnx` 248 MB, `model.int8.onnx` 67 MB) | downloaded on first use from huggingface.co into `~/.cache/pronunciada/models/` | CC BY 4.0 (model card checked 2026-11-17) | Zhu et al., "ZIPA: A family of efficient models for multilingual phone recognition", github.com/lingjzhu/zipa | `pronunciada/data/zipa_tokens.txt` is the model's token list (same license). `acoustic.add_graph_outputs` exposes internal layers as extra ONNX outputs in memory; the downloaded file is not redistributed. The `-ns-` ZIPA variants are CC BY-NC-SA and are never used. |
+| `model.q4.onnx` (52 MB), a modified copy of ZIPA's `model.onnx`: matrix-multiplication weights stored in 4 or 8 bits, other weights in float16, six identical tables merged (`bench/opt/wquant.py`, recipe `wq-u52`) | downloaded on first use of `precision="q4"` from huggingface.co/kimitonatsu/pronunciada (one fixed commit, checked against its SHA-256) | CC BY 4.0, as the original | same attribution as ZIPA; the changes are described next to the file and in `results/small_model_2026-11-29.md` | the only model file this project redistributes; CC BY 4.0 allows modified copies with attribution and a statement of changes |
 | Models trained for this project (everything in `pronunciada/data/` outside `lex/`) | in the package | Apache-2.0 (project), subject to §2–§3 | — | trained on the data listed in §2 |
 
 ## 2. Shipped data files and what they were fitted on

@@ -53,8 +53,9 @@ Pronunciada uses [ZIPA](https://huggingface.co/anyspeech/zipa-small-crctc-500k) 
 | `length/` | Japanese vowel length. |
 | `coach/` | Small classifiers on ZIPA's intermediate layers for consonant contrasts, such as Korean tense consonants. They feed the coaching tips. |
 | `native/` | Accepted native variants per language. |
+| `zipa-small-crctc-500k/` | `model.q4.onnx`, a 52 MB copy of ZIPA with its weights stored in 4 or 8 bits. Pronunciada loads it with `precision="q4"`. The folder's README says what was changed. |
 
-The same files ship inside the pip package, so there is nothing to download from here; the pip package always has the current ones. ZIPA itself is downloaded from the anyspeech repository at first use.
+The small models ship inside the pip package, so there is nothing to download by hand; the pip package always has the current ones. ZIPA itself is downloaded from the anyspeech repository at first use. Only the 52 MB copy is downloaded from here, when `precision="q4"` is asked for.
 
 ## Use
 
@@ -90,7 +91,7 @@ One of those tests runs the same way in all 10 languages. A native recording is 
 
 ![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](https://raw.githubusercontent.com/moglearn/pronunciada/main/docs/assets/chart-detection.png)
 
-These results use the full 260 MB model. The 71 MB model scores 0.827 overall where the full model scores 0.830, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. A request to Azure for a nine-second sentence took about two seconds.
+These results use the full 260 MB model. Two smaller models can be loaded instead. The 71 MB model is the fastest and scores 0.827 overall where the full model scores 0.830, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. The 52 MB model, new in 1.1.4, scores 0.831 and keeps the full model's 55 wins and no loss against Azure, but is slower: about 60 ms with four threads and 125 ms with one ([how it was made and tested](https://github.com/moglearn/pronunciada/blob/main/results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took about two seconds.
 
 ![Time to score a 9-second recording: Pronunciada 0.33 s on the laptop with one CPU thread, Azure 2.34 s for the request to the cloud and back.](https://raw.githubusercontent.com/moglearn/pronunciada/main/docs/assets/chart-speed.png)
 
@@ -120,7 +121,7 @@ The design is described in [docs/DESIGN.md](https://github.com/moglearn/pronunci
 
 ## License
 
-The code and most of these files are Apache-2.0. The Italian, Portuguese and Russian adapters (`adapters/it.npz`, `pt.npz`, `ru.npz`) were trained towards pronunciation dictionaries derived from Wiktionary and are CC BY-SA 4.0. ZIPA is CC BY 4.0 (Zhu et al., ACL 2025). The corpora each file was fitted on are listed in [docs/LICENSING.md](https://github.com/moglearn/pronunciada/blob/main/docs/LICENSING.md).
+The code and most of these files are Apache-2.0. The Italian, Portuguese and Russian adapters (`adapters/it.npz`, `pt.npz`, `ru.npz`) were trained towards pronunciation dictionaries derived from Wiktionary and are CC BY-SA 4.0. ZIPA is CC BY 4.0 (Zhu et al., ACL 2025), and so is the modified copy of it in `zipa-small-crctc-500k/`. The corpora each file was fitted on are listed in [docs/LICENSING.md](https://github.com/moglearn/pronunciada/blob/main/docs/LICENSING.md).
 
 Azure is a trademark of Microsoft. This project is not affiliated with or endorsed by Microsoft.
 

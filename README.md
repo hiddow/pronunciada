@@ -96,7 +96,7 @@ One of those tests runs the same way in all 10 languages. A native recording is 
 
 ![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.979 and 0.966, Japanese 0.977 and 0.919, Spanish 0.995 and 0.942, French 0.990 and 0.937, German 0.979 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.913 and 0.909, Korean 0.974 and 0.937.](docs/assets/chart-detection.png)
 
-These results use the full 260 MB model. The 71 MB model scores 0.827 overall where the full model scores 0.830, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. A request to Azure for a nine-second sentence took about two seconds.
+These results use the full 260 MB model. Two smaller models can be loaded instead. The 71 MB model is the fastest and scores 0.827 overall where the full model scores 0.830, a difference that is not significant. On an Apple M3 Pro it scores a 3.4-second sentence in about 40 ms with four CPU threads and 65 ms with one, and uses about 0.3 GB of memory. The 52 MB model, new in 1.1.4, scores 0.831 and keeps the full model's 55 wins and no loss against Azure, but is slower: about 60 ms with four threads and 125 ms with one ([how it was made and tested](results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took about two seconds.
 
 ![Time to score a 9-second recording: Pronunciada 0.33 s on the laptop with one CPU thread, Azure 2.34 s for the request to the cloud and back.](docs/assets/chart-speed.png)
 
@@ -129,7 +129,7 @@ To score more than one recording, create a `Scorer` once:
 ```python
 from pronunciada import Scorer
 
-scorer = Scorer("zh")                    # Scorer("en", precision="int8") loads the 71 MB model
+scorer = Scorer("zh")                    # precision="int8" loads the 71 MB model, "q4" the 52 MB one
 result = scorer.score("clip.wav", "我家有四口人")
 ```
 

@@ -1,0 +1,2590 @@
+{
+ "date": "2026-11-29",
+ "commit": "f1742cb",
+ "note": "Held-out checks of the weight-quantised backbones (bench/opt/wquant.py). learner = bench.learnerbench.report without L3HK (17,047 recordings), paired against the full model; gate = bench.opt.gate against a full-model baseline at the same commit (416 rows, 356 with a paired test).",
+ "builds": {
+  "wq-u52": {
+   "bytes": 52322306,
+   "sha1": "0497284dc8151ede36a21c6d361497c52ffec1f0",
+   "learner": {
+    "overall": {
+     "full": {
+      "value": 0.8302
+     },
+     "shipped_71MB": {
+      "value": 0.8266,
+      "full_minus": 0.0035,
+      "p": 0.259
+     },
+     "build": {
+      "value": 0.8307,
+      "full_minus": -0.0005,
+      "p": 0.784
+     }
+    },
+    "per_language": {
+     "de": {
+      "full": 0.9073,
+      "shipped_71MB": 0.9012,
+      "build": 0.9033
+     },
+     "en": {
+      "full": 0.8541,
+      "shipped_71MB": 0.8511,
+      "build": 0.8539
+     },
+     "es": {
+      "full": 0.8167,
+      "shipped_71MB": 0.8186,
+      "build": 0.8161
+     },
+     "fr": {
+      "full": 0.9047,
+      "shipped_71MB": 0.8914,
+      "build": 0.9047
+     },
+     "it": {
+      "full": 0.7375,
+      "shipped_71MB": 0.7371,
+      "build": 0.7448
+     },
+     "zh": {
+      "full": 0.7607,
+      "shipped_71MB": 0.7604,
+      "build": 0.7613
+     }
+    },
+    "rows_with_paired_test": 68,
+    "build_significantly_worse": 1,
+    "build_significantly_better": 2,
+    "build_significant_rows": [
+     {
+      "test": "speechocean762 test",
+      "metric": "Pearson",
+      "unit": "word",
+      "value": 0.674,
+      "full_minus": -0.0024,
+      "p": 0.0288
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "Pearson",
+      "unit": "sentence accuracy",
+      "value": 0.6343,
+      "full_minus": -0.0022,
+      "p": 0.0408
+     },
+     {
+      "test": "LeaP de: later reading minus first reading, same sentences",
+      "metric": "speaker_mean_diff",
+      "unit": "de/leap_prepost",
+      "value": 0.0117,
+      "full_minus": 0.0013,
+      "p": 0.0056
+     }
+    ],
+    "shipped_71MB_significantly_worse_same_rows": 6,
+    "shipped_71MB_significantly_better_same_rows": 0
+   },
+   "gate": {
+    "failing_checks_strict": 17,
+    "failing_checks_budget": 14,
+    "rows": 416,
+    "rows_paired": 356,
+    "rows_moved": 266,
+    "chance": {
+     "rows_with_paired_p": 356,
+     "expected_p_below_0.05_by_chance": 17.8,
+     "observed_p_below_0.05": 5,
+     "expected_worse_and_p_below_0.05": 8.9,
+     "observed_worse_and_p_below_0.05": 3
+    },
+    "rows_failing_or_significant_or_class_change": [
+     {
+      "key": "speechocean762|en|words",
+      "base": 0.67166,
+      "cand": 0.67402,
+      "delta": 0.00235,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.02997,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|en|far AUC",
+      "base": 0.99556,
+      "cand": 0.99551,
+      "delta": -5e-05,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.85315,
+      "fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|zh|far AUC",
+      "base": 0.99191,
+      "cand": 0.99154,
+      "delta": -0.00038,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.04396,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.044, delta -0.0004 [-0.0010, -0.0000])"
+      ],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|zh|near AUC",
+      "base": 0.97886,
+      "cand": 0.97984,
+      "delta": 0.00098,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.02398,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|zh|far right word",
+      "base": 0.9,
+      "cand": 0.87333,
+      "delta": -0.02667,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.03397,
+      "fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)",
+       "significantly worse than the baseline (paired, p = 0.034, delta -0.0267 [-0.0533, -0.0067])"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|zh|native false alarms",
+      "base": 0.02764,
+      "cand": 0.02801,
+      "delta": 0.00037,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.75524,
+      "fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|it|near AUC",
+      "base": 0.98257,
+      "cand": 0.98279,
+      "delta": 0.00022,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.5954,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|it|near hit@5 %",
+      "base": 0.90667,
+      "cand": 0.91333,
+      "delta": 0.00667,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.87313,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ko|far right word",
+      "base": 0.97333,
+      "cand": 0.98,
+      "delta": 0.00667,
+      "cat_base": "level",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.7033,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "cv-real test A|en|en/A",
+      "base": 0.7541,
+      "cand": 0.75065,
+      "delta": -0.00345,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.27786,
+      "fails": [
+       "detection AUC drops by 0.0034 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0034 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|zh|zh-TW/A",
+      "base": 0.89192,
+      "cand": 0.88975,
+      "delta": -0.00217,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.41779,
+      "fails": [
+       "detection AUC drops by 0.0022 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0022 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|de|de/A",
+      "base": 0.84305,
+      "cand": 0.83956,
+      "delta": -0.00349,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.26087,
+      "fails": [
+       "detection AUC drops by 0.0035 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0035 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|ru|ru/A",
+      "base": 0.7964,
+      "cand": 0.79168,
+      "delta": -0.00472,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.2029,
+      "fails": [
+       "detection AUC drops by 0.0047 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0047 (> 0.002)"
+      ]
+     },
+     {
+      "key": "natives accepted|ja|sentences accepted",
+      "base": 0.9925,
+      "cand": 0.99,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|de|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ja|clips with a pronunciation tip",
+      "base": 0.244,
+      "cand": 0.248,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.85457,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|fr|clips with a pronunciation tip",
+      "base": 0.3,
+      "cand": 0.304,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.81559,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|it|clips with a pronunciation tip",
+      "base": 0.112,
+      "cand": 0.12,
+      "delta": 0.008,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.23988,
+      "fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|pt|clips with a pronunciation tip",
+      "base": 0.096,
+      "cand": 0.104,
+      "delta": 0.008,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.54173,
+      "fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ko|clips with a pronunciation tip",
+      "base": 0.228,
+      "cand": 0.24,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.09995,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ko|tips per clip",
+      "base": 0.268,
+      "cand": 0.284,
+      "delta": 0.016,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.04298,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.043, delta +0.0160 [+0.0040, +0.0320])"
+      ],
+      "budget_fails": []
+     }
+    ]
+   }
+  },
+  "wq-s55": {
+   "bytes": 53409151,
+   "sha1": "343867431266020ee5afc416a988c153eb38bfa7",
+   "learner": {
+    "overall": {
+     "full": {
+      "value": 0.8302
+     },
+     "shipped_71MB": {
+      "value": 0.8266,
+      "full_minus": 0.0035,
+      "p": 0.259
+     },
+     "build": {
+      "value": 0.8325,
+      "full_minus": -0.0023,
+      "p": 0.188
+     }
+    },
+    "per_language": {
+     "de": {
+      "full": 0.9073,
+      "shipped_71MB": 0.9012,
+      "build": 0.9098
+     },
+     "en": {
+      "full": 0.8541,
+      "shipped_71MB": 0.8511,
+      "build": 0.8541
+     },
+     "es": {
+      "full": 0.8167,
+      "shipped_71MB": 0.8186,
+      "build": 0.8186
+     },
+     "fr": {
+      "full": 0.9047,
+      "shipped_71MB": 0.8914,
+      "build": 0.9045
+     },
+     "it": {
+      "full": 0.7375,
+      "shipped_71MB": 0.7371,
+      "build": 0.7467
+     },
+     "zh": {
+      "full": 0.7607,
+      "shipped_71MB": 0.7604,
+      "build": 0.7612
+     }
+    },
+    "rows_with_paired_test": 68,
+    "build_significantly_worse": 4,
+    "build_significantly_better": 2,
+    "build_significant_rows": [
+     {
+      "test": "speechocean762 test",
+      "metric": "Pearson",
+      "unit": "sentence accuracy",
+      "value": 0.7957,
+      "full_minus": -0.0014,
+      "p": 0.0484
+     },
+     {
+      "test": "L2-ARCTIC test",
+      "metric": "F1",
+      "unit": "sound, own operating point",
+      "value": 0.107,
+      "full_minus": -0.0005,
+      "p": 0.031
+     },
+     {
+      "test": "Speech Accent Archive (<= 30 s): native vs learner, same paragraph",
+      "metric": "AUC",
+      "unit": "en/saa",
+      "value": 0.8613,
+      "full_minus": 0.0069,
+      "p": 0.0098
+     },
+     {
+      "test": "Speech Accent Archive (<= 30 s): native vs learner, same paragraph",
+      "metric": "speaker_AUC",
+      "unit": "en/saa",
+      "value": 0.8613,
+      "full_minus": 0.0069,
+      "p": 0.0074
+     },
+     {
+      "test": "Speech Accent Archive, all clips (ours only)",
+      "metric": "AUC",
+      "unit": "en/saa_all",
+      "value": 0.8841,
+      "full_minus": 0.0048,
+      "p": 0.0102
+     },
+     {
+      "test": "Speech Accent Archive, all clips (ours only)",
+      "metric": "speaker_AUC",
+      "unit": "en/saa_all",
+      "value": 0.8841,
+      "full_minus": 0.0048,
+      "p": 0.0072
+     }
+    ],
+    "shipped_71MB_significantly_worse_same_rows": 6,
+    "shipped_71MB_significantly_better_same_rows": 0
+   },
+   "gate": {
+    "failing_checks_strict": 22,
+    "failing_checks_budget": 19,
+    "rows": 416,
+    "rows_paired": 356,
+    "rows_moved": 258,
+    "chance": {
+     "rows_with_paired_p": 356,
+     "expected_p_below_0.05_by_chance": 17.8,
+     "observed_p_below_0.05": 6,
+     "expected_worse_and_p_below_0.05": 8.9,
+     "observed_worse_and_p_below_0.05": 3
+    },
+    "rows_failing_or_significant_or_class_change": [
+     {
+      "key": "learner errors|en|EpaDB test",
+      "base": 0.72287,
+      "cand": 0.72386,
+      "delta": 0.00098,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.02198,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "coaching|en|precision at 'eager' recall",
+      "base": 0.55998,
+      "cand": 0.55496,
+      "delta": -0.00503,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.00599,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.00599, delta -0.0050 [-0.0085, -0.0014])"
+      ],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|en|far AUC",
+      "base": 0.99556,
+      "cand": 0.99552,
+      "delta": -4e-05,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.75724,
+      "fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|zh|near AUC",
+      "base": 0.97886,
+      "cand": 0.97981,
+      "delta": 0.00095,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.04196,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|zh|far right word",
+      "base": 0.9,
+      "cand": 0.87333,
+      "delta": -0.02667,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.02597,
+      "fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)",
+       "significantly worse than the baseline (paired, p = 0.026, delta -0.0267 [-0.0533, -0.0067])"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|zh|native false alarms",
+      "base": 0.02764,
+      "cand": 0.02838,
+      "delta": 0.00074,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.28771,
+      "fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|ja|native false alarms",
+      "base": 0.02773,
+      "cand": 0.02825,
+      "delta": 0.00052,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (significant)",
+      "p": 0.51748,
+      "fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|it|near hit@5 %",
+      "base": 0.90667,
+      "cand": 0.91333,
+      "delta": 0.00667,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.87113,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ru|near AUC",
+      "base": 0.91256,
+      "cand": 0.91448,
+      "delta": 0.00191,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.00599,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ko|far right word",
+      "base": 0.97333,
+      "cand": 0.98,
+      "delta": 0.00667,
+      "cat_base": "level",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.7033,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "cv-real test A|en|en/A",
+      "base": 0.7541,
+      "cand": 0.74882,
+      "delta": -0.00528,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.09695,
+      "fails": [
+       "detection AUC drops by 0.0053 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0053 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|zh|zh-CN/A",
+      "base": 0.76824,
+      "cand": 0.76399,
+      "delta": -0.00424,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "level",
+      "p": 0.1929,
+      "fails": [
+       "detection AUC drops by 0.0042 (> 0.002)",
+       "Azure tally class ahead (not significant) -> level"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0042 (> 0.002)",
+       "Azure tally class ahead (not significant) -> level"
+      ]
+     },
+     {
+      "key": "cv-real test A|it|it/A",
+      "base": 0.76746,
+      "cand": 0.76453,
+      "delta": -0.00293,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.36182,
+      "fails": [
+       "detection AUC drops by 0.0029 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0029 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|pt|pt/A",
+      "base": 0.73028,
+      "cand": 0.7271,
+      "delta": -0.00318,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.4008,
+      "fails": [
+       "detection AUC drops by 0.0032 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0032 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|ru|ru/A",
+      "base": 0.7964,
+      "cand": 0.79348,
+      "delta": -0.00292,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.43278,
+      "fails": [
+       "detection AUC drops by 0.0029 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0029 (> 0.002)"
+      ]
+     },
+     {
+      "key": "natives accepted|ja|sentences accepted",
+      "base": 0.9925,
+      "cand": 0.99,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|fr|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|ko|sentences accepted",
+      "base": 0.98691,
+      "cand": 0.98429,
+      "delta": -0.00262,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.26 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.26 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|en|clips with a pronunciation tip",
+      "base": 0.256,
+      "cand": 0.268,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.22189,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|fr|clips with a pronunciation tip",
+      "base": 0.3,
+      "cand": 0.312,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.38481,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|de|clips with a pronunciation tip",
+      "base": 0.144,
+      "cand": 0.168,
+      "delta": 0.024,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.04398,
+      "fails": [
+       "native false alarms rise by 2.40 points (> 0.1)",
+       "significantly worse than the baseline (paired, p = 0.044, delta +0.0240 [+0.0040, +0.0480])"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 2.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|it|clips with a pronunciation tip",
+      "base": 0.112,
+      "cand": 0.116,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.76162,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|pt|clips with a pronunciation tip",
+      "base": 0.096,
+      "cand": 0.108,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.23388,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ko|clips with a pronunciation tip",
+      "base": 0.228,
+      "cand": 0.24,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.23988,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     }
+    ]
+   }
+  },
+  "wq-s50": {
+   "bytes": 48584929,
+   "sha1": "c7eebed6d68b39852896204fd09c590007427d74",
+   "learner": {
+    "overall": {
+     "full": {
+      "value": 0.8302
+     },
+     "shipped_71MB": {
+      "value": 0.8266,
+      "full_minus": 0.0035,
+      "p": 0.259
+     },
+     "build": {
+      "value": 0.8314,
+      "full_minus": -0.0012,
+      "p": 0.529
+     }
+    },
+    "per_language": {
+     "de": {
+      "full": 0.9073,
+      "shipped_71MB": 0.9012,
+      "build": 0.9026
+     },
+     "en": {
+      "full": 0.8541,
+      "shipped_71MB": 0.8511,
+      "build": 0.8539
+     },
+     "es": {
+      "full": 0.8167,
+      "shipped_71MB": 0.8186,
+      "build": 0.8195
+     },
+     "fr": {
+      "full": 0.9047,
+      "shipped_71MB": 0.8914,
+      "build": 0.9049
+     },
+     "it": {
+      "full": 0.7375,
+      "shipped_71MB": 0.7371,
+      "build": 0.7458
+     },
+     "zh": {
+      "full": 0.7607,
+      "shipped_71MB": 0.7604,
+      "build": 0.7616
+     }
+    },
+    "rows_with_paired_test": 68,
+    "build_significantly_worse": 1,
+    "build_significantly_better": 4,
+    "build_significant_rows": [
+     {
+      "test": "speechocean762 test",
+      "metric": "Pearson",
+      "unit": "word",
+      "value": 0.6747,
+      "full_minus": -0.0031,
+      "p": 0.0052
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "Pearson",
+      "unit": "sentence accuracy",
+      "value": 0.6355,
+      "full_minus": -0.0034,
+      "p": 0.0116
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "Spearman",
+      "unit": "sentence accuracy",
+      "value": 0.639,
+      "full_minus": -0.0025,
+      "p": 0.0092
+     },
+     {
+      "test": "LeaP de: later reading minus first reading, same sentences",
+      "metric": "speaker_mean_diff",
+      "unit": "de/leap_prepost",
+      "value": 0.0117,
+      "full_minus": 0.0014,
+      "p": 0.0244
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "C",
+      "unit": "sentence accuracy",
+      "value": 0.7616,
+      "full_minus": -0.0009,
+      "p": 0.0242
+     }
+    ],
+    "shipped_71MB_significantly_worse_same_rows": 6,
+    "shipped_71MB_significantly_better_same_rows": 0
+   },
+   "gate": {
+    "failing_checks_strict": 17,
+    "failing_checks_budget": 16,
+    "rows": 416,
+    "rows_paired": 356,
+    "rows_moved": 274,
+    "chance": {
+     "rows_with_paired_p": 356,
+     "expected_p_below_0.05_by_chance": 17.8,
+     "observed_p_below_0.05": 6,
+     "expected_worse_and_p_below_0.05": 8.9,
+     "observed_worse_and_p_below_0.05": 1
+    },
+    "rows_failing_or_significant_or_class_change": [
+     {
+      "key": "speechocean762|en|words",
+      "base": 0.67166,
+      "cand": 0.67473,
+      "delta": 0.00307,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.00999,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "learner errors|en|EpaDB test",
+      "base": 0.72287,
+      "cand": 0.72409,
+      "delta": 0.00121,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.01399,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "OMPAL|zh|sentence accuracy",
+      "base": 0.63212,
+      "cand": 0.63551,
+      "delta": 0.00338,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.01899,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "tone swaps|zh|right word blamed",
+      "base": 0.3,
+      "cand": 0.29333,
+      "delta": -0.00667,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (significant)",
+      "p": 0.74525,
+      "fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|en|far AUC",
+      "base": 0.99556,
+      "cand": 0.99559,
+      "delta": 3e-05,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.77323,
+      "fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|zh|near AUC",
+      "base": 0.97886,
+      "cand": 0.97944,
+      "delta": 0.00058,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.17782,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|zh|far right word",
+      "base": 0.9,
+      "cand": 0.88,
+      "delta": -0.02,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.23576,
+      "fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|ja|native false alarms",
+      "base": 0.02773,
+      "cand": 0.02799,
+      "delta": 0.00026,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (significant)",
+      "p": 0.85914,
+      "fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|de|native false alarms",
+      "base": 0.03392,
+      "cand": 0.03168,
+      "delta": -0.00224,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.004,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|it|near hit@5 %",
+      "base": 0.90667,
+      "cand": 0.91333,
+      "delta": 0.00667,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.79321,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ru|near AUC",
+      "base": 0.91256,
+      "cand": 0.91609,
+      "delta": 0.00353,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.00799,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ko|far right word",
+      "base": 0.97333,
+      "cand": 0.98,
+      "delta": 0.00667,
+      "cat_base": "level",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.7033,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "cv-real test A|en|en/A",
+      "base": 0.7541,
+      "cand": 0.74885,
+      "delta": -0.00525,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.18591,
+      "fails": [
+       "detection AUC drops by 0.0052 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0052 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|zh|zh-CN/A",
+      "base": 0.76824,
+      "cand": 0.76292,
+      "delta": -0.00532,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.09595,
+      "fails": [
+       "detection AUC drops by 0.0053 (> 0.002)",
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0053 (> 0.002)",
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ]
+     },
+     {
+      "key": "cv-real test A|de|de/A",
+      "base": 0.84305,
+      "cand": 0.838,
+      "delta": -0.00505,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.27286,
+      "fails": [
+       "detection AUC drops by 0.0051 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0051 (> 0.002)"
+      ]
+     },
+     {
+      "key": "natives accepted|ja|sentences accepted",
+      "base": 0.9925,
+      "cand": 0.99,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|de|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|pt|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|fr|clips with a pronunciation tip",
+      "base": 0.3,
+      "cand": 0.304,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.84658,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|de|clips with a pronunciation tip",
+      "base": 0.144,
+      "cand": 0.156,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.35882,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|pt|clips with a pronunciation tip",
+      "base": 0.096,
+      "cand": 0.1,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.77161,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ru|clips with a pronunciation tip",
+      "base": 0.384,
+      "cand": 0.396,
+      "delta": 0.012,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.41479,
+      "fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.20 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ko|clips with a pronunciation tip",
+      "base": 0.228,
+      "cand": 0.244,
+      "delta": 0.016,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.23588,
+      "fails": [
+       "native false alarms rise by 1.60 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.60 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on learners (ompal)|zh|b_pron_tips_right",
+      "base": 0.73913,
+      "cand": 0.6875,
+      "delta": -0.05163,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.04898,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.049, delta -0.0516 [-0.1150, -0.0015])"
+      ],
+      "budget_fails": []
+     }
+    ]
+   }
+  },
+  "wq-s45": {
+   "bytes": 43519622,
+   "sha1": "5fb7a348fa6e9bffc45547badb0cf8ddb17f2f92",
+   "learner": {
+    "overall": {
+     "full": {
+      "value": 0.8302
+     },
+     "shipped_71MB": {
+      "value": 0.8266,
+      "full_minus": 0.0035,
+      "p": 0.259
+     },
+     "build": {
+      "value": 0.8335,
+      "full_minus": -0.0033,
+      "p": 0.147
+     }
+    },
+    "per_language": {
+     "de": {
+      "full": 0.9073,
+      "shipped_71MB": 0.9012,
+      "build": 0.9076
+     },
+     "en": {
+      "full": 0.8541,
+      "shipped_71MB": 0.8511,
+      "build": 0.8535
+     },
+     "es": {
+      "full": 0.8167,
+      "shipped_71MB": 0.8186,
+      "build": 0.8263
+     },
+     "fr": {
+      "full": 0.9047,
+      "shipped_71MB": 0.8914,
+      "build": 0.9056
+     },
+     "it": {
+      "full": 0.7375,
+      "shipped_71MB": 0.7371,
+      "build": 0.7464
+     },
+     "zh": {
+      "full": 0.7607,
+      "shipped_71MB": 0.7604,
+      "build": 0.7617
+     }
+    },
+    "rows_with_paired_test": 68,
+    "build_significantly_worse": 0,
+    "build_significantly_better": 4,
+    "build_significant_rows": [
+     {
+      "test": "EpaDB test",
+      "metric": "AUC",
+      "unit": "sound",
+      "value": 0.7558,
+      "full_minus": -0.0011,
+      "p": 0.0048
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "Pearson",
+      "unit": "sentence accuracy",
+      "value": 0.6367,
+      "full_minus": -0.0045,
+      "p": 0.0158
+     },
+     {
+      "test": "OMPAL test (Mandarin, French L1)",
+      "metric": "Spearman",
+      "unit": "sentence accuracy",
+      "value": 0.6395,
+      "full_minus": -0.003,
+      "p": 0.038
+     },
+     {
+      "test": "OMPAL test learners: teacher sentence accuracy",
+      "metric": "C",
+      "unit": "zh/ompal",
+      "value": 0.6407,
+      "full_minus": -0.0027,
+      "p": 0.024
+     }
+    ],
+    "shipped_71MB_significantly_worse_same_rows": 6,
+    "shipped_71MB_significantly_better_same_rows": 0
+   },
+   "gate": {
+    "failing_checks_strict": 18,
+    "failing_checks_budget": 16,
+    "rows": 416,
+    "rows_paired": 356,
+    "rows_moved": 286,
+    "chance": {
+     "rows_with_paired_p": 356,
+     "expected_p_below_0.05_by_chance": 17.8,
+     "observed_p_below_0.05": 6,
+     "expected_worse_and_p_below_0.05": 8.9,
+     "observed_worse_and_p_below_0.05": 2
+    },
+    "rows_failing_or_significant_or_class_change": [
+     {
+      "key": "learner errors|en|EpaDB test",
+      "base": 0.72287,
+      "cand": 0.72491,
+      "delta": 0.00204,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.004,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "OMPAL|zh|sentence accuracy",
+      "base": 0.63212,
+      "cand": 0.63665,
+      "delta": 0.00453,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.01699,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "tone swaps|zh|right word blamed",
+      "base": 0.3,
+      "cand": 0.29333,
+      "delta": -0.00667,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (significant)",
+      "p": 0.74525,
+      "fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|en|near AUC",
+      "base": 0.98434,
+      "cand": 0.98322,
+      "delta": -0.00113,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.01199,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.012, delta -0.0011 [-0.0021, -0.0003])"
+      ],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|zh|far right word",
+      "base": 0.9,
+      "cand": 0.88667,
+      "delta": -0.01333,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.45754,
+      "fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class ahead (not significant) -> behind (not significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|ja|near AUC",
+      "base": 0.97687,
+      "cand": 0.97605,
+      "delta": -0.00083,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.01598,
+      "fails": [
+       "significantly worse than the baseline (paired, p = 0.016, delta -0.0008 [-0.0018, -0.0001])"
+      ],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ja|native false alarms",
+      "base": 0.02773,
+      "cand": 0.02773,
+      "delta": 0.0,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (significant)",
+      "p": 1.0,
+      "fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ],
+      "budget_fails": [
+       "Azure tally class behind (not significant) -> behind (significant)"
+      ]
+     },
+     {
+      "key": "swap benchmark|es|native false alarms",
+      "base": 0.013,
+      "cand": 0.01219,
+      "delta": -0.00081,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.38761,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|de|native false alarms",
+      "base": 0.03392,
+      "cand": 0.03072,
+      "delta": -0.0032,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (significant)",
+      "p": 0.004,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|it|near hit@5 %",
+      "base": 0.90667,
+      "cand": 0.92,
+      "delta": 0.01333,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 1.0,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|pt|native false alarms",
+      "base": 0.01923,
+      "cand": 0.02041,
+      "delta": 0.00118,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "level",
+      "p": 0.11389,
+      "fails": [
+       "native false alarms rise by 0.12 points (> 0.1)",
+       "Azure tally class ahead (not significant) -> level"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.12 points (> 0.1)",
+       "Azure tally class ahead (not significant) -> level"
+      ]
+     },
+     {
+      "key": "swap benchmark|ru|near AUC",
+      "base": 0.91256,
+      "cand": 0.91638,
+      "delta": 0.00381,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.04396,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "swap benchmark|ko|far right word",
+      "base": 0.97333,
+      "cand": 0.98,
+      "delta": 0.00667,
+      "cat_base": "level",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.7033,
+      "fails": [],
+      "budget_fails": []
+     },
+     {
+      "key": "cv-real test A|en|en/A",
+      "base": 0.7541,
+      "cand": 0.74745,
+      "delta": -0.00665,
+      "cat_base": "ahead (significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.12894,
+      "fails": [
+       "detection AUC drops by 0.0067 (> 0.002)",
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0067 (> 0.002)",
+       "Azure tally class ahead (significant) -> ahead (not significant)"
+      ]
+     },
+     {
+      "key": "cv-real test A|zh|zh-CN/A",
+      "base": 0.76824,
+      "cand": 0.76509,
+      "delta": -0.00314,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.4038,
+      "fails": [
+       "detection AUC drops by 0.0031 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0031 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|zh|zh-TW/A",
+      "base": 0.89192,
+      "cand": 0.88772,
+      "delta": -0.0042,
+      "cat_base": "ahead (not significant)",
+      "cat_cand": "ahead (not significant)",
+      "p": 0.18691,
+      "fails": [
+       "detection AUC drops by 0.0042 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0042 (> 0.002)"
+      ]
+     },
+     {
+      "key": "cv-real test A|ru|ru/A",
+      "base": 0.7964,
+      "cand": 0.78992,
+      "delta": -0.00648,
+      "cat_base": "behind (not significant)",
+      "cat_cand": "behind (not significant)",
+      "p": 0.15392,
+      "fails": [
+       "detection AUC drops by 0.0065 (> 0.002)"
+      ],
+      "budget_fails": [
+       "detection AUC drops by 0.0065 (> 0.002)"
+      ]
+     },
+     {
+      "key": "natives accepted|de|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "natives accepted|ru|sentences accepted",
+      "base": 0.99,
+      "cand": 0.9875,
+      "delta": -0.0025,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": null,
+      "fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native acceptance falls by 0.25 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|fr|clips with a pronunciation tip",
+      "base": 0.3,
+      "cand": 0.304,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.81759,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|it|clips with a pronunciation tip",
+      "base": 0.112,
+      "cand": 0.116,
+      "delta": 0.004,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.73963,
+      "fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.40 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|pt|clips with a pronunciation tip",
+      "base": 0.096,
+      "cand": 0.104,
+      "delta": 0.008,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.55372,
+      "fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 0.80 points (> 0.1)"
+      ]
+     },
+     {
+      "key": "coaching tips on natives|ko|clips with a pronunciation tip",
+      "base": 0.228,
+      "cand": 0.244,
+      "delta": 0.016,
+      "cat_base": null,
+      "cat_cand": null,
+      "p": 0.24588,
+      "fails": [
+       "native false alarms rise by 1.60 points (> 0.1)"
+      ],
+      "budget_fails": [
+       "native false alarms rise by 1.60 points (> 0.1)"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "shipped_71MB": {
+  "gate": {
+   "failing_checks_strict": 56,
+   "failing_checks_budget": 40,
+   "rows": 416,
+   "rows_paired": 356,
+   "rows_moved": 328,
+   "chance": {
+    "rows_with_paired_p": 356,
+    "expected_p_below_0.05_by_chance": 17.8,
+    "observed_p_below_0.05": 26,
+    "expected_worse_and_p_below_0.05": 8.9,
+    "observed_worse_and_p_below_0.05": 16
+   },
+   "rows_failing_or_significant_or_class_change": [
+    {
+     "key": "speechocean762|en|sentence accuracy",
+     "base": 0.7943,
+     "cand": 0.78963,
+     "delta": -0.00467,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.00599,
+     "fails": [
+      "speechocean762 Pearson drops by 0.0047 (> 0.002)",
+      "significantly worse than the baseline (paired, p = 0.00599, delta -0.0047 [-0.0084, -0.0016])"
+     ],
+     "budget_fails": [
+      "speechocean762 Pearson drops by 0.0047 (> 0.002)"
+     ]
+    },
+    {
+     "key": "learner errors|en|L2-ARCTIC test",
+     "base": 0.7124,
+     "cand": 0.71031,
+     "delta": -0.00208,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.04196,
+     "fails": [
+      "detection AUC drops by 0.0021 (> 0.002)",
+      "significantly worse than the baseline (paired, p = 0.042, delta -0.0021 [-0.0036, -0.0002])"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0021 (> 0.002)"
+     ]
+    },
+    {
+     "key": "learner errors|en|EpaDB test",
+     "base": 0.72287,
+     "cand": 0.7188,
+     "delta": -0.00407,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.002,
+     "fails": [
+      "detection AUC drops by 0.0041 (> 0.002)",
+      "significantly worse than the baseline (paired, p = 0.002, delta -0.0041 [-0.0061, -0.0021])"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0041 (> 0.002)"
+     ]
+    },
+    {
+     "key": "coaching|en|precision at 'balanced' recall",
+     "base": 0.67301,
+     "cand": 0.6902,
+     "delta": 0.01719,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.002,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "coaching|en|precision at 'eager' recall",
+     "base": 0.55998,
+     "cand": 0.57374,
+     "delta": 0.01375,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.002,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "coaching|en|precision-recall AUC",
+     "base": 0.57047,
+     "cand": 0.56551,
+     "delta": -0.00496,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.00599,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.00599, delta -0.0050 [-0.0083, -0.0016])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "swap benchmark|en|far AUC",
+     "base": 0.99556,
+     "cand": 0.99548,
+     "delta": -8e-05,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.8951,
+     "fails": [
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ],
+     "budget_fails": [
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ]
+    },
+    {
+     "key": "swap benchmark|en|native false alarms",
+     "base": 0.0271,
+     "cand": 0.02968,
+     "delta": 0.00258,
+     "cat_base": "behind (not significant)",
+     "cat_cand": "behind (significant)",
+     "p": 0.12587,
+     "fails": [
+      "native false alarms rise by 0.26 points (> 0.1)",
+      "Azure tally class behind (not significant) -> behind (significant)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 0.26 points (> 0.1)",
+      "Azure tally class behind (not significant) -> behind (significant)"
+     ]
+    },
+    {
+     "key": "swap benchmark|zh|far right word",
+     "base": 0.9,
+     "cand": 0.88667,
+     "delta": -0.01333,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "behind (not significant)",
+     "p": 0.67732,
+     "fails": [
+      "Azure tally class ahead (not significant) -> behind (not significant)"
+     ],
+     "budget_fails": [
+      "Azure tally class ahead (not significant) -> behind (not significant)"
+     ]
+    },
+    {
+     "key": "swap benchmark|zh|native false alarms",
+     "base": 0.02764,
+     "cand": 0.03022,
+     "delta": 0.00258,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.10989,
+     "fails": [
+      "native false alarms rise by 0.26 points (> 0.1)",
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 0.26 points (> 0.1)",
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ]
+    },
+    {
+     "key": "swap benchmark|ja|far AUC",
+     "base": 0.99649,
+     "cand": 0.9957,
+     "delta": -0.00078,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.004,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.004, delta -0.0008 [-0.0016, -0.0002])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "swap benchmark|es|native false alarms",
+     "base": 0.013,
+     "cand": 0.01435,
+     "delta": 0.00135,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.2038,
+     "fails": [
+      "native false alarms rise by 0.14 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 0.14 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "swap benchmark|fr|native false alarms",
+     "base": 0.01913,
+     "cand": 0.02046,
+     "delta": 0.00133,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "level",
+     "p": 0.47153,
+     "fails": [
+      "native false alarms rise by 0.13 points (> 0.1)",
+      "Azure tally class ahead (not significant) -> level"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 0.13 points (> 0.1)",
+      "Azure tally class ahead (not significant) -> level"
+     ]
+    },
+    {
+     "key": "swap benchmark|ko|native false alarms",
+     "base": 0.01756,
+     "cand": 0.02146,
+     "delta": 0.0039,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.08392,
+     "fails": [
+      "native false alarms rise by 0.39 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 0.39 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "cv-real test B|en|en/B",
+     "base": 0.78396,
+     "cand": 0.77118,
+     "delta": -0.01278,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": null,
+     "fails": [
+      "detection AUC drops by 0.0128 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0128 (> 0.002)"
+     ]
+    },
+    {
+     "key": "cv-real test A|zh|zh-CN/A",
+     "base": 0.76824,
+     "cand": 0.76536,
+     "delta": -0.00287,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.57671,
+     "fails": [
+      "detection AUC drops by 0.0029 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0029 (> 0.002)"
+     ]
+    },
+    {
+     "key": "cv-real test A|zh|zh-TW/A",
+     "base": 0.89192,
+     "cand": 0.88633,
+     "delta": -0.0056,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.30385,
+     "fails": [
+      "detection AUC drops by 0.0056 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0056 (> 0.002)"
+     ]
+    },
+    {
+     "key": "cv-real test A|es|es/A",
+     "base": 0.76932,
+     "cand": 0.76397,
+     "delta": -0.00536,
+     "cat_base": "ahead (not significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.49175,
+     "fails": [
+      "detection AUC drops by 0.0054 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0054 (> 0.002)"
+     ]
+    },
+    {
+     "key": "cv-real test A|fr|fr/A",
+     "base": 0.78924,
+     "cand": 0.7837,
+     "delta": -0.00555,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (significant)",
+     "p": 0.35782,
+     "fails": [
+      "detection AUC drops by 0.0055 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0055 (> 0.002)"
+     ]
+    },
+    {
+     "key": "cv-real test A|de|de/A",
+     "base": 0.84305,
+     "cand": 0.8317,
+     "delta": -0.01135,
+     "cat_base": "ahead (significant)",
+     "cat_cand": "ahead (not significant)",
+     "p": 0.13193,
+     "fails": [
+      "detection AUC drops by 0.0114 (> 0.002)",
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0114 (> 0.002)",
+      "Azure tally class ahead (significant) -> ahead (not significant)"
+     ]
+    },
+    {
+     "key": "cv-real test A|ru|ru/A",
+     "base": 0.7964,
+     "cand": 0.78522,
+     "delta": -0.01118,
+     "cat_base": "behind (not significant)",
+     "cat_cand": "behind (not significant)",
+     "p": 0.11294,
+     "fails": [
+      "detection AUC drops by 0.0112 (> 0.002)"
+     ],
+     "budget_fails": [
+      "detection AUC drops by 0.0112 (> 0.002)"
+     ]
+    },
+    {
+     "key": "natives accepted|en|words accepted",
+     "base": 0.97867,
+     "cand": 0.97741,
+     "delta": -0.00125,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.13 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.13 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|zh|sentences accepted",
+     "base": 0.995,
+     "cand": 0.99,
+     "delta": -0.005,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.50 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.50 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ja|words accepted",
+     "base": 0.97134,
+     "cand": 0.96893,
+     "delta": -0.00241,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.24 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.24 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|es|words accepted",
+     "base": 0.99262,
+     "cand": 0.99068,
+     "delta": -0.00194,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.19 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.19 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|de|words accepted",
+     "base": 0.97235,
+     "cand": 0.96944,
+     "delta": -0.00292,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.29 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.29 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|de|sentences accepted",
+     "base": 0.99,
+     "cand": 0.985,
+     "delta": -0.005,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.50 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.50 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|it|words accepted",
+     "base": 0.98739,
+     "cand": 0.986,
+     "delta": -0.00139,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.14 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.14 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ru|sounds accepted",
+     "base": 0.98718,
+     "cand": 0.98611,
+     "delta": -0.00107,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.11 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.11 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ru|words accepted",
+     "base": 0.97938,
+     "cand": 0.97673,
+     "delta": -0.00264,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.26 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.26 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ru|sentences accepted",
+     "base": 0.99,
+     "cand": 0.9875,
+     "delta": -0.0025,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.25 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.25 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ko|words accepted",
+     "base": 0.98191,
+     "cand": 0.9791,
+     "delta": -0.00281,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.28 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.28 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "natives accepted|ko|sentences accepted",
+     "base": 0.98691,
+     "cand": 0.98168,
+     "delta": -0.00524,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": null,
+     "fails": [
+      "native acceptance falls by 0.52 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.52 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "contrast audit|en|v_w | said w, expected v | sound_hit5",
+     "base": 0.9,
+     "cand": 0.975,
+     "delta": 0.075,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.002,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|ja|s_sh | said s, expected ʃ | word_hit5",
+     "base": 0.46667,
+     "cand": 0.4,
+     "delta": -0.06667,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.02499,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.025, delta -0.0667 [-0.1290, -0.0142])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|es|tap_trill | said trill, expected tap | sound_hit5",
+     "base": 0.69167,
+     "cand": 0.74167,
+     "delta": 0.05,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01999,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|de|m_n | said m, expected n | sound_hit5",
+     "base": 0.84167,
+     "cand": 0.9,
+     "delta": 0.05833,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.04098,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|pt|nasal | said nasal, expected oral | word_hit5",
+     "base": 0.24167,
+     "cand": 0.29167,
+     "delta": 0.05,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01499,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|pt|voicing | said voiced, expected voiceless | sound_hit5",
+     "base": 0.79167,
+     "cand": 0.83333,
+     "delta": 0.04167,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.03498,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|pt|s_sh | said s, expected ʃ | word_hit5",
+     "base": 0.92857,
+     "cand": 0.89286,
+     "delta": -0.03571,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.04798,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.048, delta -0.0357 [-0.0617, -0.0053])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|ru|final_devoicing | said devoiced, expected voiced | word_hit5",
+     "base": 0.20896,
+     "cand": 0.15672,
+     "delta": -0.05224,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.03598,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.036, delta -0.0522 [-0.0976, -0.0074])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "contrast audit|ko|aspiration | said aspirated, expected plain | sound_hit5",
+     "base": 0.83333,
+     "cand": 0.74167,
+     "delta": -0.09167,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.002,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.002, delta -0.0917 [-0.1949, -0.0504])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "length|ja|gemination:A>B word caught",
+     "base": 0.36937,
+     "cand": 0.33033,
+     "delta": -0.03904,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.03598,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.036, delta -0.0390 [-0.0819, -0.0031])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "length|ja|gemination:B>A sound caught",
+     "base": 0.99084,
+     "cand": 0.99467,
+     "delta": 0.00383,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01599,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "length|ja|gemination:B>A word caught",
+     "base": 0.76125,
+     "cand": 0.7875,
+     "delta": 0.02625,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01199,
+     "fails": [],
+     "budget_fails": []
+    },
+    {
+     "key": "length|ja|native word acceptance",
+     "base": 0.97134,
+     "cand": 0.96893,
+     "delta": -0.00241,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.02399,
+     "fails": [
+      "native acceptance falls by 0.24 points (> 0.1)",
+      "significantly worse than the baseline (paired, p = 0.024, delta -0.0024 [-0.0044, -0.0004])"
+     ],
+     "budget_fails": [
+      "native acceptance falls by 0.24 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|zh|clips with a pronunciation tip",
+     "base": 0.088,
+     "cand": 0.1,
+     "delta": 0.012,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.4068,
+     "fails": [
+      "native false alarms rise by 1.20 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 1.20 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|fr|clips with a pronunciation tip",
+     "base": 0.3,
+     "cand": 0.32,
+     "delta": 0.02,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.37281,
+     "fails": [
+      "native false alarms rise by 2.00 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 2.00 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|de|clips with a pronunciation tip",
+     "base": 0.144,
+     "cand": 0.176,
+     "delta": 0.032,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.08396,
+     "fails": [
+      "native false alarms rise by 3.20 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 3.20 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|pt|clips with a pronunciation tip",
+     "base": 0.096,
+     "cand": 0.128,
+     "delta": 0.032,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.05397,
+     "fails": [
+      "native false alarms rise by 3.20 points (> 0.1)"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 3.20 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|ru|clips with a pronunciation tip",
+     "base": 0.384,
+     "cand": 0.448,
+     "delta": 0.064,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01199,
+     "fails": [
+      "native false alarms rise by 6.40 points (> 0.1)",
+      "significantly worse than the baseline (paired, p = 0.012, delta +0.0640 [+0.0160, +0.1160])"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 6.40 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|ru|tips per clip",
+     "base": 0.496,
+     "cand": 0.6,
+     "delta": 0.104,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.005,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.005, delta +0.1040 [+0.0360, +0.1720])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "coaching tips on natives|ko|clips with a pronunciation tip",
+     "base": 0.228,
+     "cand": 0.28,
+     "delta": 0.052,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.03598,
+     "fails": [
+      "native false alarms rise by 5.20 points (> 0.1)",
+      "significantly worse than the baseline (paired, p = 0.036, delta +0.0520 [+0.0080, +0.1040])"
+     ],
+     "budget_fails": [
+      "native false alarms rise by 5.20 points (> 0.1)"
+     ]
+    },
+    {
+     "key": "coaching tips on natives|ko|tips per clip",
+     "base": 0.268,
+     "cand": 0.34,
+     "delta": 0.072,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01599,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.016, delta +0.0720 [+0.0160, +0.1280])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "coaching tips on learners (speechocean762)|en|a_marked_utts_with_pron_tip",
+     "base": 0.33087,
+     "cand": 0.31824,
+     "delta": -0.01263,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.01599,
+     "fails": [
+      "significantly worse than the baseline (paired, p = 0.016, delta -0.0126 [-0.0232, -0.0034])"
+     ],
+     "budget_fails": []
+    },
+    {
+     "key": "coaching tips on learners (speechocean762)|en|b_pron_tips_right",
+     "base": 0.69529,
+     "cand": 0.71579,
+     "delta": 0.0205,
+     "cat_base": null,
+     "cat_cand": null,
+     "p": 0.02499,
+     "fails": [],
+     "budget_fails": []
+    }
+   ]
+  }
+ },
+ "azure_tally_84": {
+  "order": "ahead significant / ahead n.s. / level / behind n.s. / behind significant",
+  "full": "55 / 17 / 1 / 11 / 0",
+  "shipped_71MB": "52 / 18 / 2 / 11 / 1",
+  "wq-u52": "55 / 18 / 0 / 11 / 0",
+  "wq-s55": "54 / 18 / 1 / 10 / 1",
+  "wq-s50": "55 / 17 / 0 / 10 / 2",
+  "wq-s45": "55 / 17 / 1 / 9 / 2"
+ },
+ "timing_ms_whole_scorer_english_3.45s_sentence_M3_Pro": {
+  "full": {
+   "threads4": 54,
+   "threads1": 105,
+   "peak_rss_mb": 501
+  },
+  "shipped_71MB": {
+   "threads4": 44,
+   "threads1": 70,
+   "peak_rss_mb": 323
+  },
+  "wq-u52": {
+   "threads4": 59,
+   "threads1": 125,
+   "peak_rss_mb": 293
+  }
+ },
+ "onnxruntime": {
+  "fails": [
+   "1.18.1",
+   "1.19.2",
+   "1.20.1",
+   "1.21.1",
+   "1.22.0"
+  ],
+  "runs_same_output": [
+   "1.23.0",
+   "1.23.2",
+   "1.24.4",
+   "1.26.0",
+   "1.28.0",
+   "1.30.0",
+   "1.32.0"
+  ]
+ }
+}

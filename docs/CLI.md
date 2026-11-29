@@ -73,7 +73,7 @@ Options:
 | `--json` | off | the full result as JSON (below) |
 | `--no-color` | off | plain text |
 | `--width` | terminal (max 100) | wrap width |
-| `--precision`, `--threads` | fp32, auto | ONNX Runtime options |
+| `--precision`, `--threads` | fp32, auto | model file: `fp32` (260 MB), `fp16`, `int8` (71 MB, fastest), `q4` (52 MB, needs ONNX Runtime 1.23+); CPU threads |
 
 Color is used only when stdout is a terminal, `--no-color` is not given and `NO_COLOR` is
 unset or empty (see no-color.org); `FORCE_COLOR=1` forces it on. Piped output never contains

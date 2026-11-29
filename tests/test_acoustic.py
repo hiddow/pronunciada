@@ -83,7 +83,7 @@ def test_batch_matches_single(acoustic_model, tts):
 
 
 @pytest.mark.model
-@pytest.mark.parametrize("precision", ["fp16", "int8"])
+@pytest.mark.parametrize("precision", ["fp16", "int8", "q4"])
 def test_quantised_models_agree(acoustic_model, tts, precision):
     from pronunciada.acoustic import model_cached
 

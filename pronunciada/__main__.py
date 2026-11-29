@@ -45,7 +45,7 @@ def _common(s) -> None:
 
 
 def _execution_options(s) -> None:
-    s.add_argument("--precision", default="fp32", choices=("fp32", "fp16", "int8"))
+    s.add_argument("--precision", default="fp32", choices=("fp32", "fp16", "int8", "q4"))
     s.add_argument("--threads", type=int, default=None, help="ONNX Runtime threads per model")
     s.add_argument("--device", default="cpu", choices=("cpu", "cuda"), help="acoustic model device")
 
