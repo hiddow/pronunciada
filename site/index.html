@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pronunciada: on-device pronunciation assessment with cloud-level accuracy</title>
-<meta name="description" content="Open-source pronunciation scoring for ten languages. It matches or beats Azure Pronunciation Assessment in 82 of 84 public benchmark comparisons and runs on a laptop CPU in about 50 ms per sentence.">
-<meta property="og:title" content="Pronunciada: on-device pronunciation assessment with cloud-level accuracy">
-<meta property="og:description" content="Open source, ten languages, about 50 ms per sentence on a laptop CPU. It matches or beats Azure Pronunciation Assessment in 82 of 84 public benchmark comparisons.">
+<title>Pronunciada: state-of-the-art pronunciation assessment that runs on your device</title>
+<meta name="description" content="Open-source pronunciation scoring for ten languages. On recordings of real learners it is more accurate than Azure, OpenPronounce, Lingolix, TonePerfect and Chivox, and it runs on a laptop CPU in about 50 ms per sentence.">
+<meta property="og:title" content="Pronunciada: state-of-the-art pronunciation assessment that runs on your device">
+<meta property="og:description" content="Open source, ten languages, about 50 ms per sentence on a laptop CPU. More accurate on real learner speech than Azure, OpenPronounce, Lingolix, TonePerfect and Chivox.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pronunciada.dev/">
 <meta property="og:image" content="https://pronunciada.dev/assets/social.jpg">
@@ -106,6 +106,7 @@ li{margin:0 0 12px;padding-left:4px}
 .tl{border-top:1px solid var(--rule);padding-top:14px}
 .tl-row{display:grid;grid-template-columns:112px 1fr 44px;gap:16px;align-items:center;height:38px}
 .tl-name{font-size:15.5px}
+.tl.sys .tl-row{grid-template-columns:186px 1fr 44px}
 .tl-bar{display:flex;gap:2px}
 .tl-bar i{display:block;height:24px;border-radius:6px;font:500 12.5px/24px var(--sans);font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
 .tl-bar i.own{color:#fff}
@@ -203,8 +204,8 @@ footer p{margin:0}
 
 <main>
 <p class="crumb">Open source · Apache-2.0</p>
-<h1>On-device pronunciation assessment with cloud-level accuracy.</h1>
-<p class="lead">Pronunciada is an open-source Python library that grades a language learner's speech sound by sound, in ten languages. It is the <a href="benchmarks/">state of the art for on-device pronunciation assessment</a>.</p>
+<h1>State-of-the-art pronunciation assessment that runs on your device.</h1>
+<p class="lead">Pronunciada is an open-source Python library that grades a language learner's speech sound by sound, in ten languages. On recordings of real learners it is <a href="benchmarks/">more accurate than every pronunciation-assessment system it was tested against</a>, cloud services included.</p>
 <div class="pills">
   <a class="pill dark" href="https://github.com/moglearn/pronunciada">Source on GitHub</a>
   <button class="pill light copy" type="button" data-copy="pip install pronunciada" aria-label="Copy the install command: pip install pronunciada"><code>pip install pronunciada</code><svg class="i-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.2"/></svg><svg class="i-done" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg><span class="sr" aria-live="polite"></span></button>
@@ -218,11 +219,22 @@ footer p{margin:0}
 </div>
 
 <!-- gen:stats -->
-<div class="stats"><div><b>84<small> of 84</small></b><span>comparisons level with or ahead of Azure</span></div><div><b>52<small> ms</small></b><span>per sentence on a laptop CPU</span></div><div><b>10</b><span>languages</span></div></div>
+<div class="stats"><div><b>119–0</b><span>significant wins and losses against five other systems</span></div><div><b>52<small> ms</small></b><span>per sentence on a laptop CPU</span></div><div><b>10</b><span>languages</span></div></div>
 <!-- /gen:stats -->
 
-<h2 id="benchmarks">Tested against Azure in ten languages</h2>
-<p>Most language-learning apps get their pronunciation scores from a cloud service, and the most widely used one is Microsoft Azure Pronunciation Assessment. The two were compared in all ten languages Pronunciada supports: English, Mandarin, Japanese, Spanish, French, German, Italian, Portuguese, Russian and Korean. There are 84 comparisons. Each is one measure on one public test set, with the same recordings and text given to both systems.</p>
+<h2 id="benchmarks">More accurate than every system we tested</h2>
+<p>Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. Pronunciada's overall score is significantly higher than every other system's.</p>
+<!-- gen:chart-systems -->
+<figure class="chart"><div class="ch-head"><figcaption>Overall score on real learner speech</figcaption><div class="ch-key"><span><i class="own"></i>Pronunciada</span><span><i></i>The other system</span></div></div><div class="ch-g"><div class="ch-name">OpenPronounce<small>English, Spanish, German, French, Italian</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:84.5%"></i></span><b>0.85</b></div><div class="ch-row"><span class="ch-track"><i style="width:67.4%"></i></span><b>0.67</b></div></div></div><div class="ch-g"><div class="ch-name">OpenPronounce distilled<small>English</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:85.4%"></i></span><b>0.85</b></div><div class="ch-row"><span class="ch-track"><i style="width:82.8%"></i></span><b>0.83</b></div></div></div><div class="ch-g"><div class="ch-name">Azure<small>English, Mandarin, Spanish</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:78.8%"></i></span><b>0.79</b></div><div class="ch-row"><span class="ch-track"><i style="width:68.1%"></i></span><b>0.68</b></div></div></div><div class="ch-g"><div class="ch-name">Lingolix<small>English, Spanish</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:80.2%"></i></span><b>0.80</b></div><div class="ch-row"><span class="ch-track"><i style="width:68.2%"></i></span><b>0.68</b></div></div></div><div class="ch-g"><div class="ch-name">TonePerfect<small>English, Mandarin, Spanish</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:78.8%"></i></span><b>0.79</b></div><div class="ch-row"><span class="ch-track"><i style="width:69.3%"></i></span><b>0.69</b></div></div></div><div class="ch-g"><div class="ch-name">Chivox<small>English, Mandarin</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:79.0%"></i></span><b>0.79</b></div><div class="ch-row"><span class="ch-track"><i style="width:67.9%"></i></span><b>0.68</b></div></div></div><p class="ch-foot">Higher is better. How often a system puts two learner recordings in the same order as human judges, averaged over the languages both systems cover and computed on the same recordings; 0.5 is chance. All six differences are statistically significant.</p></figure>
+<!-- /gen:chart-systems -->
+<p>Behind these scores are 163 single comparisons: one system, one measure, one test. Pronunciada is significantly better in 119 of them, and no system is significantly better than Pronunciada in any.</p>
+<!-- gen:chart-headtohead -->
+<figure class="chart"><div class="ch-head stack"><figcaption>Every comparison, by system</figcaption><div class="ch-key"><span><i class="own"></i>Pronunciada significantly better</span><span><i class="same"></i>No significant difference</span><span><i class="behind"></i>Other system significantly better</span></div></div><div class="tl sys"><div class="tl-row"><span class="tl-name">OpenPronounce</span><span class="tl-bar"><i class="own" style="width:65.52%">38</i><i class="same" style="width:34.48%">20</i></span><span class="tl-n">of 58</span></div><div class="tl-row"><span class="tl-name">Azure</span><span class="tl-bar"><i class="own" style="width:37.93%">22</i><i class="same" style="width:12.07%">7</i></span><span class="tl-n">of 29</span></div><div class="tl-row"><span class="tl-name">OpenPronounce distilled</span><span class="tl-bar"><i class="own" style="width:32.76%">19</i><i class="same" style="width:13.79%">8</i></span><span class="tl-n">of 27</span></div><div class="tl-row"><span class="tl-name">TonePerfect</span><span class="tl-bar"><i class="own" style="width:24.14%">14</i><i class="same" style="width:8.62%">5</i></span><span class="tl-n">of 19</span></div><div class="tl-row"><span class="tl-name">Chivox</span><span class="tl-bar"><i class="own" style="width:27.59%">16</i><i class="same" style="width:3.45%">2</i></span><span class="tl-n">of 18</span></div><div class="tl-row"><span class="tl-name">Lingolix</span><span class="tl-bar"><i class="own" style="width:17.24%">10</i><i class="same" style="width:3.45%">2</i></span><span class="tl-n">of 12</span></div></div><p class="ch-foot">163 comparisons on recordings of real learners: 119 significantly better, 44 with no significant difference, 0 significantly worse. Significance is from paired tests at p &lt; 0.05.</p></figure>
+<!-- /gen:chart-headtohead -->
+<p class="more"><a href="benchmarks/">Every test, table and confidence interval, and what the tests do not show →</a></p>
+
+<h2>Ten languages, against the most widely used cloud service</h2>
+<p>Most language-learning apps get their pronunciation scores from a cloud service, and the most widely used one is Microsoft Azure Pronunciation Assessment. Recordings of learners graded by experts are public for only a few languages, so Pronunciada and Azure were also compared in all ten languages Pronunciada supports: English, Mandarin, Japanese, Spanish, French, German, Italian, Portuguese, Russian and Korean. There are 84 comparisons. Each is one measure on one public test set, with the same recordings and text given to both systems.</p>
 <div class="langs">
   <ul>
     <li lang="en">English</li><li lang="zh">中文</li><li lang="ja">日本語</li><li lang="es">Español</li><li lang="fr">Français</li>
@@ -257,7 +269,7 @@ footer p{margin:0}
 <figure class="chart"><div class="ch-head"><figcaption>The same tests, against ZIPA alone</figcaption><div class="ch-key"><span><i class="own"></i>Pronunciada</span><span><i></i>ZIPA alone</span></div></div><div class="ch-g"><div class="ch-name">English sounds<small>agreement with expert scores</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:70.0%"></i></span><b>0.70</b></div><div class="ch-row"><span class="ch-track"><i style="width:43.4%"></i></span><b>0.43</b></div></div></div><div class="ch-g"><div class="ch-name">English sentences<small>agreement with expert scores</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:77.8%"></i></span><b>0.78</b></div><div class="ch-row"><span class="ch-track"><i style="width:58.3%"></i></span><b>0.58</b></div></div></div><div class="ch-g"><div class="ch-name">English mispronunciations<small>finding the sounds experts marked</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:71.2%"></i></span><b>0.71</b></div><div class="ch-row"><span class="ch-track"><i style="width:65.9%"></i></span><b>0.66</b></div></div></div><div class="ch-g"><div class="ch-name">Mandarin tones<small>finding the tones teachers marked</small></div><div class="ch-bars"><div class="ch-row own"><span class="ch-track"><i style="width:77.7%"></i></span><b>0.78</b></div><div class="ch-row"><span class="ch-track"><i style="width:55.2%"></i></span><b>0.55</b></div></div></div><p class="ch-foot">Higher is better. ZIPA alone is the unmodified model with the standard goodness-of-pronunciation score. All four differences are statistically significant.</p></figure>
 <!-- /gen:chart-zipa -->
 <p>Across 60 tests, Pronunciada is significantly better in 48 and significantly worse in none. The gap is widest for Mandarin tones, which ZIPA does not output. The full comparison is in the <a href="https://github.com/moglearn/pronunciada/blob/main/results/zipa_baseline.md">baseline write-up</a>.</p>
-<p class="more"><a href="benchmarks/">Real-learner benchmarks: a significantly higher overall multilingual score than Azure, OpenPronounce, Lingolix, TonePerfect and Chivox, with 119 significant wins and no significant loss →</a></p>
+
 
 <h2 id="how">How it works</h2>
 <p>Pronunciada compares the sounds a sentence should contain with the sounds a speech model hears in the recording. The figure follows one word from the learner recording in the video above.</p>

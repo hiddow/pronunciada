@@ -44,13 +44,24 @@ def diagram(width: int, height: int) -> str:
            f'viewBox="0 -40 {width} {height + 74}" style="display:block;overflow:visible">']
     # boundaries halfway between neighboring words
     bounds = [px(t0)] + [px((a["end"] + b["start"]) / 2) for a, b in zip(words, words[1:])] + [px(t1)]
+    # the numbers under short words would run into each other or under the dark panel of a flagged word:
+    # keep them MIN apart and clear of the panel, moving them as little as possible
+    MIN, HALF = 46.0, 19.0
+    centre = [(x0 + x1) / 2 for x0, x1 in zip(bounds, bounds[1:])]
+    num = list(centre)
+    for i in range(1, len(num)):
+        num[i] = max(num[i], num[i - 1] + MIN)
+    for i in range(len(num) - 2, -1, -1):
+        if words[i + 1]["prob"] < 0.5 <= words[i]["prob"]:
+            num[i] = min(num[i], bounds[i + 1] - HALF - 6)
+        num[i] = min(num[i], num[i + 1] - MIN)
     for w, x0, x1 in zip(words, bounds, bounds[1:]):
-        low = w["prob"] < 0.5
-        if low:
+        if w["prob"] < 0.5:
             out.append(f'<rect x="{x0 + 2:.1f}" y="-40" width="{x1 - x0 - 4:.1f}" height="{height + 74}" rx="6" fill="rgba(4,6,10,.72)"/>')
-        cx = (x0 + x1) / 2
+    for w, cx, nx in zip(words, centre, num):
+        low = w["prob"] < 0.5
         out.append(f'<text x="{cx:.1f}" y="-14" text-anchor="middle" class="w">{w["text"]}</text>')
-        out.append(f'<text x="{cx:.1f}" y="{height + 22}" text-anchor="middle" class="p" '
+        out.append(f'<text x="{nx:.1f}" y="{height + 22}" text-anchor="middle" class="p" '
                    f'fill="{FLAG if low else "rgba(255,255,255,.62)"}">{w["prob"]:.2f}</text>')
     for x in bounds[1:-1]:
         out.append(f'<line x1="{x:.1f}" y1="-2" x2="{x:.1f}" y2="{height + 2}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>')
@@ -98,7 +109,7 @@ def banner() -> str:
     return page(f"""
 <div class="mark" style="left:44px;top:38px">{wordmark('#ffffff')}</div>
 <div style="position:absolute;left:44px;bottom:42px;width:500px">
-  <h1 style="font-size:34px">On-device pronunciation assessment<span>with cloud-level accuracy</span></h1>
+  <h1 style="font-size:34px">State-of-the-art pronunciation assessment<span>that runs on your device</span></h1>
 </div>
 <div style="position:absolute;right:44px;top:112px">{diagram(588, 150)}</div>
 <div class="note" style="position:absolute;right:44px;bottom:26px;font-size:11.5px">learner recording, speechocean762 · probability each word is accepted</div>
@@ -110,7 +121,7 @@ def social() -> str:
     return page(f"""
 <div class="mark" style="left:50%;top:60px;transform:translateX(-50%)">{wordmark('#ffffff')}</div>
 <div style="position:absolute;left:0;right:0;top:132px;text-align:center">
-  <h1 style="font-size:56px">On-device pronunciation assessment<span>with cloud-level accuracy</span></h1>
+  <h1 style="font-size:56px">State-of-the-art pronunciation assessment<span>that runs on your device</span></h1>
 </div>
 <div style="position:absolute;left:50%;transform:translateX(-50%);top:352px">{diagram(900, 170)}</div>
 """)

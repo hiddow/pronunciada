@@ -2,7 +2,7 @@
 
     python scripts/graphics/make_charts.py
 
-Outputs docs/assets/chart-english.png, chart-languages.png, chart-zipa.png and chart-tally.png (920 px wide,
+Outputs docs/assets/chart-systems.png, chart-headtohead.png, chart-languages.png, chart-speed.png and chart-tally.png (920 px wide,
 2x, so the lettering stays readable at README width). Every number is read from the scoreboard tables, which `python -m bench.scoreboard`
 generates from results/tables/*.json, so the charts cannot drift from the published results.
 """
@@ -117,6 +117,22 @@ def page(title: str, plot: str, foot: str, legend=((OURS, "Pronunciada"), (THEIR
             f"{plot}<div class='foot'>{foot}</div></body></html>")
 
 
+def systems():
+    """Overall multilingual score of Pronunciada and of each compared system on the tests both ran (the benchmark page's data)."""
+    import make_benchmarks as MB
+    got = {s: e for s, _, e, _ in MB.combined_rows()}
+    return [{"label": MB.NAME[s], "what": MB.langs_of(got[s]), "ours": (got[s]["base_value"], None, None),
+             "azure": (got[s]["value"], None, None), "sig": got[s]["base_minus"]["p"] < 0.05}
+            for s in (MB.OP, MB.OPD, MB.AZ, MB.LX, MB.TP, MB.CX)]
+
+
+def system_tally():
+    """Per compared system: (label, n, significantly ahead, not different, significantly behind), from the benchmark page's tally."""
+    import make_benchmarks as MB
+    per = MB.tally()[4]
+    return [(MB.NAME[s], sum(per[s]), per[s][0], per[s][1], per[s][2]) for s in sorted(per, key=lambda s: -sum(per[s]))]
+
+
 def tally():
     """Per-language counts from the scoreboard: (label, n, significantly ahead, not different, significantly behind)."""
     names = {"en": "English", "zh": "Mandarin", "ja": "Japanese", "es": "Spanish", "fr": "French", "de": "German",
@@ -172,7 +188,11 @@ def bars(rows, lo=0.0, hi=1.0, ticks=(0, .2, .4, .6, .8, 1.0), chance=None, labe
         o.append(f'<text class="tick" x="{sx(chance):.1f}" y="{h - 10}" text-anchor="middle">0.5 (chance)</text>')
     for i, r in enumerate(rows):
         y = i * pitch + 8
-        o.append(f'<text class="lab" x="0" y="{y + bh + 7}">{r["label"]}</text>')
+        if r.get("what"):               # a second, smaller line under the label
+            o.append(f'<text class="lab" x="0" y="{y + bh - 3}">{r["label"]}</text>')
+            o.append(f'<text class="tick" x="0" y="{y + bh + 17}">{r["what"]}</text>')
+        else:
+            o.append(f'<text class="lab" x="0" y="{y + bh + 7}">{r["label"]}</text>')
         for k, (key, col) in enumerate((("ours", OURS), ("azure", THEIRS))):
             v, clo, chi = r[key]
             by = y + k * (bh + 5)
@@ -252,24 +272,25 @@ def height(n_rows: int, pitch: int, extra: int) -> int:
 if __name__ == "__main__":
     out = ROOT / "docs/assets"
     star = "* significant, p &lt; 0.05 (paired bootstrap over speakers)."
-    e = english()
-    render(page("English learners: agreement with experts", bars(e),
-                "Pearson correlation with expert scores, higher is better. speechocean762 test set: 2,500 recordings, "
-                f"125 speakers. Lines show 95% confidence intervals. {star}"),
-           out / "chart-english.png", W, height(len(e), 64, 34 + 112))
     l = languages()
     render(page("10 languages: changed-word detection", dumbbell(l),
                 "Native FLEURS test recordings, 150 per language, scored against a reference with one word replaced by a "
                 f"word one phoneme away. Area under the ROC curve for the replaced word, higher is better. Not a test on learner speech. {star}"),
            out / "chart-languages.png", W, height(len(l), 38, 40 + 112))
-    keep = ("English phonemes, expert scores (r)", "English sentences, expert scores (r)", "English errors, L2-ARCTIC (AUC)", "Mandarin errors, tone (AUC)")
-    z = [r for r in zipa() if r["label"] in keep]
-    render(page("What the project adds to ZIPA", bars(z, label_w=300),
-                "The same held-out learner tests, scored by Pronunciada and by the unmodified ZIPA model with the standard "
-                "goodness-of-pronunciation method. r = Pearson correlation with expert scores, AUC = area under the ROC curve "
-                f"for marked errors. Lines show 95% confidence intervals. {star}",
-                legend=((OURS, "Pronunciada"), (THEIRS, "ZIPA alone"))),
-           out / "chart-zipa.png", W, height(len(z), 64, 34 + 112))
+    s = systems()
+    render(page("Overall score on real learner speech", bars(s, ticks=(0, .25, .75, 1.0), chance=0.5, label_w=336),
+                "How often a system puts two learner recordings in the same order as human judges, averaged over the languages "
+                "both systems cover and computed on the same recordings. Judges: experts in English and Mandarin; in the other "
+                f"languages, native speakers must score above learners reading the same text. {star}",
+                legend=((OURS, "Pronunciada"), (THEIRS, "The other system"))),
+           out / "chart-systems.png", W, height(len(s), 64, 34 + 112))
+    st = system_tally()
+    tot = [sum(r[k] for r in st) for k in (1, 2, 3, 4)]
+    render(page("Head-to-head with every system tested", stacked(st, label_w=236),
+                f"All {tot[0]} comparisons on the benchmark page, each one measure on one test of real learner speech: {tot[1]} "
+                f"significantly ahead, {tot[2]} not significantly different, {tot[3]} significantly behind (paired tests, p &lt; 0.05).",
+                legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Other system significantly ahead"))),
+           out / "chart-headtohead.png", W, 36 + 26 + 34 + 26 + len(st) * 38 + 8 + 96)
     ours, azure, clip = speed()
     render(page(f"Time to score a {clip:.0f}-second recording", speed_bars(ours, azure),
                 f"Lower is better. Medians over English FLEURS test recordings of about {clip:.0f} seconds. Pronunciada ran on the laptop with "
@@ -284,4 +305,4 @@ if __name__ == "__main__":
                 "Learner speech with expert marks exists for English and Mandarin only; the other languages use native speech with altered prompts and Common Voice.",
                 legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Azure significantly ahead"))),
            out / "chart-tally.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
-    print("wrote chart-english.png, chart-languages.png, chart-zipa.png, chart-speed.png, chart-tally.png")
+    print("wrote chart-systems.png, chart-headtohead.png, chart-languages.png, chart-speed.png, chart-tally.png")
