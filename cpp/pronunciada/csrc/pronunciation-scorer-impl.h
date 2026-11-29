@@ -48,7 +48,8 @@ class PronunciationScorer::Impl {
                                       double duration_s, const Target &target,
                                       float strictness,
                                       const AcousticOutput *acoustic,
-                                      const float *samples, int32_t n) const;
+                                      const float *samples, int32_t n,
+                                      bool second = false) const;
 
  private:
   // A cap on the shown log-odds of one confusable class of sounds
@@ -126,6 +127,7 @@ class PronunciationScorer::Impl {
   LangIdentity lang_id_;  // German, Korean, Japanese
   bool has_lang_id_ = false;
   bool insertion_ = false;  // the aligner computes the extra-sound evidence
+  bool word_alternatives_ = false;  // re-score weak words against their other readings
   LengthChannel length_;    // Japanese
   bool has_length_ = false;
   // Japanese word step (pronunciada/word_step.py); empty: none

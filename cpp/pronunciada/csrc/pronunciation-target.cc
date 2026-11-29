@@ -248,6 +248,57 @@ int32_t OptInt(const Json *j, int32_t fallback) {
                                          : fallback;
 }
 
+bool ParseSyllables(const Json &syls, int32_t wi, std::vector<TargetSyllable> *syllables,
+                    std::vector<TargetSound> *sounds, std::string *error) {
+  auto fail = [error](const std::string &m) {
+    if (error) *error = m;
+    return false;
+  };
+    for (const Json &sy : syls.arr) {
+      const Json *phones = sy.kind == Json::kObject ? sy.Find("phones") : nullptr;
+      if (!phones || phones->kind != Json::kArray) {
+        return fail("a syllable has no 'phones' list");
+      }
+      TargetSyllable syl;
+      syl.text = Str(sy.Find("text"));
+      syl.word = wi;
+      syl.stress = OptInt(sy.Find("stress"), -1);
+      syl.tone = OptInt(sy.Find("tone"), 0);
+      syl.tone_lexical = OptInt(sy.Find("tone_lexical"), 0);
+      if (const Json *ta = sy.Find("tone_alts")) {
+        for (const Json &x : ta->arr) syl.tone_alts.push_back(OptInt(&x, 0));
+      }
+      syl.first_sound = static_cast<int32_t>((*sounds).size());
+      int32_t si = static_cast<int32_t>((*syllables).size());
+      for (const Json &ph : phones->arr) {
+        TargetSound s;
+        s.ipa = Str(ph.kind == Json::kObject ? ph.Find("ipa") : nullptr);
+        if (s.ipa.empty()) return fail("a sound has no 'ipa'");
+        const Json *nuc = ph.Find("nucleus");
+        s.nucleus = nuc && nuc->kind == Json::kBool && nuc->b;
+        const Json *tense = ph.Find("tense");
+        if (tense && tense->kind == Json::kBool) s.tense = tense->b ? 1 : 0;
+        s.length = Str(ph.Find("length"));
+        s.word = wi;
+        s.syllable = si;
+        if (const Json *alts = ph.Find("alts")) {
+          for (const Json &a : alts->arr) {
+            if (a.kind != Json::kArray || a.arr.size() != 2 ||
+                a.arr[0].kind != Json::kString ||
+                a.arr[1].kind != Json::kNumber) {
+              return fail("an 'alts' entry must be [ipa, log prior]");
+            }
+            s.alts.emplace_back(a.arr[0].str, a.arr[1].num);
+          }
+        }
+        (*sounds).push_back(std::move(s));
+      }
+      syl.end_sound = static_cast<int32_t>((*sounds).size());
+      (*syllables).push_back(std::move(syl));
+    }
+  return true;
+}
+
 }  // namespace
 
 bool ParseTarget(const std::string &json, Target *t, std::string *error) {
@@ -293,47 +344,16 @@ bool ParseTarget(const std::string &json, Target *t, std::string *error) {
     word.first_syllable = static_cast<int32_t>(t->syllables.size());
     word.first_sound = static_cast<int32_t>(t->sounds.size());
     int32_t wi = static_cast<int32_t>(t->words.size());
-    for (const Json &sy : syls->arr) {
-      const Json *phones = sy.kind == Json::kObject ? sy.Find("phones") : nullptr;
-      if (!phones || phones->kind != Json::kArray) {
-        return fail("a syllable has no 'phones' list");
-      }
-      TargetSyllable syl;
-      syl.text = Str(sy.Find("text"));
-      syl.word = wi;
-      syl.stress = OptInt(sy.Find("stress"), -1);
-      syl.tone = OptInt(sy.Find("tone"), 0);
-      syl.tone_lexical = OptInt(sy.Find("tone_lexical"), 0);
-      if (const Json *ta = sy.Find("tone_alts")) {
-        for (const Json &x : ta->arr) syl.tone_alts.push_back(OptInt(&x, 0));
-      }
-      syl.first_sound = static_cast<int32_t>(t->sounds.size());
-      int32_t si = static_cast<int32_t>(t->syllables.size());
-      for (const Json &ph : phones->arr) {
-        TargetSound s;
-        s.ipa = Str(ph.kind == Json::kObject ? ph.Find("ipa") : nullptr);
-        if (s.ipa.empty()) return fail("a sound has no 'ipa'");
-        const Json *nuc = ph.Find("nucleus");
-        s.nucleus = nuc && nuc->kind == Json::kBool && nuc->b;
-        const Json *tense = ph.Find("tense");
-        if (tense && tense->kind == Json::kBool) s.tense = tense->b ? 1 : 0;
-        s.length = Str(ph.Find("length"));
-        s.word = wi;
-        s.syllable = si;
-        if (const Json *alts = ph.Find("alts")) {
-          for (const Json &a : alts->arr) {
-            if (a.kind != Json::kArray || a.arr.size() != 2 ||
-                a.arr[0].kind != Json::kString ||
-                a.arr[1].kind != Json::kNumber) {
-              return fail("an 'alts' entry must be [ipa, log prior]");
-            }
-            s.alts.emplace_back(a.arr[0].str, a.arr[1].num);
-          }
+    if (!ParseSyllables(*syls, wi, &t->syllables, &t->sounds, error)) return false;
+    if (const Json *alts = w.Find("alternatives")) {
+      for (const Json &reading : alts->arr) {
+        WordReading rd;
+        if (reading.kind != Json::kArray || reading.arr.empty() ||
+            !ParseSyllables(reading, 0, &rd.syllables, &rd.sounds, error)) {
+          return fail("a word's alternative reading is malformed");
         }
-        t->sounds.push_back(std::move(s));
+        word.alternatives.push_back(std::move(rd));
       }
-      syl.end_sound = static_cast<int32_t>(t->sounds.size());
-      t->syllables.push_back(std::move(syl));
     }
     word.end_syllable = static_cast<int32_t>(t->syllables.size());
     word.end_sound = static_cast<int32_t>(t->sounds.size());
@@ -341,6 +361,52 @@ bool ParseTarget(const std::string &json, Target *t, std::string *error) {
     t->words.push_back(std::move(word));
   }
   return true;
+}
+
+Target ReplaceWord(const Target &t, int32_t wi, const WordReading &rd) {
+  Target out;
+  out.lang = t.lang;
+  out.text = t.text;
+  out.warnings = t.warnings;
+  for (int32_t k = 0; k != static_cast<int32_t>(t.words.size()); ++k) {
+    TargetWord w = t.words[k];
+    std::vector<TargetSyllable> syls;
+    std::vector<TargetSound> snds;
+    if (k == wi) {
+      syls = rd.syllables;
+      snds = rd.sounds;
+    } else {
+      for (int32_t si = w.first_syllable; si != w.end_syllable; ++si) {
+        TargetSyllable sy = t.syllables[si];
+        sy.first_sound -= w.first_sound;
+        sy.end_sound -= w.first_sound;
+        syls.push_back(sy);
+      }
+      for (int32_t i = w.first_sound; i != w.end_sound; ++i) {
+        TargetSound p = t.sounds[i];
+        p.syllable -= w.first_syllable;
+        snds.push_back(p);
+      }
+    }
+    int32_t s0 = out.syllables.size(), p0 = out.sounds.size();
+    for (TargetSyllable sy : syls) {
+      sy.word = k;
+      sy.first_sound += p0;
+      sy.end_sound += p0;
+      out.syllables.push_back(sy);
+    }
+    for (TargetSound p : snds) {
+      p.word = k;
+      p.syllable += s0;
+      out.sounds.push_back(p);
+    }
+    w.first_syllable = s0;
+    w.end_syllable = out.syllables.size();
+    w.first_sound = p0;
+    w.end_sound = out.sounds.size();
+    out.words.push_back(w);
+  }
+  return out;
 }
 
 std::string JsonEscape(const std::string &s) {

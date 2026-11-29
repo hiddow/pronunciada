@@ -40,6 +40,13 @@ struct TargetSyllable {
   std::vector<int32_t> tone_alts;
 };
 
+// One other reading of a whole word (a number's other standard readings):
+// its syllables and sounds, indices relative to the reading.
+struct WordReading {
+  std::vector<TargetSyllable> syllables;
+  std::vector<TargetSound> sounds;
+};
+
 struct TargetWord {
   std::string text;
   int32_t first_syllable = 0;
@@ -56,6 +63,9 @@ struct TargetWord {
   // offsets of the word in the prompt text, in code points ("char_span")
   int32_t char_start = 0;
   int32_t char_end = 0;
+  // other readings of the word ("alternatives"); the scorer re-scores a weak
+  // word against them and keeps the best word-level values
+  std::vector<WordReading> alternatives;
 };
 
 struct Target {
@@ -69,6 +79,9 @@ struct Target {
 
 // Returns false and fills *error for malformed JSON or a malformed target.
 bool ParseTarget(const std::string &json, Target *target, std::string *error);
+
+// The target with word `word` read as `reading` (indices rebuilt).
+Target ReplaceWord(const Target &target, int32_t word, const WordReading &reading);
 
 // s with the characters JSON requires escaped (no surrounding quotes)
 std::string JsonEscape(const std::string &s);

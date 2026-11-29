@@ -194,6 +194,7 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
   has_identity_ = identity_.Load(b);
   has_lang_id_ = lang_id_.Load(b, lang_);
   insertion_ = lang_ == "ko" || (lang_ == "ja" && b.Has("word_step/c0"));
+  word_alternatives_ = b.Has("meta/word_alternatives") && b.Ints("meta/word_alternatives")[0] != 0;
   has_length_ = length_.Load(b, tokens_);
   if (b.Has("word_step/c0")) {
     for (const char *k : {"c0", "a_id", "k_id", "a_len", "k_len", "a_mm", "cap", "a_long",
@@ -646,6 +647,43 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
   r.ms_model = t1 - t0;
   r.ms_adapter = t2 - t1;
   if (!r.error.empty()) return r;
+  if (word_alternatives_) {
+    // round 20 (Spanish numbers): a word below 0.9 that has other readings is
+    // scored against each of them on the same posteriors; the best word-level
+    // values are kept (sounds, syllables and times keep the first pass)
+    const double kGate = 0.9;
+    const int32_t kMaxWords = 4, kMaxReadings = 3;
+    int32_t done = 0;
+    for (int32_t wi = 0; wi != static_cast<int32_t>(target.words.size()); ++wi) {
+      if (done >= kMaxWords) break;
+      if (!(r.words[wi].prob < kGate) || target.words[wi].alternatives.empty()) continue;
+      WordScore best = r.words[wi];
+      bool better = false;
+      int32_t tried = 0;
+      for (const WordReading &rd : target.words[wi].alternatives) {
+        if (tried++ >= kMaxReadings) break;
+        Target t2 = ReplaceWord(target, wi, rd);
+        PronunciationResult r2 = ScorePosteriors(ac.log_probs.data(), ac.num_frames, dur, t2,
+                                                 strictness, &ac, wav.data(), n, true);
+        if (!r2.error.empty()) continue;
+        if (r2.words[wi].prob > best.prob) {
+          best = r2.words[wi];
+          better = true;
+        }
+      }
+      if (better) {
+        WordScore &w = r.words[wi];
+        w.prob = best.prob;
+        w.sounds_prob = best.sounds_prob;
+        w.stress_prob = best.stress_prob;
+        w.tone_prob = best.tone_prob;
+        w.present_prob = best.present_prob;
+        w.omitted = best.omitted;
+        w.length_prob = best.length_prob;
+      }
+      ++done;
+    }
+  }
   std::vector<std::string> warn;
   if (dur < kMinAudioS) {
     char buf[64];
@@ -662,7 +700,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
 PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
     const float *lp, int32_t T, double dur, const Target &target,
     float strictness, const AcousticOutput *acoustic, const float *samples,
-    int32_t num_samples) const {
+    int32_t num_samples, bool second) const {
   PronunciationResult r;
   if (!CheckTarget(target, &r.error)) return r;
   int32_t V = static_cast<int32_t>(tokens_.size());
@@ -771,7 +809,7 @@ PronunciationResult PronunciationScorer::Impl::ScorePosteriors(
   bool is_tone = prosody_ && prosody_->IsTone();
 
   // ---- internal layers: per sound, per word, per utterance
-  bool scores = delivery_ && acoustic && samples && !pitch_taps_.empty();
+  bool scores = delivery_ && acoustic && samples && !pitch_taps_.empty() && !second;
   auto layer = [&](const std::string &key) -> const std::vector<float> * {
     auto it = acoustic->layers.find(layer_output_.at(key));
     return it == acoustic->layers.end() ? nullptr : &it->second;

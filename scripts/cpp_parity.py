@@ -54,10 +54,16 @@ LANGS = ["en", "de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"]
 CACHE = Path("~/.cache/pronunciada/cpp").expanduser()
 
 
-def pick_clips(lang: str, n: int) -> list[dict]:
+def pick_clips(lang: str, n: int, digits: bool = False) -> list[dict]:
     from bench.data import load
 
     recs = sorted(load("fleurs", split="train", lang=lang), key=lambda r: r["id"])
+    if digits:
+        import re
+
+        # clips whose prompt has a number (checks the word-alternatives pass)
+        recs = [r for r in recs if re.search(r"\d", r["text"])]
+        return recs[:n]
     by_id = {r["id"]: r for r in recs}
     practice = json.loads((ROOT / "bench/opt/clips.json").read_text())["practice"]["ids"][lang]
     out = [by_id[i] for i in practice if i in by_id]
@@ -264,6 +270,8 @@ def main() -> None:
     ap.add_argument("--short", type=float, default=0.0,
                     help="cut each clip to this many seconds of speech and keep the target's first two words "
                          "(checks what only short clips trigger, e.g. the French carriers)")
+    ap.add_argument("--digits", action="store_true",
+                    help="only clips whose prompt contains a number (FLEURS train, sorted by id)")
     ap.add_argument("--binary", type=Path, default=CACHE / "build/pronunciada/csrc/pronunciada-score")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--bundle", type=Path, default=None)
@@ -279,7 +287,7 @@ def main() -> None:
     model = a.model or CACHE / "model" / ("model.q4.scoring.onnx" if a.tone else "model.q4.onnx")
     bundle = a.bundle or CACHE / "bundles" / f"pronunciada-{lang}.bin"
     work = a.work or CACHE / "parity" / (lang + ("-full" if a.full else "-tone" if a.tone else "")
-                                         + ("-short" if a.short else ""))
+                                         + ("-short" if a.short else "") + ("-digits" if a.digits else ""))
     out = a.out or ROOT / "results" / f"cpp_parity_{lang}.md"
     work.mkdir(parents=True, exist_ok=True)
 
@@ -309,8 +317,9 @@ def main() -> None:
         config = "Scorer(lang, frontend=False, prosody=False, delivery=False), PRONUNCIADA_SENTENCE_HEAD=0"
     os.environ.update(env)
     ref_scorer = Scorer(lang, frontend=False, **kw)
-    clips = pick_clips(lang, a.clips)
+    clips = pick_clips(lang, a.clips, a.digits)
     refs, items, self_diff, direct = [], [], [], []
+    r20_words = 0
     if a.tone:
         from pronunciada.prosody import f0 as F0
 
@@ -339,6 +348,7 @@ def main() -> None:
         lpa = np.ascontiguousarray(res._pronunciada["lpa"], np.float32)  # noqa: SLF001
         lpa.tofile(f"{stem}.lp.f32")
         refs.append(as_dict(res, ref_scorer if a.full else None))
+        r20_words += len(res._pronunciada.get("r20", {}).get("alts", []))  # noqa: SLF001
         Path(f"{stem}.ref.json").write_text(json.dumps(refs[-1], ensure_ascii=False), encoding="utf-8")
         if a.tone:
             # Python against itself: the same recording one part in a million louder
@@ -410,6 +420,8 @@ def main() -> None:
          f"({secs / 60:.1f} minutes, {n_words} words, {n_sounds} sounds); model `{model.name}`, bundle `{bundle.name}` "
          f"({bundle.stat().st_size / 1e6:.2f} MB).", "",
          f"Python side: `{config}`.", ""]
+    if r20_words:
+        L += [f"Words re-scored against their other readings (round 20) by the Python side: {r20_words}.", ""]
     names = {"arith": ("Arithmetic check", "The C++ tool reads Python's frame probabilities, so only the ported "
                        "scoring code is compared."),
              "e2e": ("End-to-end check", "The C++ tool starts from the WAV file: its own features, its own run of the "

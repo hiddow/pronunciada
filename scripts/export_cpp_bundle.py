@@ -233,6 +233,10 @@ def build(lang: str) -> Bundle:
     om = json.loads((calib / "omission.json").read_text(encoding="utf-8"))
     b.array("omission/coef", np.asarray(om["coef"], np.float64))
     b.scalar("omission/clip", float(om["clip"]))
+    from pronunciada import r20 as R20
+
+    # round 20: weak words are re-scored against the other readings the target gives (Spanish numbers)
+    b.array("meta/word_alternatives", np.array([1 if R20.any_on(lang) else 0], np.int32))
     shift = cfg.get("uncertain_word", {}).get(lang)
     b.scalar("meta/uncertain_shift", float("nan") if shift is None else float(shift))
     add_prosody(b, lang, cfg, data)
