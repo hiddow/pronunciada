@@ -160,6 +160,41 @@ function createThreadedPronunciationScorer(Module, ort, session, bundleBytes) {
   };
 }
 
+// The target of a typed sentence from a text server (scripts/text_targets_server.py): POST
+// {text, lang}, JSON back in the format of pronunciada.core.phones_for. Only the text is sent.
+// Throws an Error whose `kind` is 'network' (not reachable), 'rejected' (the server refused the
+// text; `message` is its reason), 'timeout' or 'server'. onSlow() is called once if no answer
+// has come after slowMs.
+async function requestTarget(url, text, lang, {onSlow, slowMs = 1500, timeoutMs = 30000} = {}) {
+  const fail = (kind, message) => Object.assign(new Error(message), {kind});
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const slow = onSlow ? setTimeout(onSlow, slowMs) : null;
+  const stop = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  let resp;
+  try {
+    resp = await fetch(url, {
+      method: 'POST', mode: 'cors', credentials: 'omit',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, lang}),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+  } catch (e) {
+    throw e && e.name === 'AbortError' ? fail('timeout', 'no answer from the server') : fail('network', 'the server could not be reached');
+  } finally {
+    if (slow) clearTimeout(slow);
+    if (stop) clearTimeout(stop);
+  }
+  let body = null;
+  try {
+    body = await resp.json();
+  } catch (e) {
+    body = null;
+  }
+  if (resp.status >= 400 && resp.status < 500) throw fail('rejected', (body && body.error) || 'the server did not accept the text');
+  if (!resp.ok || !body || !Array.isArray(body.words)) throw fail('server', (body && body.error) || 'the server failed');
+  return body;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {createPronunciationScorer, createThreadedPronunciationScorer};
+  module.exports = {createPronunciationScorer, createThreadedPronunciationScorer, requestTarget};
 }

@@ -38,7 +38,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(405)
             return
         n = int(self.headers.get("Content-Length") or 0)
-        (self.results / name).write_bytes(self.rfile.read(min(n, 1 << 20)))
+        (self.results / name).write_bytes(self.rfile.read(min(n, 64 << 20)))
         self.send_response(204)
         self.end_headers()
 

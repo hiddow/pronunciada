@@ -3,12 +3,21 @@
 // every sentence were computed beforehand (sentences.json); the browser never
 // runs a text front-end.
 
+// Where the page gets what it does not carry itself. MODEL_URL: the 52 MB speech model (too large
+// for a page asset on some hosts; it may sit on another site, fetched with CORS and no
+// credentials). TARGETS_URL: the text server that turns a typed sentence into its expected sounds
+// (scripts/text_targets_server.py); empty = no typing box, the page needs no server.
+const MODEL_URL = 'models/model.onnx';
+const TARGETS_URL = '';
+const MAX_TYPED = 200;
+
 const el = (id) => document.getElementById(id);
 const CACHE = 'pronunciada-cpp-v1';
 const state = {
   data: null,         // sentences.json
   lang: null,
   sentence: 0,
+  typed: null,        // {text, target} of the visitor's own sentence, for the chosen language
   scorer: null,
   scorerLang: null,
   samples: null,      // Float32Array at 16 kHz of the last recording
@@ -65,7 +74,7 @@ async function fetchCached(url, label, total) {
   } catch (e) {
     cache = null;  // no Cache Storage (private mode, file://): plain download
   }
-  const resp = await fetch(url);
+  const resp = await fetch(url, {mode: 'cors', credentials: 'omit'});
   if (!resp.ok) throw new Error('cannot download ' + url);
   const size = Number(resp.headers.get('content-length')) || total || 0;
   const reader = resp.body.getReader();
@@ -111,7 +120,7 @@ async function start() {
   // the first visit downloads the model only after a click (phones on mobile data)
   let cached = false;
   try {
-    cached = !!(await (await caches.open(CACHE)).match('models/model.onnx'));
+    cached = !!(await (await caches.open(CACHE)).match(MODEL_URL));
   } catch (e) {
     cached = false;
   }
@@ -139,6 +148,9 @@ function language() {
 async function chooseLanguage(lang) {
   state.lang = lang;
   state.sentence = 0;
+  state.typed = null;
+  el('typedtext').value = '';
+  el('typedtext').lang = lang;
   for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === lang));
   renderChoices();
   el('result').hidden = true;
@@ -154,7 +166,7 @@ async function chooseLanguage(lang) {
 async function loadScorer(lang) {
   if (state.scorerLang === lang) return;
   const L = language();
-  const model = await fetchCached('models/model.onnx', 'the model', state.data.model_bytes);
+  const model = await fetchCached(MODEL_URL, 'the model', state.data.model_bytes);
   const bundle = await fetchCached(`models/pronunciada-${lang}.bin`, L.name, L.bundle_bytes);
   status('Loading the model…');
   await new Promise((r) => setTimeout(r, 0));
@@ -182,27 +194,83 @@ async function loadScorer(lang) {
   state.scorerLang = lang;
 }
 
+// the sentence being read: a ready-made one, or the visitor's own (state.sentence === -1)
+function current() {
+  return state.sentence === -1 && state.typed ? state.typed : language().sentences[state.sentence];
+}
+
 function renderChoices() {
   const L = language();
   const c = el('choices');
   c.textContent = '';
+  const choose = (k) => {
+    state.sentence = k;
+    renderChoices();
+    el('result').hidden = true;
+    el('again').hidden = !state.samples;
+  };
   L.sentences.forEach((s, k) => {
     const b = document.createElement('button');
     b.className = 'pill light';
     b.textContent = String(k + 1);
     b.setAttribute('aria-label', 'Sentence ' + (k + 1));
     b.setAttribute('aria-pressed', String(k === state.sentence));
-    b.onclick = () => {
-      state.sentence = k;
-      renderChoices();
-      el('result').hidden = true;
-      el('again').hidden = !state.samples;
-    };
+    b.onclick = () => choose(k);
     c.appendChild(b);
   });
-  el('sentence').textContent = L.sentences[state.sentence].text;
+  if (state.typed) {
+    const b = document.createElement('button');
+    b.className = 'pill light';
+    b.textContent = 'Yours';
+    b.setAttribute('aria-pressed', String(state.sentence === -1));
+    b.onclick = () => choose(-1);
+    c.appendChild(b);
+  }
+  el('sentence').textContent = current().text;
   el('sentence').lang = L.lang;
 }
+
+// ---- the visitor's own sentence: only the text goes to the server
+
+function typedMessage(text, bad) {
+  const m = el('typedmsg');
+  m.textContent = text;
+  m.classList.toggle('bad', !!bad);
+}
+
+el('typed').hidden = !TARGETS_URL;
+el('typedtext').maxLength = MAX_TYPED;
+el('typed').onsubmit = async (e) => {
+  e.preventDefault();
+  const text = el('typedtext').value.trim();
+  if (!text) return;
+  if ([...text].length > MAX_TYPED) {
+    typedMessage(`Please keep it under ${MAX_TYPED} characters.`, true);
+    return;
+  }
+  const lang = state.lang;
+  const button = el('typedgo');
+  button.disabled = true;
+  typedMessage('Looking up the sounds of your sentence…');
+  try {
+    const target = await requestTarget(TARGETS_URL, text, lang, {
+      onSlow: () => typedMessage('Still waiting for the server; the first answer can take a few seconds…'),
+    });
+    if (state.lang !== lang) return;  // the language changed meanwhile
+    state.typed = {text, target};
+    state.sentence = -1;
+    renderChoices();
+    el('result').hidden = true;
+    el('again').hidden = !state.samples;
+    typedMessage('');
+  } catch (err) {
+    typedMessage(err.kind === 'rejected' ? `This sentence cannot be used: ${err.message}.`
+                 : err.kind === 'timeout' ? 'The server did not answer in time. Please try again; the sample sentences still work.'
+                 : 'The sentence server could not be reached. The sample sentences still work.', true);
+  } finally {
+    button.disabled = false;
+  }
+};
 
 function setBusy(busy) {
   el('record').disabled = busy || !navigator.mediaDevices;
@@ -274,7 +342,7 @@ function pct(p) {
 
 async function score() {
   const L = language();
-  const s = L.sentences[state.sentence];
+  const s = current();
   status('Scoring…');
   await new Promise((r0) => setTimeout(r0, 0));
   const t = performance.now();

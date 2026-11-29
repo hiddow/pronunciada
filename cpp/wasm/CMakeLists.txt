@@ -61,6 +61,7 @@ install(
     "pronunciada.js"
     "selftest.html"
     "selftest.js"
+    "_headers"
   DESTINATION
     bin/wasm
 )

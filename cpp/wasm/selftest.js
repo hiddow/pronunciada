@@ -87,6 +87,9 @@ function quantile(v, q) {
 
 // opts.threads: 0 = the single-thread module runs the speech model itself;
 // N >= 1 = onnxruntime-web (opts.ort) runs it with N threads.
+// opts.targets: a text server URL; clips with "text" instead of "target" get their target from it
+// (as the page does for a typed sentence). opts.collect: an array that receives
+// {id, lang, target, result} for every clip.
 async function runSelfTest(Module, log, opts) {
   opts = opts || {};
   const threads = opts.threads || 0;
@@ -117,8 +120,8 @@ async function runSelfTest(Module, log, opts) {
     let warm = true;
     for (const c of manifest.clips[lang]) {
       const wav = parseWave(await readBytes(c.wav));
-      const target = await readText(c.target);
-      const expected = JSON.parse(await readText(c.expected));
+      const target = c.text ? await requestTarget(opts.targets, c.text, lang) : await readText(c.target);
+      const expected = c.expected ? JSON.parse(await readText(c.expected)) : null;
       if (warm) {
         await scorer.score(wav.samples, wav.rate, target, 0.5);  // warm-up, not timed
         warm = false;
@@ -132,9 +135,11 @@ async function runSelfTest(Module, log, opts) {
         log(lang + ' ' + c.id + ': ' + r.error);
         continue;
       }
+      if (opts.collect) opts.collect.push({id: c.id, lang, target, result: r});
       stage.model.push(r.timing_ms.model + r.timing_ms.adapter);
       stage.align.push(r.timing_ms.align);
       stage.score.push(r.timing_ms.score);
+      if (!expected) continue;
       const d = compare(r, expected);
       if (d.max > max) worst = c.id + ': ' + d.where;
       max = Math.max(max, d.max);
@@ -173,7 +178,8 @@ async function runSelfTest(Module, log, opts) {
 
 if (IS_NODE) {
   ({createPronunciationScorer: global.createPronunciationScorer,
-    createThreadedPronunciationScorer: global.createThreadedPronunciationScorer} = require('./pronunciada.js'));
+    createThreadedPronunciationScorer: global.createThreadedPronunciationScorer,
+    requestTarget: global.requestTarget} = require('./pronunciada.js'));
   const t0 = Number(process.hrtime.bigint()) / 1e6;
   const Module = require('./pronunciada-wasm-main.js');
   Module.onRuntimeInitialized = async () => {

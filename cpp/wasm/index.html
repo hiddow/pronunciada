@@ -40,6 +40,11 @@ p{margin:0 0 20px}
 .choices{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
 .choices button{height:30px;padding:0 12px;font-size:13px}
 .choices button[aria-pressed="true"]{background:#000;color:#fff;box-shadow:none}
+.typed{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.typed input{flex:1 1 260px;min-width:0;height:40px;padding:0 14px;border-radius:9999px;border:0;font:inherit;font-size:15px;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:#fff}
+.typed input:focus{outline:none;box-shadow:0 0 0 2px #000}
+#typedmsg{font-size:13.5px;line-height:20px;color:var(--soft);min-height:20px;margin:0 0 4px}
+#typedmsg.bad{color:var(--bad)}
 #status{font-size:14px;line-height:20px;color:var(--soft);min-height:20px}
 .bar{height:3px;background:var(--pale);border-radius:2px;overflow:hidden;margin:8px 0 0}
 .bar i{display:block;height:100%;width:0;background:#000;transition:width .2s}
@@ -81,6 +86,14 @@ dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
   <div class="card">
     <div class="choices" id="choices" role="group" aria-label="Sentence"></div>
     <p class="sentence" id="sentence">…</p>
+    <form id="typed" hidden>
+      <div class="typed">
+        <input id="typedtext" type="text" autocomplete="off" placeholder="or type your own sentence" aria-label="Your own sentence">
+        <button class="pill light" id="typedgo" type="submit">Use it</button>
+      </div>
+      <p class="note">Only the text you type is sent to the server; your recording stays on this device.</p>
+      <div id="typedmsg" role="status"></div>
+    </form>
     <div class="row">
       <button class="pill dark" id="record" disabled>Record</button>
       <button class="pill light" id="again" disabled hidden>Score again</button>

@@ -408,6 +408,26 @@ Extra download for the threaded way: onnxruntime-web's threaded runtime, 14.8 MB
 gzip, 2.4 MB with brotli), plus 78 KB of JavaScript, on top of the module (13.1 MB, 3.6 MB with
 gzip), the model and the language file. The page loads it only when it will use it.
 
+**Hosting decided (29 November, night): Cloudflare**, for the page and the text server. The page's
+folder carries a `_headers` file (`cpp/wasm/_headers`) that sends the two isolation headers on every
+path, so the threaded build works from the first visit; the GitHub Pages service-worker workaround
+is not needed and was not written. The single-thread fallback and the `crossOriginIsolated` check
+stay. Static assets there are limited to 25 MiB per file: every page file is under it (the largest
+are onnxruntime-web's runtime, 14.9 MB, and the module, 13.1 MB) except the 52.3 MB model, which is
+fetched from `MODEL_URL` (one constant at the top of `app.js`) with a CORS request and no
+credentials, so it can sit on another site. `scripts/make_cpp_demo.py` also writes the WebAssembly
+check (`tests/`, 185 MB) into the folder; it is not part of the page and must not be uploaded.
+
+**Typed sentences.** Besides the three ready-made sentences per language, which need no server,
+the page can take a sentence the visitor types (at most 200 characters). Only the text goes to a
+small server (`TARGETS_URL` at the top of `app.js`; empty = no typing box); it returns the target
+(`pronunciada.core.phones_for` with the two word marks the device reads), and the recording is
+scored on the device as before. The server is `scripts/text_targets_server.py` (standard library
+and pronunciada; `GET /health`, `POST /v1/targets`; origins allowed by
+`PRONUNCIADA_ALLOWED_ORIGINS`; the text is never logged; `handle()` can be wrapped by another
+runtime), with a container recipe in `cpp/wasm/text-server/Dockerfile` (not built: no Docker on
+this laptop). Check: `results/cpp_typed_check.md`.
+
 **Phone.** The phone numbers come first from the page itself: open it on the phone and press
 "Measure this device". A native measurement follows `docs/CPP_PHONE_MEASUREMENT.md`.
 
