@@ -21,11 +21,10 @@ Algorithm
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 import numpy as np
-
-import os
 
 from .._resample import resample_poly     # = scipy.signal.resample_poly, without importing scipy
 

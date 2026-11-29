@@ -90,3 +90,20 @@ def test_speed_10s():
         track(x)
         ts.append(time.perf_counter() - t)
     assert min(ts) < 0.05           # budget 15 ms; loose bound for loaded CI machines
+
+
+def test_digital_silence_is_stable():
+    """Exact zeros around and inside speech: the track must not depend on rounding noise. Making the
+    recording one part in a million louder used to flip voicing and pitch in the silent frames."""
+    z = np.zeros(int(0.6 * SR), np.float32)
+    x = np.concatenate([z, harmonic(140, 0.5), np.zeros(int(0.3 * SR), np.float32), harmonic(210, 0.5, seed=1), z])
+    a, b = track(x), track((x * np.float32(1 + 1e-6)).astype(np.float32))
+    silent = np.ones(len(a.f0), bool)
+    for start, dur in ((0.6, 0.5), (1.4, 0.5)):                 # frames within 60 ms of speech are not "silent"
+        silent[max(0, int((start - 0.06) * 100)):int((start + dur + 0.06) * 100)] = False
+    assert silent.sum() > 80
+    assert not a.voiced[silent].any() and not b.voiced[silent].any()
+    assert np.array_equal(a.voiced, b.voiced)
+    assert np.allclose(a.f0, b.f0, rtol=1e-4, atol=1e-3)
+    assert np.allclose(a.voicing, b.voicing, atol=1e-4)
+
