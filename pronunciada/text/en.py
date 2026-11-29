@@ -74,6 +74,15 @@ VOWEL_LIKE = lambda ipa: C.is_nucleus_ipa(ipa)  # noqa: E731
 SONORANT_CODA = {"ɹ", "ɜ˞", "l", "l̴", "n"}
 
 
+# Elided spellings of verse and older prose ("bless'd", "o'er"): without these the pieces around the
+# apostrophe were looked up one by one, so "bless'd" came out as "bless" + the letter name "dee".
+# Reported by a user of the library, November 2026.
+ELIDED = {"o'er": "ɔ1 ɹ", "e'er": "ɛ1 ɹ", "e'en": "i1 n", "ta'en": "t eɪ1 n", "th'": "ð ə", "o'": "ə", "i'": "ɪ"}
+VOICELESS = ("p", "k", "f", "θ", "s", "ʃ", "tʃ")
+PREFIXES = (("un", "ʌ2 n"), ("mis", "m ɪ2 s"), ("non", "n ɑ2 n"), ("out", "aʊ2 t"), ("over", "oʊ2 v ə˞"), ("under", "ʌ2 n d ə˞"))
+LIGATURES = {"æ": "ae", "œ": "oe"}
+
+
 class English(EuG2P):
     lang = "en"
     lex_name = "en"
@@ -105,10 +114,79 @@ class English(EuG2P):
             out.append(ipa + ("" if st is None else str(st)))
         return out
 
+    def normalise_word(self, w: str) -> str:
+        w = super().normalise_word(w)
+        for lig, two in LIGATURES.items():
+            w = w.replace(lig, two)
+        return w
+
+    @staticmethod
+    def _past(base: list[str]) -> list[str]:
+        """A stem's phones plus the regular past ending: t after a voiceless sound, ɪ d after t / d, else d."""
+        last = C.parse_phone(base[-1])[0]
+        return base + (["ɪ", "d"] if last in ("t", "d") else ["t"] if last in VOICELESS else ["d"])
+
+    def _elided_ed(self, stem: str):
+        """Phones of stem + 'd (lov'd, bless'd, robb'd): the dictionary's -ed form without a syllabic ending,
+        else the regular past of the stem, also behind a prefix (unbless'd, miscall'd)."""
+        if len(stem) < 2:
+            return None
+        full = EuG2P.lookup(self, stem + "ed")
+        if full:
+            if stem[-1] in "td":
+                return list(full[0])
+            short = [p for p in full if not (len(p) > 2 and C.parse_phone(p[-1])[0] == "d"
+                                             and C.parse_phone(p[-2])[0] in ("ɪ", "ə"))]
+            if short:
+                return list(short[0])
+        for cand in (stem, stem + "e", stem[:-1] if len(stem) > 3 and stem[-1] == stem[-2] else None):
+            base = EuG2P.lookup(self, cand) if cand else None
+            if base:
+                return self._past(list(base[0]))
+        for pre, ph in PREFIXES:
+            if stem.startswith(pre) and len(stem) - len(pre) >= 3:
+                r = self._elided_ed(stem[len(pre):])
+                if r:
+                    return ph.split() + r
+        return None
+
+    def lookup_compound(self, w: str):
+        if w.endswith("'d"):                     # never "…" + the letter d; unknown stems go to the letter rules
+            return None
+        return super().lookup_compound(w)
+
+    def lookup_inflected(self, w: str):
+        if w.startswith("ae") and len(w) > 5 and "'" not in w:        # Æthiopia = Ethiopia
+            r = EuG2P.lookup(self, w[1:])
+            if r:
+                return list(r[0])
+        return super().lookup_inflected(w)
+
+    def oov(self, w: str):
+        if w.endswith("'d") and len(w) > 4:          # an unknown stem: its letter rules, then the past ending
+            base = super().oov(w[:-2].replace("'", ""))
+            return self._past(list(base)) if base else base
+        return super().oov(w)
+
     def lookup(self, w: str):
         if w in WEAK:
             return [WEAK[w][0][0].split()]
         r = super().lookup(w)
+        if r is None and w in ELIDED:
+            return [ELIDED[w].split()]
+        if r is None and w.endswith("'d") and len(w) > 3:
+            e = self._elided_ed(w[:-2])
+            if e:
+                return [e]
+        if r is None and w.endswith("e'er") and len(w) > 6:        # whate'er, where'er
+            b = super().lookup(w[:-4])
+            if b:
+                return [list(b[0]) + ["ɛ2", "ɹ"]]
+        if r is None and "'" in w.strip("'") and not w.endswith(("'s", "'d")):   # heav'n, ev'ry, pow'r: a dropped vowel
+            for v in ("e", "o", "a", "i", "u"):
+                b = super().lookup(w.replace("'", v, 1))
+                if b and w.count("'") == 1:
+                    return [list(b[0])]
         if r is None and w.endswith("'s") and len(w) > 2:
             b = super().lookup(w[:-2])
             if b:
