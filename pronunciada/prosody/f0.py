@@ -8,8 +8,10 @@ therefore starts at 10 ms frame 2 j + 3.
 Algorithm
 1. Downsample to 8 kHz (polyphase FIR), remove DC.
 2. For every frame, the YIN difference function d(tau) over a 40 ms window for lags up to
-   1/fmin, computed for all frames at once with one batched FFT cross-correlation.  Cumulative
-   mean normalised difference d'(tau) (YIN step 3).
+   1/fmin.  Its cross-correlation term is summed directly in double precision and rounded to
+   single precision (_correlation), the same values as the C++ core: through a single-precision
+   FFT it carried rounding noise, and in digital silence, where the true value is exactly zero,
+   that noise decided the pitch.  Cumulative mean normalised difference d'(tau) (YIN step 3).
 3. Candidates: the K deepest local minima of d' inside [fs/fmax, fs/fmin] with parabolic
    interpolation.  Each candidate gets a local cost d' plus a small octave cost that favours
    higher frequencies (as in Praat) so sub-harmonic dips do not win ties.
@@ -22,6 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+
+import os
 
 from .._resample import resample_poly     # = scipy.signal.resample_poly, without importing scipy
 
@@ -72,6 +76,26 @@ def _frames(x: np.ndarray, T: int, length: int) -> np.ndarray:
     return fr, pad, np.arange(T) * hop
 
 
+# "fft": the earlier batched FFT correlation, kept only to measure what the change moves
+# (PRONUNCIADA_F0_FFT=1); "direct" is the default
+CORRELATION = "fft" if os.environ.get("PRONUNCIADA_F0_FFT", "") == "1" else "direct"
+
+
+def _correlation(fr: np.ndarray, L: int) -> np.ndarray:
+    """r[t, tau] = sum_j a[t, j] b[t, j + tau] for tau = 0..L, where b = fr[t] and a = its first WIN
+    samples; float32 like the FFT route it replaces."""
+    if CORRELATION == "fft":
+        Fa = np.fft.rfft(fr[:, :WIN], NFFT)
+        Fb = np.fft.rfft(fr, NFFT)
+        return np.fft.irfft(np.conj(Fa) * Fb, NFFT)[:, :L + 1]
+    a = fr[:, :WIN].astype(np.float64)
+    b = fr.astype(np.float64)
+    r = np.empty((fr.shape[0], L + 1), np.float32)
+    for tau in range(L + 1):
+        r[:, tau] = np.einsum("ij,ij->i", a, b[:, tau:tau + WIN])
+    return r
+
+
 def track(wav: np.ndarray, sr: int = SR, fmin: float = 50.0, fmax: float = 600.0) -> F0Track:
     wav = np.asarray(wav, dtype=np.float32).reshape(-1)
     T = n_frames(len(wav) * SR // sr) if sr != SR else n_frames(len(wav))
@@ -89,9 +113,7 @@ def track(wav: np.ndarray, sr: int = SR, fmin: float = 50.0, fmax: float = 600.0
     lmax = int(np.ceil(FS / fmin))
     L = lmax + 2
     fr, pad, starts = _frames(x, T, WIN + L)          # [T, WIN+L]
-    Fa = np.fft.rfft(fr[:, :WIN], NFFT)
-    Fb = np.fft.rfft(fr, NFFT)
-    r = np.fft.irfft(np.conj(Fa) * Fb, NFFT)[:, :L + 1]          # r[tau] = sum_j a_j b_{j+tau}
+    r = _correlation(fr, L)                                       # r[tau] = sum_j a_j b_{j+tau}
     C = np.concatenate([[0.0], np.cumsum(pad.astype(np.float64) ** 2)])
     pos = starts[:, None] + np.arange(L + 1)[None, :]
     et = C[pos + WIN] - C[pos]                                   # energy of b[tau:tau+WIN]
