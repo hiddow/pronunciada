@@ -111,8 +111,10 @@ probabilities, 0-2 scores, length probabilities, times).
 | Russian | 9,226 | 9.5e-7 | 0 | 778 ms |
 | Mandarin | 8,330 | 8.4e-7 | 0 | 684 ms |
 
-The one English value is the same kind as the native outliers of `results/cpp_parity_summary.md`: a
-tree branch that flips on the last bits of the speech model's output, here the WebAssembly build of
-ONNX Runtime against the native one (not checked further for this clip). Memory grows to 266 to 319
+The one English value is a tree branch that flips on the last bits of the frame posteriors (not
+checked further for this clip). The likely cause is the one found for the native outliers in
+`results/cpp_parity_summary.md`: the adapter's matrix product summed in another order. The native
+build on Apple systems now uses Accelerate's product, as NumPy does; the WebAssembly build keeps the
+portable one, so it can differ from the native build in a posterior's last bits. Memory grows to 266 to 319
 MB. The page now fetches the model (52.3 MB) once and one language file (3.1 to 9.0 MB) per language
 instead of packing them into the module; the code is 13.1 MB.

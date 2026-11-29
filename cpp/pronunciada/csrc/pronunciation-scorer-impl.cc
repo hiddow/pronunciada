@@ -163,10 +163,10 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
     pitch_taps_ = b.Doubles("pitch/resample_taps");
     pitch_skip_ = b.Ints("pitch/resample_skip")[0];
   }
-  if (prosody_ && model_) {
+  if (prosody_ && (model_ || config.external_model)) {
     layers_ = prosody_->LayerOutputs();
     for (const std::string &name : layers_) {
-      if (!model_->HasOutput(name)) {
+      if (model_ && !model_->HasOutput(name)) {
         fprintf(stderr,
                 "pronunciada: the model file does not declare the internal "
                 "layer '%s' that the tone and stress models read; they run on "
@@ -213,10 +213,10 @@ bool PronunciationScorer::Impl::Load(const PronunciationScorerConfig &config) {
     wl_clip_ = b.Scalar("word_lang/clip");
     wl_oov_shift_ = b.Scalar("word_lang/oov_shift");
   }
-  if ((!heads_.Empty() || has_identity_ || has_lang_id_) && model_) {
+  if ((!heads_.Empty() || has_identity_ || has_lang_id_) && (model_ || config.external_model)) {
     for (const char *k : {"enc1", "enc3", "enc5"}) {
       const std::string &name = layer_output_.at(k);
-      if (!model_->HasOutput(name)) {
+      if (model_ && !model_->HasOutput(name)) {
         fprintf(stderr,
                 "pronunciada: the model file does not declare the internal layer "
                 "'%s'; the contrast and identity heads are skipped. Use the "
@@ -616,35 +616,69 @@ void PronunciationScorer::Impl::CharScores(
   }
 }
 
+PronunciationScorer::Prepared PronunciationScorer::Impl::Prepare(
+    const float *samples, int32_t n, int32_t sample_rate, const Target &target) const {
+  Prepared p;
+  if (sample_rate != AcousticModel::kSampleRate) {
+    p.error = "sample_rate must be 16000 (got " + std::to_string(sample_rate) +
+              "); resample before scoring";
+    return p;
+  }
+  if (!CheckTarget(target, &p.error)) return p;
+  p.samples.assign(samples, samples + n);
+  for (float &v : p.samples) v = std::min(std::max(v, -1.0f), 1.0f);
+  p.plan = AcousticModel::Plan(p.samples.data(), n, pad_,
+                               carriers_.recordings.empty() ? nullptr : &carriers_);
+  p.outputs = layers_;
+  return p;
+}
+
 PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
                                                      int32_t n,
                                                      int32_t sample_rate,
                                                      const Target &target,
                                                      float strictness) const {
   PronunciationResult r;
-  if (sample_rate != AcousticModel::kSampleRate) {
-    r.error = "sample_rate must be 16000 (got " + std::to_string(sample_rate) +
-              "); resample before scoring";
-    return r;
-  }
   if (!model_) {
     r.error = "this scorer was created without a speech model";
     return r;
   }
-  if (!CheckTarget(target, &r.error)) return r;
-  std::vector<float> wav(samples, samples + n);
-  for (float &v : wav) v = std::min(std::max(v, -1.0f), 1.0f);
-
+  Prepared p = Prepare(samples, n, sample_rate, target);
+  if (!p.error.empty()) {
+    r.error = p.error;
+    return r;
+  }
   double t0 = NowMs();
-  AcousticOutput ac = model_->Run(wav.data(), n, pad_, layers_,
-                                  carriers_.recordings.empty() ? nullptr : &carriers_);
+  std::vector<ModelOutput> outs;
+  for (const ModelRun &run : p.plan.runs) outs.push_back(model_->Forward(run, p.outputs));
+  double ms_model = NowMs() - t0;
+  r = Finish(p, outs, target, strictness);
+  r.ms_model = ms_model;
+  return r;
+}
+
+PronunciationResult PronunciationScorer::Impl::Finish(const Prepared &p,
+                                                      const std::vector<ModelOutput> &outputs,
+                                                      const Target &target,
+                                                      float strictness) const {
+  PronunciationResult r;
+  if (!p.error.empty()) {
+    r.error = p.error;
+    return r;
+  }
+  if (outputs.size() != p.plan.runs.size()) {
+    r.error = "Finish needs one model output per planned run";
+    return r;
+  }
+  const float *wav = p.samples.data();
+  int32_t n = static_cast<int32_t>(p.samples.size());
+  AcousticOutput ac = AcousticModel::Combine(p.plan, outputs);
   double t1 = NowMs();
   if (has_adapter_) adapter_.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
   double t2 = NowMs();
   double dur = static_cast<double>(n) / AcousticModel::kSampleRate;
   r = ScorePosteriors(ac.log_probs.data(), ac.num_frames, dur, target,
-                      strictness, &ac, wav.data(), n);
-  r.ms_model = t1 - t0;
+                      strictness, &ac, wav, n);
   r.ms_adapter = t2 - t1;
   if (!r.error.empty()) return r;
   if (word_alternatives_) {
@@ -664,7 +698,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
         if (tried++ >= kMaxReadings) break;
         Target t2 = ReplaceWord(target, wi, rd);
         PronunciationResult r2 = ScorePosteriors(ac.log_probs.data(), ac.num_frames, dur, t2,
-                                                 strictness, &ac, wav.data(), n, true);
+                                                 strictness, &ac, wav, n, true);
         if (!r2.error.empty()) continue;
         if (r2.words[wi].prob > best.prob) {
           best = r2.words[wi];
@@ -691,7 +725,7 @@ PronunciationResult PronunciationScorer::Impl::Score(const float *samples,
     warn.push_back(buf);
   }
   float peak = 0.0f;
-  for (float v : wav) peak = std::max(peak, std::fabs(v));
+  for (float v : p.samples) peak = std::max(peak, std::fabs(v));
   if (n == 0 || peak < kSilencePeak) warn.push_back("audio is silent");
   r.warnings.insert(r.warnings.begin(), warn.begin(), warn.end());
   return r;

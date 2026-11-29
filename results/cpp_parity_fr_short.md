@@ -6,7 +6,7 @@ Python side: `Scorer(lang, frontend=False): the default product, nothing switche
 
 ## End-to-end check: see the gate below
 
-The C++ tool starts from the WAV file: its own features, its own run of the speech model, its own adapter. Tolerance 0.0001; largest difference 1.52e-06.
+The C++ tool starts from the WAV file: its own features, its own run of the speech model, its own adapter. Tolerance 0.0001; largest difference 8.08e-07.
 
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
@@ -18,9 +18,9 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sentence: nativeness | 30 | 2.05e-07 | 4.25e-08 | 0 |
 | word score (0-10) | 60 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 215 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 60 | 1.12e-06 | 3.06e-08 | 0 |
+| word probability | 60 | 2.17e-07 | 7.54e-09 | 0 |
 | word: sounds | 60 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 60 | 1.52e-06 | 8.87e-08 | 0 |
+| word: was it said | 60 | 8.08e-07 | 2.66e-08 | 0 |
 | sound probability | 215 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 215 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 215 | 0.00e+00 | 0.00e+00 | 0 |
@@ -33,7 +33,7 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 
 Two checks of that explanation:
 
-1. **Python with the correlation summed directly.** The same Python scorer, with one change made inside this script only: the tracker's correlation is summed term by term instead of through the FFT (`DirectCorrelation` in `scripts/cpp_parity.py`). Against that reference the C++ core is **within the tolerance on all 30 clips** (largest difference 1.52e-06).
+1. **Python with the correlation summed directly.** The same Python scorer, with one change made inside this script only: the tracker's correlation is summed term by term instead of through the FFT (`DirectCorrelation` in `scripts/cpp_parity.py`). Against that reference the C++ core is **within the tolerance on all 30 clips** (largest difference 8.08e-07).
 
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
@@ -45,9 +45,9 @@ Two checks of that explanation:
 | sentence: nativeness | 30 | 2.05e-07 | 4.25e-08 | 0 |
 | word score (0-10) | 60 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 215 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 60 | 1.12e-06 | 3.06e-08 | 0 |
+| word probability | 60 | 2.17e-07 | 7.54e-09 | 0 |
 | word: sounds | 60 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 60 | 1.52e-06 | 8.87e-08 | 0 |
+| word: was it said | 60 | 8.08e-07 | 2.66e-08 | 0 |
 | sound probability | 215 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 215 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 215 | 0.00e+00 | 0.00e+00 | 0 |

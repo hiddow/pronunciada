@@ -7,17 +7,38 @@
 #include <algorithm>
 #include <cmath>
 
+#if PRONUNCIADA_USE_ACCELERATE
+#include <Accelerate/Accelerate.h>
+#endif
+
 namespace pronunciada {
 
 namespace {
 
 // out[t][j] = sum_i x[t][i] * w[i][j] + b[j]; x: [T][cin], w: [cin][cout].
-// The products are accumulated in double and rounded once.
+//
+// With Apple's Accelerate (macOS, iOS) the product is the single-precision
+// matrix product NumPy computes on those systems (it calls the same
+// cblas_sgemm), so the adapted posteriors are the Python package's to the
+// last bit. Elsewhere the products are accumulated in double and rounded
+// once, which differs from any single-precision BLAS in the last bits.
 std::vector<float> Affine(const std::vector<float> &x, int32_t T, int32_t cin,
                           const std::vector<float> &w,
                           const std::vector<float> &b, bool relu) {
   int32_t cout = static_cast<int32_t>(b.size());
   std::vector<float> out(static_cast<size_t>(T) * cout);
+#if PRONUNCIADA_USE_ACCELERATE
+  cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, T, cout, cin, 1.0f,
+              x.data(), cin, w.data(), cout, 0.0f, out.data(), cout);
+  for (int32_t t = 0; t != T; ++t) {
+    float *o = &out[static_cast<size_t>(t) * cout];
+    for (int32_t j = 0; j != cout; ++j) {
+      float v = o[j] + b[j];
+      o[j] = relu ? std::max(v, 0.0f) : v;
+    }
+  }
+  return out;
+#endif
   std::vector<double> acc(cout);
   for (int32_t t = 0; t != T; ++t) {
     std::fill(acc.begin(), acc.end(), 0.0);

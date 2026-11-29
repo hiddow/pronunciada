@@ -6,7 +6,7 @@ Python side: `Scorer(lang, frontend=False): the default product, nothing switche
 
 ## End-to-end check: see the gate below
 
-The C++ tool starts from the WAV file: its own features, its own run of the speech model, its own adapter. Tolerance 0.0001; largest difference 1.10e-03.
+The C++ tool starts from the WAV file: its own features, its own run of the speech model, its own adapter. Tolerance 0.0001; largest difference 1.89e-15.
 
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
@@ -17,10 +17,10 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sentence: total (0-1) | 60 | 0.00e+00 | 0.00e+00 | 0 |
 | sentence: nativeness | 60 | 1.89e-15 | 3.00e-16 | 0 |
 | word score (0-10) | 1494 | 0.00e+00 | 0.00e+00 | 0 |
-| sound score (0-2) | 5734 | 1.10e-03 | 1.91e-07 | 1 |
-| word probability | 1494 | 3.49e-07 | 2.29e-09 | 0 |
+| sound score (0-2) | 5734 | 0.00e+00 | 0.00e+00 | 0 |
+| word probability | 1494 | 0.00e+00 | 0.00e+00 | 0 |
 | word: sounds | 1494 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1494 | 6.28e-07 | 2.98e-09 | 0 |
+| word: was it said | 1494 | 0.00e+00 | 0.00e+00 | 0 |
 | sound probability | 5734 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 5734 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 5734 | 0.00e+00 | 0.00e+00 | 0 |
@@ -29,11 +29,11 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 
 ## Where the differences come from
 
-59 of 60 clips are within the tolerance. Every difference above it is in the pitch-based numbers (tones or word stress, and the word, character and sentence scores that read them), and it has one cause. In a stretch of digital silence the pitch tracker's input is constant, its difference function is zero at every lag, and what Python then reports there (a voicing probability, sometimes a pitch) is decided by the rounding noise of NumPy's single-precision FFT. The C++ tracker sums the same correlation directly, finds no pitch in a constant signal and reports the frame as unvoiced.
+60 of 60 clips are within the tolerance. Every difference above it is in the pitch-based numbers (tones or word stress, and the word, character and sentence scores that read them), and it has one cause. In a stretch of digital silence the pitch tracker's input is constant, its difference function is zero at every lag, and what Python then reports there (a voicing probability, sometimes a pitch) is decided by the rounding noise of NumPy's single-precision FFT. The C++ tracker sums the same correlation directly, finds no pitch in a constant signal and reports the frame as unvoiced.
 
 Two checks of that explanation:
 
-1. **Python with the correlation summed directly.** The same Python scorer, with one change made inside this script only: the tracker's correlation is summed term by term instead of through the FFT (`DirectCorrelation` in `scripts/cpp_parity.py`). Against that reference the C++ core is **over the tolerance on 1 clips** (largest difference 1.10e-03).
+1. **Python with the correlation summed directly.** The same Python scorer, with one change made inside this script only: the tracker's correlation is summed term by term instead of through the FFT (`DirectCorrelation` in `scripts/cpp_parity.py`). Against that reference the C++ core is **within the tolerance on all 60 clips** (largest difference 1.89e-15).
 
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
@@ -44,10 +44,10 @@ Two checks of that explanation:
 | sentence: total (0-1) | 60 | 0.00e+00 | 0.00e+00 | 0 |
 | sentence: nativeness | 60 | 1.89e-15 | 3.00e-16 | 0 |
 | word score (0-10) | 1494 | 0.00e+00 | 0.00e+00 | 0 |
-| sound score (0-2) | 5734 | 1.10e-03 | 1.91e-07 | 1 |
-| word probability | 1494 | 3.49e-07 | 2.29e-09 | 0 |
+| sound score (0-2) | 5734 | 0.00e+00 | 0.00e+00 | 0 |
+| word probability | 1494 | 0.00e+00 | 0.00e+00 | 0 |
 | word: sounds | 1494 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1494 | 6.28e-07 | 2.98e-09 | 0 |
+| word: was it said | 1494 | 0.00e+00 | 0.00e+00 | 0 |
 | sound probability | 5734 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 5734 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 5734 | 0.00e+00 | 0.00e+00 | 0 |
@@ -56,13 +56,7 @@ Two checks of that explanation:
 
 2. **Python against itself.** Every recording is scored a second time by the unchanged Python scorer, one part in a million louder. On 0 of 60 clips its own probabilities move by more than 0.0001.
 
-Clips over the tolerance, largest difference in any probability:
-
-| clip | C++ against Python | C++ against Python with direct correlation | Python against itself, one part in a million louder |
-|---|---|---|---|
-| `fleurs-fr-train-1221853642798676695` | 1.10e-03 | 1.10e-03 | 2.47e-08 |
-
-Gate: every probability within 0.0001 of Python with the correlation summed directly: **FAIL**.
+Gate: every probability within 0.0001 of Python with the correlation summed directly: **PASS**.
 
 ## How far this configuration is from the default product
 

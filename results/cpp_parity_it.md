@@ -20,7 +20,7 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sound score (0-2) | 7021 | 0.00e+00 | 0.00e+00 | 0 |
 | word probability | 1376 | 5.67e-03 | 3.22e-05 | 32 |
 | word: sounds | 1376 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1376 | 7.09e-07 | 2.18e-09 | 0 |
+| word: was it said | 1376 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 889 | 5.78e-03 | 5.41e-05 | 33 |
 | sound probability | 7021 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 7021 | 0.00e+00 | 0.00e+00 | 0 |
@@ -47,9 +47,9 @@ Two checks of that explanation:
 | sentence: nativeness | 60 | 8.88e-16 | 1.67e-16 | 0 |
 | word score (0-10) | 1376 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 7021 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 1376 | 7.75e-07 | 1.86e-08 | 0 |
+| word probability | 1376 | 7.75e-07 | 1.70e-08 | 0 |
 | word: sounds | 1376 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1376 | 7.09e-07 | 2.18e-09 | 0 |
+| word: was it said | 1376 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 889 | 1.02e-06 | 3.08e-08 | 0 |
 | sound probability | 7021 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 7021 | 0.00e+00 | 0.00e+00 | 0 |
@@ -66,7 +66,7 @@ Clips over the tolerance, largest difference in any probability:
 |---|---|---|---|
 | `fleurs-it-train-152413344826636727` | 5.05e-02 | 7.01e-07 | 5.05e-02 |
 | `fleurs-it-train-11688661821718536677` | 4.99e-02 | 4.66e-07 | 2.27e-02 |
-| `fleurs-it-train-14062528389321868256` | 2.85e-02 | 7.09e-07 | 5.34e-03 |
+| `fleurs-it-train-14062528389321868256` | 2.85e-02 | 5.22e-07 | 5.34e-03 |
 | `fleurs-it-train-10637225715470516672` | 1.80e-03 | 2.51e-07 | 8.68e-07 |
 | `fleurs-it-train-14102606292432745478` | 1.74e-04 | 4.82e-07 | 5.97e-07 |
 | `fleurs-it-train-13533205980308537642` | 1.71e-04 | 3.24e-07 | 3.23e-07 |

@@ -56,6 +56,9 @@ Options:
                       column
   --num-samples N     length of the recording in samples, with --posteriors
   --prosody 0         do not score tones or word stress: sound-based scores only
+  --external-model 1  run the speech model outside the scorer, between
+                      Prepare and Finish (the path of the threaded browser
+                      build); the results are the same
   --delivery 0        skip the human-scale scores (0-10 sentence and word
                       scores, 0-2 sound scores, nativeness)
   --repeat N          score each clip N times and report the last (timing)
@@ -79,6 +82,11 @@ struct Job {
   std::string wav, target, out, posteriors;
   long num_samples = 0;
 };
+
+// --external-model 1: the scorer is created without the speech model and
+// this one is run between Prepare and Finish (the browser's threaded path)
+std::unique_ptr<pronunciada::AcousticModel> g_external_holder;
+const pronunciada::AcousticModel *g_external = nullptr;
 
 int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
            float strictness, int repeat) {
@@ -113,8 +121,17 @@ int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
       return 1;
     }
     for (int k = 0; k != repeat; ++k) {
-      r = scorer.Score(samples.data(), static_cast<int32_t>(samples.size()),
-                       sample_rate, target, strictness);
+      if (g_external) {
+        // the two-step path a caller with its own speech model uses
+        auto p = scorer.Prepare(samples.data(), static_cast<int32_t>(samples.size()),
+                                sample_rate, target);
+        std::vector<pronunciada::ModelOutput> outs;
+        for (const auto &run : p.plan.runs) outs.push_back(g_external->Forward(run, p.outputs));
+        r = scorer.Finish(p, outs, target, strictness);
+      } else {
+        r = scorer.Score(samples.data(), static_cast<int32_t>(samples.size()),
+                         sample_rate, target, strictness);
+      }
     }
   }
   std::string json = r.ToJson();
@@ -229,6 +246,15 @@ int DumpPosteriors(const pronunciada::PronunciationScorerConfig &config,
   pad.noise_db = bundle->Scalar("meta/edge_noise_db");
   pronunciada::AcousticOutput ac =
       model->Run(samples.data(), static_cast<int32_t>(samples.size()), pad, {});
+  {
+    // the stages before the adapter too: <out>.raw (the model's output),
+    // <out>.fbank (the recording's own log-mel features)
+    std::ofstream raw(out + ".raw", std::ios::binary);
+    raw.write(reinterpret_cast<const char *>(ac.log_probs.data()),
+              ac.log_probs.size() * sizeof(float));
+    std::ofstream fb(out + ".fbank", std::ios::binary);
+    fb.write(reinterpret_cast<const char *>(ac.fbank.data()), ac.fbank.size() * sizeof(float));
+  }
   pronunciada::Adapter adapter;
   if (adapter.Load(*bundle)) adapter.Apply(&ac.log_probs, ac.num_frames, ac.vocab);
   std::ofstream os(out, std::ios::binary);
@@ -363,7 +389,22 @@ int main(int argc, char *argv[]) {
 
   std::unique_ptr<pronunciada::PronunciationScorer> scorer;
   double t_load = NowMs();
-  if (all_posteriors && config.model.empty()) {
+  if (opt.count("external-model") && opt["external-model"] != "0") {
+    std::string bundle, error;
+    if (!ReadFile(config.bundle, &bundle)) {
+      fprintf(stderr, "cannot read %s\n", config.bundle.c_str());
+      return 2;
+    }
+    g_external_holder = pronunciada::AcousticModel::Create(config.model, config.num_threads, &error);
+    if (!g_external_holder) {
+      fprintf(stderr, "%s\n", error.c_str());
+      return 2;
+    }
+    g_external = g_external_holder.get();
+    config.external_model = true;
+    scorer = pronunciada::PronunciationScorer::Create(nullptr, 0, bundle.data(),
+                                                      bundle.size(), config);
+  } else if (all_posteriors && config.model.empty()) {
     // no speech model needed: only the bundle is loaded
     std::string bundle;
     if (!ReadFile(config.bundle, &bundle)) {
@@ -377,11 +418,16 @@ int main(int argc, char *argv[]) {
     scorer = pronunciada::PronunciationScorer::Create(config);
   }
   if (!scorer) return 2;
-  if (benchmark) {
-    return Benchmark(*scorer, jobs, strictness, repeat, NowMs() - t_load,
-                     config.num_threads);
-  }
   int rc = 0;
-  for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat);
+  if (benchmark) {
+    rc = Benchmark(*scorer, jobs, strictness, repeat, NowMs() - t_load,
+                   config.num_threads);
+  } else {
+    for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat);
+  }
+  // the model goes before ONNX Runtime's own static state does
+  scorer.reset();
+  g_external = nullptr;
+  g_external_holder.reset();
   return rc;
 }

@@ -18,9 +18,9 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sentence: nativeness | 60 | 9.99e-16 | 2.22e-16 | 0 |
 | word score (0-10) | 887 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 6386 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 887 | 1.01e-07 | 1.02e-09 | 0 |
+| word probability | 887 | 8.19e-08 | 8.57e-10 | 0 |
 | word: sounds | 887 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 887 | 4.69e-08 | 1.34e-09 | 0 |
+| word: was it said | 887 | 0.00e+00 | 0.00e+00 | 0 |
 | sound probability | 6386 | 2.59e-06 | 1.65e-08 | 0 |
 | sound: lenient | 6386 | 2.59e-06 | 1.69e-08 | 0 |
 | sound: strict | 6386 | 2.59e-06 | 1.50e-08 | 0 |
@@ -45,9 +45,9 @@ Two checks of that explanation:
 | sentence: nativeness | 60 | 9.99e-16 | 2.22e-16 | 0 |
 | word score (0-10) | 887 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 6386 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 887 | 1.01e-07 | 1.02e-09 | 0 |
+| word probability | 887 | 8.19e-08 | 8.57e-10 | 0 |
 | word: sounds | 887 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 887 | 4.69e-08 | 1.34e-09 | 0 |
+| word: was it said | 887 | 0.00e+00 | 0.00e+00 | 0 |
 | sound probability | 6386 | 2.59e-06 | 1.65e-08 | 0 |
 | sound: lenient | 6386 | 2.59e-06 | 1.69e-08 | 0 |
 | sound: strict | 6386 | 2.59e-06 | 1.50e-08 | 0 |

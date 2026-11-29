@@ -20,11 +20,11 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sound score (0-2) | 4975 | 0.00e+00 | 0.00e+00 | 0 |
 | word probability | 1121 | 7.62e-03 | 3.51e-05 | 17 |
 | word: sounds | 1121 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1121 | 1.63e-07 | 1.63e-09 | 0 |
+| word: was it said | 1121 | 0.00e+00 | 0.00e+00 | 0 |
 | word: tone factor | 1121 | 1.50e-02 | 7.04e-05 | 20 |
-| sound probability | 4975 | 1.33e-06 | 8.86e-09 | 0 |
-| sound: lenient | 4975 | 1.18e-06 | 9.28e-09 | 0 |
-| sound: strict | 4975 | 1.03e-06 | 6.65e-09 | 0 |
+| sound probability | 4975 | 1.33e-06 | 8.29e-09 | 0 |
+| sound: lenient | 4975 | 1.18e-06 | 8.69e-09 | 0 |
+| sound: strict | 4975 | 1.03e-06 | 6.10e-09 | 0 |
 | syllable: tone | 2060 | 3.03e-01 | 1.03e-03 | 87 |
 | syllable: character score | 2060 | 3.95e-02 | 9.53e-05 | 19 |
 | timestamps | 16312 | | | 0 |
@@ -48,13 +48,13 @@ Two checks of that explanation:
 | sentence: nativeness | 60 | 2.22e-15 | 5.94e-16 | 0 |
 | word score (0-10) | 1121 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 4975 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 1121 | 4.10e-07 | 8.71e-09 | 0 |
+| word probability | 1121 | 4.07e-07 | 7.56e-09 | 0 |
 | word: sounds | 1121 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1121 | 1.63e-07 | 1.63e-09 | 0 |
+| word: was it said | 1121 | 0.00e+00 | 0.00e+00 | 0 |
 | word: tone factor | 1121 | 3.87e-07 | 8.25e-09 | 0 |
-| sound probability | 4975 | 1.33e-06 | 8.86e-09 | 0 |
-| sound: lenient | 4975 | 1.18e-06 | 9.28e-09 | 0 |
-| sound: strict | 4975 | 1.03e-06 | 6.65e-09 | 0 |
+| sound probability | 4975 | 1.33e-06 | 8.29e-09 | 0 |
+| sound: lenient | 4975 | 1.18e-06 | 8.69e-09 | 0 |
+| sound: strict | 4975 | 1.03e-06 | 6.10e-09 | 0 |
 | syllable: tone | 2060 | 1.09e-06 | 6.99e-08 | 0 |
 | syllable: character score | 2060 | 0.00e+00 | 0.00e+00 | 0 |
 | timestamps | 16312 | | | 0 |
@@ -69,7 +69,7 @@ Clips over the tolerance, largest difference in any probability:
 | `fleurs-zh-train-1411943402669964905` | 3.03e-01 | 9.39e-07 | 3.04e-01 |
 | `fleurs-zh-train-14950318040972236378` | 2.21e-02 | 3.48e-07 | 8.27e-02 |
 | `fleurs-zh-train-4859026948006407027` | 7.71e-03 | 2.31e-07 | 5.19e-06 |
-| `fleurs-zh-train-5150526736179840326` | 6.07e-03 | 4.10e-07 | 1.89e-06 |
+| `fleurs-zh-train-5150526736179840326` | 6.07e-03 | 4.07e-07 | 1.89e-06 |
 | `fleurs-zh-train-12374860110200985663` | 1.54e-03 | 8.89e-07 | 5.78e-07 |
 | `fleurs-zh-train-15873383445646568866` | 8.59e-04 | 6.35e-07 | 1.22e-06 |
 | `fleurs-zh-train-5430828263169154685` | 3.08e-04 | 5.73e-07 | 1.05e-01 |

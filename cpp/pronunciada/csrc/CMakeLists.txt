@@ -29,6 +29,13 @@ endif()
 
 target_link_libraries(pronunciada-core PUBLIC kaldi-native-fbank-core onnxruntime)
 
+# On Apple systems the adapter's matrix product goes through Accelerate, the
+# library NumPy uses there, so that the results equal the Python package's.
+if(APPLE AND PRONUNCIADA_USE_ACCELERATE)
+  target_compile_definitions(pronunciada-core PRIVATE PRONUNCIADA_USE_ACCELERATE=1 ACCELERATE_NEW_LAPACK)
+  target_link_libraries(pronunciada-core PUBLIC "-framework Accelerate")
+endif()
+
 if(PRONUNCIADA_ENABLE_BINARY AND NOT PRONUNCIADA_ENABLE_WASM)
   add_executable(pronunciada-score pronunciada-score.cc)
   target_link_libraries(pronunciada-score pronunciada-core)

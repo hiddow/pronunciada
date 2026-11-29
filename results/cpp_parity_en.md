@@ -11,19 +11,19 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
 | sentence probability | 60 | 0.00e+00 | 0.00e+00 | 0 |
-| sentence: accuracy (0-1) | 60 | 4.17e-08 | 1.11e-08 | 0 |
-| sentence: fluency (0-1) | 60 | 6.26e-08 | 1.01e-08 | 0 |
-| sentence: prosody (0-1) | 60 | 4.17e-08 | 9.04e-09 | 0 |
-| sentence: total (0-1) | 60 | 6.26e-08 | 1.11e-08 | 0 |
+| sentence: accuracy (0-1) | 60 | 4.17e-08 | 6.95e-09 | 0 |
+| sentence: fluency (0-1) | 60 | 6.26e-08 | 6.95e-09 | 0 |
+| sentence: prosody (0-1) | 60 | 4.17e-08 | 3.48e-09 | 0 |
+| sentence: total (0-1) | 60 | 6.26e-08 | 6.26e-09 | 0 |
 | sentence: nativeness | 60 | 1.11e-15 | 3.49e-16 | 0 |
-| word score (0-10) | 1300 | 4.77e-07 | 5.97e-09 | 0 |
-| sound score (0-2) | 5542 | 1.07e-07 | 3.27e-09 | 0 |
-| word probability | 1300 | 2.45e-06 | 8.30e-09 | 0 |
+| word score (0-10) | 1300 | 3.18e-07 | 3.95e-09 | 0 |
+| sound score (0-2) | 5542 | 1.07e-07 | 1.60e-09 | 0 |
+| word probability | 1300 | 2.45e-06 | 7.57e-09 | 0 |
 | word: sounds | 1300 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1300 | 3.29e-07 | 1.31e-09 | 0 |
+| word: was it said | 1300 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 540 | 5.23e-06 | 3.24e-08 | 0 |
-| sound probability | 5542 | 1.96e-10 | 8.72e-14 | 0 |
-| sound: lenient | 5542 | 8.93e-11 | 3.40e-14 | 0 |
+| sound probability | 5542 | 0.00e+00 | 0.00e+00 | 0 |
+| sound: lenient | 5542 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 5542 | 0.00e+00 | 0.00e+00 | 0 |
 | syllable: stress | 540 | 1.08e-04 | 3.20e-07 | 1 |
 | timestamps | 18056 | | | 0 |
@@ -40,19 +40,19 @@ Two checks of that explanation:
 | output | values | largest difference | mean difference | over the tolerance |
 |---|---|---|---|---|
 | sentence probability | 60 | 0.00e+00 | 0.00e+00 | 0 |
-| sentence: accuracy (0-1) | 60 | 4.17e-08 | 1.01e-08 | 0 |
-| sentence: fluency (0-1) | 60 | 6.26e-08 | 9.74e-09 | 0 |
-| sentence: prosody (0-1) | 60 | 4.17e-08 | 7.30e-09 | 0 |
-| sentence: total (0-1) | 60 | 6.26e-08 | 1.04e-08 | 0 |
+| sentence: accuracy (0-1) | 60 | 4.17e-08 | 2.43e-09 | 0 |
+| sentence: fluency (0-1) | 60 | 4.17e-08 | 2.43e-09 | 0 |
+| sentence: prosody (0-1) | 60 | 2.09e-08 | 1.04e-09 | 0 |
+| sentence: total (0-1) | 60 | 0.00e+00 | 0.00e+00 | 0 |
 | sentence: nativeness | 60 | 1.11e-15 | 3.49e-16 | 0 |
-| word score (0-10) | 1300 | 4.77e-07 | 6.14e-09 | 0 |
-| sound score (0-2) | 5542 | 1.07e-07 | 3.29e-09 | 0 |
-| word probability | 1300 | 8.39e-07 | 6.03e-09 | 0 |
+| word score (0-10) | 1300 | 2.98e-07 | 1.71e-09 | 0 |
+| sound score (0-2) | 5542 | 1.07e-07 | 7.20e-10 | 0 |
+| word probability | 1300 | 8.39e-07 | 5.30e-09 | 0 |
 | word: sounds | 1300 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1300 | 3.29e-07 | 1.31e-09 | 0 |
+| word: was it said | 1300 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 540 | 6.63e-07 | 2.14e-08 | 0 |
-| sound probability | 5542 | 1.96e-10 | 8.72e-14 | 0 |
-| sound: lenient | 5542 | 8.93e-11 | 3.40e-14 | 0 |
+| sound probability | 5542 | 0.00e+00 | 0.00e+00 | 0 |
+| sound: lenient | 5542 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: strict | 5542 | 0.00e+00 | 0.00e+00 | 0 |
 | syllable: stress | 540 | 1.28e-06 | 1.11e-07 | 0 |
 | timestamps | 18056 | | | 0 |

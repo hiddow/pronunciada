@@ -57,21 +57,25 @@ def main() -> None:
         f = T / f"cpp_parity_{key}.json"
         if f.exists():
             L.append(row(name, json.loads(f.read_text())))
-    L += ["", "## The values over 1e-4", "",
-          "Every one was checked with `scripts/cpp_flip_check.py`: the clip is scored by Python again with the C++ "
-          "tool's adapted frame posteriors put in place of its own, everything else unchanged. On every one of these "
-          "clips Python then gives the C++ numbers (largest remaining difference 2.5e-6). So the ported code is exact "
-          "there too; what differs is the speech model's output in its last bits (at most 4.6e-5 in a log-posterior: "
-          "ONNX Runtime 1.28.2, which sherpa-onnx pins, against the Python package's 1.32.0, and the order of the sums "
-          "in the adapter), and on these few sounds that is enough to move a tree branch (German, French, Russian, "
-          "Spanish) or the length channel's thresholds (Japanese; there the unchanged package itself moves by the same "
-          "6.3e-3 when the recording is one part in a million louder).", "",
-          "| clip | value | C++ against Python | C++ against Python on the C++ posteriors |", "|---|---|---|---|",
-          "| `fleurs-de-train-13993343083184598341` | a sound's 0-2 score | 5.4e-4 | 5.2e-7 (largest of any output) |",
-          "| `fleurs-fr-train-1221853642798676695` | a sound's 0-2 score | 1.1e-3 | 0 |",
-          "| `fleurs-ru-train-11537573224966048001` | a vowel's probability | 2.1e-4 | 1.9e-6 |",
-          "| `fleurs-ja-train-16839407793754876766` | a sound's length probability | 6.3e-3 | 2.5e-6 |",
-          "| `fleurs-es-train-10063558363705353521` (numbers) | a sound's probability | 1.4e-4 | 1.8e-6 |",
+    L += ["", "## The five values that were over 1e-4 before 29 November, evening", "",
+          "The first full run had one value over the tolerance in five places (table below). The C++ posteriors put "
+          "into Python gave the C++ numbers on every one (`scripts/cpp_flip_check.py`), so the difference was in "
+          "the frame posteriors. Comparing each stage on these clips found where: the features and the speech "
+          "model's output are bit-identical between the C++ tool (ONNX Runtime 1.28.2) and the Python package "
+          "(ONNX Runtime 1.32.0); the whole difference came from the adapter's matrix product, which NumPy hands "
+          "to Apple's Accelerate library and the C++ adapter summed in another order. An earlier version of this "
+          "page blamed the ONNX Runtime versions; that was wrong.", "",
+          "On Apple systems the C++ adapter now calls the same Accelerate routine (`cblas_sgemm`, build option "
+          "`PRONUNCIADA_USE_ACCELERATE`, on by default), its posteriors are bit-identical to Python's, and the "
+          "table above has no value over the tolerance. Builds for other systems (WebAssembly, Android, Linux) "
+          "keep the portable product and can differ from Python in the last bits of a posterior, as these five "
+          "values did.", "",
+          "| clip | value | before the fix | after |", "|---|---|---|---|",
+          "| `fleurs-de-train-13993343083184598341` | a sound's 0-2 score | 5.4e-4 | within 1e-4 |",
+          "| `fleurs-fr-train-1221853642798676695` | a sound's 0-2 score | 1.1e-3 | within 1e-4 |",
+          "| `fleurs-ru-train-11537573224966048001` | a vowel's probability | 2.1e-4 | within 1e-4 |",
+          "| `fleurs-ja-train-16839407793754876766` | a sound's length probability | 6.3e-3 | within 1e-4 |",
+          "| `fleurs-es-train-10063558363705353521` (numbers) | a sound's probability | 1.4e-4 | within 1e-4 |",
           "", "Per-language reports: `results/cpp_parity_<lang>.md`."]
     a.out.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L[-16:]))

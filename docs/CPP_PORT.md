@@ -85,6 +85,16 @@ models and the English sequence head, the round-17 contrast heads, the round-19 
 word recalibration, the Japanese length channel and word step, the French carrier recordings for
 short clips and the Spanish word alternatives. Parity: `results/cpp_parity_summary.md`.
 
+Parity after the adapter fix (29 November, night): every language, the French short clips and the
+Spanish number prompts are within 1e-4 of Python on every value (largest difference 2.6e-6), with
+the pitch tracker's correlation summed directly in the Python reference. The five values that had
+been over the tolerance came from the adapter's matrix product: NumPy hands it to Apple's
+Accelerate library, which sums in another order. The features and the speech model's output were
+already bit-identical (ONNX Runtime 1.28.2 in C++, 1.32.0 in Python); an earlier note that blamed
+the versions was wrong. On Apple systems the C++ adapter now calls the same Accelerate routine
+(`PRONUNCIADA_USE_ACCELERATE`, on by default); other builds keep the portable product and can
+differ from Python in a posterior's last bits.
+
 Still not ported, none of them a score: coaching (tips and sound feedback, including 1.1.6's
 `result.contrast(...)` and `result.sound_feedback(...)`), the audio-quality gate (its
 signal-to-noise estimate is ported because the stress rule reads it), the explain-away second pass
@@ -263,7 +273,7 @@ also says, per output, how far that configuration is from the default product, s
 "parity" as more than it is.
 
 Known risk: the calibrators are decision trees, so a difference of one part in a million in the
-speech model's output (another ONNX Runtime version, another CPU) can in rare cases flip a branch
+speech model's output (another order of sums, another CPU) can in rare cases flip a branch
 and move one probability by more than 1e-4. The arithmetic check separates that from a porting
 mistake. If it happens the report shows the clip and the size.
 

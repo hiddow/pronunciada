@@ -10,6 +10,7 @@ option(PRONUNCIADA_ENABLE_BINARY "Build the command-line tool" ON)
 option(PRONUNCIADA_ENABLE_C_API "Build the C API" ON)
 option(PRONUNCIADA_ENABLE_TESTS "Build the tests" OFF)
 option(PRONUNCIADA_ENABLE_WASM "Build for WebAssembly (Emscripten)" OFF)
+option(PRONUNCIADA_USE_ACCELERATE "Apple systems: the adapter's matrix product through Accelerate" ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

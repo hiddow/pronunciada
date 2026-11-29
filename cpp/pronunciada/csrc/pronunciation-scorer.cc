@@ -188,6 +188,18 @@ PronunciationResult PronunciationScorer::Score(const float *samples, int32_t n,
   return impl_->Score(samples, n, sample_rate, target, strictness);
 }
 
+PronunciationScorer::Prepared PronunciationScorer::Prepare(
+    const float *samples, int32_t n, int32_t sample_rate, const Target &target) const {
+  return impl_->Prepare(samples, n, sample_rate, target);
+}
+
+PronunciationResult PronunciationScorer::Finish(const Prepared &prepared,
+                                                const std::vector<ModelOutput> &outputs,
+                                                const Target &target,
+                                                float strictness) const {
+  return impl_->Finish(prepared, outputs, target, strictness);
+}
+
 PronunciationResult PronunciationScorer::ScorePosteriors(
     const float *log_probs, int32_t num_frames, double duration_s,
     const Target &target, float strictness) const {

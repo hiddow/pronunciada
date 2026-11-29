@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "pronunciada/csrc/pronunciation-acoustic-model.h"
 #include "pronunciada/csrc/pronunciation-target.h"
 
 namespace pronunciada {
@@ -36,6 +37,11 @@ struct PronunciationScorerConfig {
   /// and the speech model's internal layers (0-10 sentence and word scores,
   /// 0-2 sound scores, nativeness). false skips them: probabilities only.
   bool delivery = true;
+
+  /// The caller runs the speech model itself (Prepare, then Finish), for
+  /// example the browser page with a threaded ONNX Runtime. The scoring copy
+  /// of the model, with every internal layer, is then assumed.
+  bool external_model = false;
 
   bool debug = false;
 
@@ -156,6 +162,24 @@ class PronunciationScorer {
   PronunciationResult Score(const float *samples, int32_t n,
                             int32_t sample_rate, const std::string &target_json,
                             float strictness = 0.5f) const;
+
+  /// Scoring with a speech model run by the caller, in two steps. Prepare
+  /// returns the runs the model needs (features, and the frames of each run
+  /// that belong to the clip) and the internal layers to return besides
+  /// log_probs; the caller runs the model on each and passes its outputs, in
+  /// the same order, to Finish. Score() is these two steps with the
+  /// scorer's own model.
+  struct Prepared {
+    std::vector<float> samples;  // the clip, clipped to [-1, 1]
+    ModelPlan plan;
+    std::vector<std::string> outputs;
+    std::string error;
+  };
+  Prepared Prepare(const float *samples, int32_t n, int32_t sample_rate,
+                   const Target &target) const;
+  PronunciationResult Finish(const Prepared &prepared,
+                             const std::vector<ModelOutput> &outputs,
+                             const Target &target, float strictness = 0.5f) const;
 
   /// Scores ready frame log-posteriors (already adapted): [num_frames, 127]
   /// row-major. For tests and the parity check; no speech model is run.

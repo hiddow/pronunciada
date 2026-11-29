@@ -20,7 +20,7 @@ The C++ tool starts from the WAV file: its own features, its own run of the spee
 | sound score (0-2) | 6151 | 0.00e+00 | 0.00e+00 | 0 |
 | word probability | 1276 | 1.94e-02 | 3.35e-05 | 23 |
 | word: sounds | 1276 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1276 | 2.22e-07 | 3.75e-09 | 0 |
+| word: was it said | 1276 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 805 | 1.95e-02 | 8.10e-05 | 27 |
 | sound probability | 6151 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 6151 | 0.00e+00 | 0.00e+00 | 0 |
@@ -47,9 +47,9 @@ Two checks of that explanation:
 | sentence: nativeness | 60 | 3.11e-15 | 5.21e-16 | 0 |
 | word score (0-10) | 1276 | 0.00e+00 | 0.00e+00 | 0 |
 | sound score (0-2) | 6151 | 0.00e+00 | 0.00e+00 | 0 |
-| word probability | 1276 | 1.06e-06 | 1.23e-08 | 0 |
+| word probability | 1276 | 1.06e-06 | 1.02e-08 | 0 |
 | word: sounds | 1276 | 0.00e+00 | 0.00e+00 | 0 |
-| word: was it said | 1276 | 2.22e-07 | 3.75e-09 | 0 |
+| word: was it said | 1276 | 0.00e+00 | 0.00e+00 | 0 |
 | word: stress | 805 | 1.19e-06 | 1.63e-08 | 0 |
 | sound probability | 6151 | 0.00e+00 | 0.00e+00 | 0 |
 | sound: lenient | 6151 | 0.00e+00 | 0.00e+00 | 0 |

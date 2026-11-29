@@ -7,28 +7,30 @@ The reference is Python with one change made inside `scripts/cpp_parity.py` only
 | language | clips | values compared | largest difference | values over 1e-4 | clips within 1e-4 of the unchanged package | Python unstable |
 |---|---|---|---|---|---|---|
 | English | 60 | 28,808 | 1.3e-06 | none | 59 of 60 | 2 |
-| German | 60 | 33,668 | 5.4e-04 | sound score (0-2): 1 value at 5.4e-04 | 52 of 60 | 6 |
+| German | 60 | 33,668 | 1.2e-06 | none | 53 of 60 | 6 |
 | Spanish | 60 | 37,542 | 1.7e-06 | none | 59 of 60 | 3 |
-| French | 60 | 29,272 | 1.1e-03 | sound score (0-2): 1 value at 1.1e-03 | 59 of 60 | 0 |
+| French | 60 | 29,272 | 1.9e-15 | none | 60 of 60 | 0 |
 | Italian | 60 | 35,726 | 2.1e-06 | none | 52 of 60 | 6 |
-| Japanese | 60 | 36,913 | 6.3e-03 | sound: length: 1 value at 6.3e-03 | 59 of 60 | 1 |
+| Japanese | 60 | 36,913 | 2.5e-06 | none | 60 of 60 | 1 |
 | Korean | 60 | 29,452 | 2.6e-06 | none | 60 of 60 | 0 |
 | Portuguese | 60 | 31,678 | 1.7e-06 | none | 56 of 60 | 2 |
-| Russian | 60 | 32,820 | 2.1e-04 | sound probability: 1 value at 2.1e-04, sound: lenient: 1 value at 1.2e-04 | 47 of 60 | 14 |
+| Russian | 60 | 32,820 | 2.3e-06 | none | 48 of 60 | 14 |
 | Mandarin | 60 | 29,985 | 1.3e-06 | none | 51 of 60 | 4 |
-| French, short clips (carrier recordings) | 30 | 1,280 | 1.5e-06 | none | 30 of 30 | 0 |
-| Spanish, prompts with numbers | 40 | 26,741 | 1.1e-03 | sentence: prosody (0-1): 1 value at 1.1e-03, sound probability: 1 value at 1.4e-04 | 37 of 40 | 3 |
+| French, short clips (carrier recordings) | 30 | 1,280 | 8.1e-07 | none | 30 of 30 | 0 |
+| Spanish, prompts with numbers | 40 | 26,741 | 1.8e-06 | none | 38 of 40 | 3 |
 
-## The values over 1e-4
+## The five values that were over 1e-4 before 29 November, evening
 
-Every one was checked with `scripts/cpp_flip_check.py`: the clip is scored by Python again with the C++ tool's adapted frame posteriors put in place of its own, everything else unchanged. On every one of these clips Python then gives the C++ numbers (largest remaining difference 2.5e-6). So the ported code is exact there too; what differs is the speech model's output in its last bits (at most 4.6e-5 in a log-posterior: ONNX Runtime 1.28.2, which sherpa-onnx pins, against the Python package's 1.32.0, and the order of the sums in the adapter), and on these few sounds that is enough to move a tree branch (German, French, Russian, Spanish) or the length channel's thresholds (Japanese; there the unchanged package itself moves by the same 6.3e-3 when the recording is one part in a million louder).
+The first full run had one value over the tolerance in five places (table below). The C++ posteriors put into Python gave the C++ numbers on every one (`scripts/cpp_flip_check.py`), so the difference was in the frame posteriors. Comparing each stage on these clips found where: the features and the speech model's output are bit-identical between the C++ tool (ONNX Runtime 1.28.2) and the Python package (ONNX Runtime 1.32.0); the whole difference came from the adapter's matrix product, which NumPy hands to Apple's Accelerate library and the C++ adapter summed in another order. An earlier version of this page blamed the ONNX Runtime versions; that was wrong.
 
-| clip | value | C++ against Python | C++ against Python on the C++ posteriors |
+On Apple systems the C++ adapter now calls the same Accelerate routine (`cblas_sgemm`, build option `PRONUNCIADA_USE_ACCELERATE`, on by default), its posteriors are bit-identical to Python's, and the table above has no value over the tolerance. Builds for other systems (WebAssembly, Android, Linux) keep the portable product and can differ from Python in the last bits of a posterior, as these five values did.
+
+| clip | value | before the fix | after |
 |---|---|---|---|
-| `fleurs-de-train-13993343083184598341` | a sound's 0-2 score | 5.4e-4 | 5.2e-7 (largest of any output) |
-| `fleurs-fr-train-1221853642798676695` | a sound's 0-2 score | 1.1e-3 | 0 |
-| `fleurs-ru-train-11537573224966048001` | a vowel's probability | 2.1e-4 | 1.9e-6 |
-| `fleurs-ja-train-16839407793754876766` | a sound's length probability | 6.3e-3 | 2.5e-6 |
-| `fleurs-es-train-10063558363705353521` (numbers) | a sound's probability | 1.4e-4 | 1.8e-6 |
+| `fleurs-de-train-13993343083184598341` | a sound's 0-2 score | 5.4e-4 | within 1e-4 |
+| `fleurs-fr-train-1221853642798676695` | a sound's 0-2 score | 1.1e-3 | within 1e-4 |
+| `fleurs-ru-train-11537573224966048001` | a vowel's probability | 2.1e-4 | within 1e-4 |
+| `fleurs-ja-train-16839407793754876766` | a sound's length probability | 6.3e-3 | within 1e-4 |
+| `fleurs-es-train-10063558363705353521` (numbers) | a sound's probability | 1.4e-4 | within 1e-4 |
 
 Per-language reports: `results/cpp_parity_<lang>.md`.

@@ -42,6 +42,34 @@ struct AcousticOutput {
   int32_t num_fbank = 0;
 };
 
+// One run of the speech model: its input features and which of its output
+// frames belong to the clip.
+struct ModelRun {
+  std::vector<float> features;  // [num_fbank][80]
+  int32_t num_fbank = 0;
+  int32_t skip = 0;   // output frames to drop at the start
+  int32_t keep = -1;  // output frames to keep after them; -1 = all
+};
+
+// What the model has to be run on for one recording: one run, or one per
+// carrier recording (French short clips), whose outputs are averaged.
+struct ModelPlan {
+  std::vector<ModelRun> runs;
+  std::vector<float> fbank;  // the recording's own features
+  int32_t num_fbank = 0;
+};
+
+// The model's output for one run, as the model returns it: log_probs
+// [num_frames][vocab] (num_frames = its "log_probs_len" output) and the
+// asked-for layers, each [num_frames][dim].
+struct ModelOutput {
+  int32_t num_frames = 0;
+  int32_t vocab = 0;
+  std::vector<float> log_probs;
+  std::map<std::string, std::vector<float>> layers;
+  std::map<std::string, int32_t> layer_dim;
+};
+
 // The speech model (ZIPA Zipformer CTC, an ONNX file) with its features:
 // 16 kHz mono samples -> 80-bin fbank -> frame log-posteriors, one frame per
 // 20 ms, frame j starting at 0.02 j + 0.03 s.
@@ -66,6 +94,19 @@ class AcousticModel {
   AcousticOutput Run(const float *samples, int32_t n, const EdgePadOptions &pad,
                      const std::vector<std::string> &extra,
                      const CarrierOptions *carriers = nullptr) const;
+
+  // One model run, outputs as the model gives them.
+  ModelOutput Forward(const ModelRun &run, const std::vector<std::string> &extra) const;
+
+  // The runs a recording needs (edge padding, carriers). Needs no model: a
+  // caller that runs the model elsewhere (the browser's threaded ONNX
+  // Runtime) uses Plan and Combine around its own runs.
+  static ModelPlan Plan(const float *samples, int32_t n, const EdgePadOptions &pad,
+                        const CarrierOptions *carriers);
+
+  // The clip's frames of each run, averaged over the runs.
+  static AcousticOutput Combine(const ModelPlan &plan,
+                                const std::vector<ModelOutput> &outputs);
 
  private:
   AcousticModel();
