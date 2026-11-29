@@ -14,7 +14,9 @@ Short version:
   MIT, and CC BY-SA for it / pt / ru), and the it / pt / ru output adapters, treated as CC BY-SA
   adaptations of those lexicons; see `pronunciada/data/lex/LICENSE.txt`. A few more files were
   trained on labels derived from the it / pt / ru lexicons; their classification is open
-  question 4.
+  question 4. One more exception: `pronunciada/data/carrier/fr.npz` is not project-made but
+  about 9 s of native French speech cut from six FLEURS train recordings (CC BY 4.0, attribution
+  required; issue #10, §2).
 - **Nothing shipped is fitted on, or selected with, non-commercial data.** The round-2 word model
   `word.npz` had been trained partly on L2-ARCTIC train (CC BY-NC 4.0) and EpaDB train; it was
   re-fitted without them on 2026-11-17, together with everything fitted on its outputs (§3).
@@ -86,6 +88,7 @@ used only to pick between candidates. Datasets that only appear in benchmark tab
 | `data/coach/ja_identity.npz`, `data/length/ja_r19.json`, `data/calib/word_step/ja.json` | `bench/round19_ja/identity.py`, `length_fit3.py`, `step.py` / `stepgrid2.py` | Common Voice ja train (CC0) + FLEURS ja train (training); Common Voice ja dev + FLEURS validation planted edits (word step: calibration, selection). |
 | `data/coach/inventory.json` | front-ends over FLEURS text | FLEURS (text). |
 | `data/cjk/zh_neutral.txt`, `zh_tw_tones.txt` | hand-written | project (Apache-2.0). |
+| `data/carrier/fr.npz` (264 kB) | cut by hand-run script (issue #10) | **redistributed audio, CC BY 4.0**: the first 1.4-1.7 s of six FLEURS fr_fr train recordings (ids 10008051639162028459, 10017966023505387813, 10051137832541924170, 1008092883380037493, 10084366264099396147, 10111525558417401029), cut at a word end, level-normalised, int16. Played to the speech model before a lone short French word; the six were chosen by a fixed rule (the first recordings of the train archive whose opening words score as clean native speech, 1.4-1.7 s) before they were tried; using all six together rather than one was decided on FLEURS fr validation (isolated words cut from sentences: selection). |
 | `data/lex/*` | `pronunciada/text/_eu_build.py`, `bench/calib/ru_stress_lex.py`, `ru_round8.py` | see §5. |
 
 Checked against the non-commercial corpora: after the refit, no fit or selection script that
@@ -198,10 +201,10 @@ ffmpeg (system binary, offline decoding).
 ## Attribution text (for an "About" screen or documentation)
 
 > Pronunciada uses the ZIPA phone recognition model by Zhu et al. (CC BY 4.0). Trained and
-> calibrated with FLEURS (Google, CC BY 4.0), speechocean762 (CC BY 4.0), OMPAL (Hsieh et al.,
-> CC BY 4.0), Common Voice (Mozilla, CC0), AISHELL-1 and AISHELL-3 (Apache-2.0). Pronunciation
-> dictionaries: CMUdict (Carnegie Mellon University), ipa-dict (MIT), and Wiktionary data via
-> WikiPron (CC BY-SA; Wiktionary contributors).
+> calibrated with FLEURS (Google, CC BY 4.0; it also ships a few seconds of FLEURS French speech),
+> speechocean762 (CC BY 4.0), OMPAL (Hsieh et al., CC BY 4.0), Common Voice (Mozilla, CC0),
+> AISHELL-1 and AISHELL-3 (Apache-2.0). Pronunciation dictionaries: CMUdict (Carnegie Mellon
+> University), ipa-dict (MIT), and Wiktionary data via WikiPron (CC BY-SA; Wiktionary contributors).
 
 ## Open questions
 

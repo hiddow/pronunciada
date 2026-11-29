@@ -773,6 +773,14 @@
    "basis": "bench/calib/train_word2.py; refit 2026-11-17",
    "notes": "",
    "share_alike_question": false
+  },
+  {
+   "path": "carrier/fr.npz",
+   "licence": "CC-BY-4.0",
+   "source": "FLEURS fr_fr train (Google, CC BY 4.0): the first 1.4-1.7 s of six recordings (10008051639162028459, 10017966023505387813, 10051137832541924170, 1008092883380037493, 10084366264099396147, 10111525558417401029), cut at a word end and level-normalised",
+   "basis": "pronunciada/audio.py carriers (issue #10); docs/LICENSING.md section 2",
+   "notes": "redistributed speech audio, not a fitted model: attribution to FLEURS (Conneau et al., 2022) required",
+   "share_alike_question": false
   }
  ],
  "it": [
@@ -2346,6 +2354,14 @@
    "source": "token list of anyspeech/zipa-small-crctc-500k (CC BY 4.0)",
    "basis": "docs/LICENSING.md section 1",
    "notes": "same licence as the ZIPA model (Zhu et al.)",
+   "share_alike_question": false
+  },
+  "carrier/fr.npz": {
+   "path": "carrier/fr.npz",
+   "licence": "CC-BY-4.0",
+   "source": "FLEURS fr_fr train (Google, CC BY 4.0): the first 1.4-1.7 s of six recordings (10008051639162028459, 10017966023505387813, 10051137832541924170, 1008092883380037493, 10084366264099396147, 10111525558417401029), cut at a word end and level-normalised",
+   "basis": "pronunciada/audio.py carriers (issue #10); docs/LICENSING.md section 2",
+   "notes": "redistributed speech audio, not a fitted model: attribution to FLEURS (Conneau et al., 2022) required",
    "share_alike_question": false
   }
  }

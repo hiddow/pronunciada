@@ -7,9 +7,10 @@ requires-python = ">=3.10"
 # Code: Apache-2.0. Bundled data: the it / pt / ru lexicons under pronunciada/data/lex are
 # CC BY-SA (Wiktionary via WikiPron), and so are the it / pt / ru adapters trained towards them
 # (pronunciada/data/adapters/{it,pt,ru}.npz); en is CMUdict (BSD-2-Clause), de / fr / es ipa-dict (MIT).
+# pronunciada/data/carrier/fr.npz is FLEURS speech audio (CC BY 4.0, issue #10).
 # The acoustic model is downloaded at first use (CC BY 4.0). Details: docs/LICENSING.md.
-license = "Apache-2.0 AND CC-BY-SA-4.0 AND BSD-2-Clause AND MIT"
-license-files = ["LICENSE", "NOTICE", "pronunciada/data/lex/LICENSE.txt"]
+license = "Apache-2.0 AND CC-BY-SA-4.0 AND CC-BY-4.0 AND BSD-2-Clause AND MIT"
+license-files = ["LICENSE", "NOTICE", "pronunciada/data/lex/LICENSE.txt", "pronunciada/data/carrier/ATTRIBUTION.txt"]
 keywords = ["pronunciation", "pronunciation assessment", "speech", "language learning", "mispronunciation detection", "phone recognition", "onnx", "on-device"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

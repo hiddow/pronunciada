@@ -309,7 +309,7 @@ class Scorer:
             self._lp_cache.move_to_end(key)
             timing.update(fbank=0.0, model=0.0, adapter=0.0)
             return self._lp_cache[key]
-        from .audio import EDGE_FRAME, EDGE_TARGET_S, EDGE_TRIGGER_BY_LANG, EDGE_TRIGGER_S, edge_pad
+        from .audio import EDGE_FRAME, EDGE_TARGET_S, EDGE_TRIGGER_BY_LANG, EDGE_TRIGGER_S, SAMPLE_RATE, edge_pad
 
         t = time.perf_counter()
         x = self.am._features(wav)
@@ -322,8 +322,19 @@ class Scorer:
         trig = float(et) if et is not None else EDGE_TRIGGER_BY_LANG.get(self.lang, EDGE_TRIGGER_S)
         k, m = edge_pad(wav, EDGE_TARGET_S if ep is None else float(ep), trigger_s=trig)
         n_out = self.am.num_output_frames(len(x))
-        xm = x if not (k or m) else self.am._features(np.concatenate(
-            [np.zeros(k * EDGE_FRAME, np.float32), wav, np.zeros(m * EDGE_FRAME, np.float32)]))
+        cars = self._carriers(wav)
+        if cars:
+            # issue #10: a lone short word is heard after native speech in the language (audio.carriers)
+            from .audio import CARRIER_GAP_S
+
+            gs = os.environ.get("PRONUNCIADA_CARRIER_GAP")      # seconds; experiments only
+            gap = max(k, int(round((CARRIER_GAP_S if gs is None else float(gs)) * SAMPLE_RATE / EDGE_FRAME)))
+            heads = [np.concatenate([c, np.zeros(gap * EDGE_FRAME, np.float32)]) for c in cars]
+            runs = [(len(h) // EDGE_FRAME, self.am._features(np.concatenate(
+                [h, wav, np.zeros(m * EDGE_FRAME, np.float32)]))) for h in heads]
+        else:
+            runs = [(k, x if not (k or m) else self.am._features(np.concatenate(
+                [np.zeros(k * EDGE_FRAME, np.float32), wav, np.zeros(m * EDGE_FRAME, np.float32)])))]
         vt = os.environ.get("PRONUNCIADA_VTLN")      # round 19 experiment: "alpha:min_median_f0_hz"
         if vt:
             from .audio import vtln_warp
@@ -333,19 +344,33 @@ class Scorer:
             tr = _trk(np.asarray(wav, np.float32))
             v = tr.f0[tr.voiced & (tr.f0 > 0)]
             if len(v) and float(np.median(v)) > thr:
+                x0 = x
                 x = vtln_warp(x, alpha)
-                xm = x if xm is x else vtln_warp(xm, alpha)
+                runs = [(kk, x if xm is x0 else vtln_warp(xm, alpha)) for kk, xm in runs]
         timing["fbank"] = (time.perf_counter() - t) * 1e3
         t = time.perf_counter()
-        emb = None
-        if self.am.embeddings:
-            lp, emb = self.am.posteriors_from_features(xm, return_embeddings=True)
+        outs = []
+        for kk, xm in runs:
+            emb = None
+            if self.am.embeddings:
+                lp, emb = self.am.posteriors_from_features(xm, return_embeddings=True)
+            else:
+                lp = self.am.posteriors_from_features(xm)
+            if xm is not x:
+                lp = lp[kk:kk + n_out]
+                if emb is not None:
+                    emb = {name: np.ascontiguousarray(v[kk:kk + n_out]) for name, v in emb.items()}
+            outs.append((lp, emb))
+        if len(outs) == 1:
+            lp, emb = outs[0]
         else:
-            lp = self.am.posteriors_from_features(xm)
-        if xm is not x:
-            lp = lp[k:k + n_out]
-            if emb is not None:
-                emb = {name: np.ascontiguousarray(v[k:k + n_out]) for name, v in emb.items()}
+            # several carriers: the model's hearing averaged over them (probabilities, and activations)
+            st = np.stack([o[0] for o in outs]).astype(np.float64)
+            mx = st.max(0)
+            lp = (mx + np.log(np.exp(st - mx).mean(0))).astype(np.float32)
+            emb = None if outs[0][1] is None else {
+                name: np.ascontiguousarray(np.mean([o[1][name] for o in outs], 0), dtype=np.float32)
+                for name in outs[0][1]}
         timing["model"] = (time.perf_counter() - t) * 1e3
         t = time.perf_counter()
         lpa = self.adapter(lp) if self.adapter is not None else lp
@@ -354,6 +379,45 @@ class Scorer:
         while len(self._lp_cache) > self._cache_size:
             self._lp_cache.popitem(last=False)
         return self._lp_cache[key]
+
+    def _carriers(self, wav: np.ndarray) -> list:
+        """The carrier recordings to put before `wav` (audio.carriers, issue #10), or []: only for a
+        clip whose speech lasts at most CARRIER_MAX_SPEECH_S. PRONUNCIADA_CARRIER=0 turns it off;
+        a path there uses that recording instead (experiments, any language);
+        PRONUNCIADA_CARRIER_MAX (seconds) moves the length limit."""
+        from .audio import CARRIER_MAX_SPEECH_S, EDGE_FRAME, SAMPLE_RATE, carriers, speech_frames
+
+        env = os.environ.get("PRONUNCIADA_CARRIER")
+        if env is not None and env.strip().lower() in ("0", "off", "false", "no"):
+            return []
+        if env is not None and env.strip().lower() in ("", "1", "on", "true", "yes"):
+            env = None                                # the shipped recordings
+        cars = carriers(self.lang, env.strip()) if env else carriers(self.lang)
+        if not cars:
+            return []
+        sp = speech_frames(wav)
+        if sp is None:
+            return []
+        ms = os.environ.get("PRONUNCIADA_CARRIER_MAX")
+        lim = CARRIER_MAX_SPEECH_S if ms is None else float(ms)
+        lead, trail, n = sp
+        if (n - lead - trail) * EDGE_FRAME / SAMPLE_RATE > lim:
+            return []
+        if os.environ.get("PRONUNCIADA_CARRIER_LEVEL", "match") != "match":
+            return cars
+        # each carrier is played at the clip's own speech level
+        a = wav[lead * EDGE_FRAME:(n - trail) * EDGE_FRAME].astype(np.float64)
+        ra = float(np.sqrt((a * a).mean()))
+        out = []
+        for car in cars:
+            cs = speech_frames(car)
+            if cs is not None and ra > 0:
+                b = car[cs[0] * EDGE_FRAME:(cs[2] - cs[1]) * EDGE_FRAME].astype(np.float64)
+                rb = float(np.sqrt((b * b).mean()))
+                if rb > 0:
+                    car = np.clip(car * (ra / rb), -1.0, 1.0).astype(np.float32)
+            out.append(car)
+        return out
 
     # ------------------------------------------------------------------ public
     def score(self, audio, text, strictness: float | None = None, _second: bool = False) -> SentenceResult:

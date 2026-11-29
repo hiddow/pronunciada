@@ -69,6 +69,26 @@ EDGE_REL_DB = 35.0          # "speech" = a 20 ms frame within this many dB of th
 EDGE_NOISE_DB = 12.0        # ... and this many dB above the background noise
 
 
+def speech_frames(wav: np.ndarray) -> tuple[int, int, int] | None:
+    """(20 ms frames of non-speech before the speech, after it, whole frames in the clip), or None
+    for an empty or digitally silent clip. A frame counts as speech when its energy is within
+    EDGE_REL_DB of the recording's 95th percentile frame and EDGE_NOISE_DB above its quietest 60 ms."""
+    n = len(wav) // EDGE_FRAME
+    if n == 0:
+        return None
+    x = wav[: n * EDGE_FRAME].astype(np.float64).reshape(n, EDGE_FRAME)
+    x = x - x.mean(1, keepdims=True)
+    db = 10.0 * np.log10((x * x).mean(1) + 1e-12)
+    p95 = float(np.percentile(db, 95))
+    if p95 < -90:                                   # digital silence
+        return None
+    sm = np.convolve(db, np.ones(3) / 3, mode="valid") if n >= 3 else db
+    floor = float(sm.min())                         # background noise: the quietest 60 ms
+    # (a clip with no quiet 60 ms at all is speech throughout: the cap keeps its frames as speech)
+    idx = np.flatnonzero(db >= min(max(p95 - EDGE_REL_DB, floor + EDGE_NOISE_DB), p95 - 6.0))
+    return int(idx[0]), int(n - 1 - idx[-1]), n
+
+
 def edge_pad(wav: np.ndarray, target_s: float = EDGE_TARGET_S,
              trigger_s: float = EDGE_TRIGGER_S) -> tuple[int, int]:
     """Whole 20 ms frames of silence to add before and after `wav`: on a side where the speech
@@ -79,23 +99,61 @@ def edge_pad(wav: np.ndarray, target_s: float = EDGE_TARGET_S,
     is left exactly as it is. A frame counts as speech when its energy is within EDGE_REL_DB of the
     recording's 95th percentile frame and EDGE_NOISE_DB above its quietest 60 ms. Silent
     recordings get nothing."""
-    n = len(wav) // EDGE_FRAME
     want = int(round(target_s * SAMPLE_RATE / EDGE_FRAME))
-    if n == 0 or want <= 0:
+    if want <= 0:
         return 0, 0
-    x = wav[: n * EDGE_FRAME].astype(np.float64).reshape(n, EDGE_FRAME)
-    x = x - x.mean(1, keepdims=True)
-    db = 10.0 * np.log10((x * x).mean(1) + 1e-12)
-    p95 = float(np.percentile(db, 95))
-    if p95 < -90:                                   # digital silence
+    sp = speech_frames(wav)
+    if sp is None:
         return 0, 0
-    sm = np.convolve(db, np.ones(3) / 3, mode="valid") if n >= 3 else db
-    floor = float(sm.min())                         # background noise: the quietest 60 ms
-    # (a clip with no quiet 60 ms at all is speech throughout: the cap keeps its frames as speech)
-    idx = np.flatnonzero(db >= min(max(p95 - EDGE_REL_DB, floor + EDGE_NOISE_DB), p95 - 6.0))
-    lead, trail = int(idx[0]), int(n - 1 - idx[-1])
+    lead, trail, _ = sp
     trig = int(round(trigger_s * SAMPLE_RATE / EDGE_FRAME))
     return (want - lead if lead < min(trig, want) else 0), (want - trail if trail < min(trig, want) else 0)
+
+
+# Issue #10: on a lone short word the speech model, which is told nothing about the language, often
+# does not hear a French nasal vowel as nasal (vingt heard as "va"); the same audio after a stretch
+# of French speech scores as native. A clip whose speech is at most CARRIER_MAX_SPEECH_S long is
+# heard by the model after each of the short native recordings in data/carrier/<lang>.npz (played
+# at the clip's speech level, then CARRIER_GAP_S of silence); the carriers' frames are dropped from
+# the model's output, so the clip keeps its own timeline, and the model's output is averaged over
+# the carriers (one carrier alone helps or hurts depending on which one). Longer clips are not
+# touched. PRONUNCIADA_CARRIER=0 turns it off. FLEURS fr validation, isolated words cut from
+# sentences: natives below 0.6 nasal 23% -> 11%, others 18% -> 10%, wrong-word rejection kept.
+CARRIER_LANGS = ("fr",)
+CARRIER_MAX_SPEECH_S = 1.2
+CARRIER_GAP_S = 0.1
+_CARRIERS: dict = {}
+
+
+def carriers(lang: str, paths=None) -> list:
+    """The carrier recordings for `lang` (float32, 16 kHz, each a whole number of EDGE_FRAMEs);
+    [] when the language has none. `paths` (.npy / .npz / audio files, joined by os.pathsep)
+    replace the shipped ones; used for experiments."""
+    key = (lang, paths)
+    if key not in _CARRIERS:
+        from pathlib import Path
+
+        if paths is None:
+            f = Path(__file__).parent / "data" / "carrier" / f"{lang}.npz"
+            files = [f] if lang in CARRIER_LANGS and f.exists() else []
+        else:
+            files = [Path(p) for p in str(paths).split(os.pathsep) if p]
+        out = []
+        for f in files:
+            if f.suffix == ".npz":
+                with np.load(f) as z:
+                    ws = [z[n] for n in sorted(z.files)]
+            elif f.suffix == ".npy":
+                ws = [np.load(f)]
+            else:
+                ws = [load_audio(os.fspath(f))]
+            for w in ws:
+                w = _to_mono_float(w)
+                w = np.ascontiguousarray(w[: len(w) // EDGE_FRAME * EDGE_FRAME], np.float32)
+                if len(w):
+                    out.append(w)
+        _CARRIERS[key] = out
+    return _CARRIERS[key]
 
 
 def _fbank_options():

@@ -1,0 +1,7 @@
+carrier/fr.npz: six short recordings of native French speech (c0..c5, int16, 16 kHz, about 1.4-1.7 s each),
+cut from the start of FLEURS fr_fr train recordings 10008051639162028459, 10017966023505387813,
+10051137832541924170, 1008092883380037493, 10084366264099396147 and 10111525558417401029,
+level-normalised. FLEURS: Conneau et al., "FLEURS: Few-shot Learning Evaluation of Universal
+Representations of Speech" (2022), Google, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: cut, faded out over 10 ms, level-normalised, stored as 16-bit integers.
+Used by pronunciada.audio.carriers (issue #10).
