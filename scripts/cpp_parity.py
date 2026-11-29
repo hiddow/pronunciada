@@ -1,0 +1,299 @@
+"""Parity of the C++ core (cpp/) with the Python scorer, clip by clip.
+
+    python scripts/cpp_parity.py --lang en [--clips 60] [--binary PATH] [--model PATH] [--bundle PATH]
+        [--work DIR] [--out results/cpp_parity_en.md]
+
+Clips: the language's practice clips (bench/opt/clips.json, FLEURS train, 20) and then further FLEURS
+train clips of the language (manifest sorted by id, numpy default_rng(20261129 + language index)
+permutation of the others) up to --clips.
+
+Python side ("reference"): the released scorer with the evidence the C++ core does not have switched
+off through switches the package already has; no scoring code is changed.
+    step 1 (posteriors only):  Scorer(lang, frontend=False, prosody=False, delivery=False) with
+                               PRONUNCIADA_SENTENCE_HEAD=0 (the posteriors-only sentence trees)
+    step 2 (--tone, Mandarin): Scorer(lang, frontend=False, delivery=False) with
+                               PRONUNCIADA_HEAD_CAPS=0 and PRONUNCIADA_IDENTITY=0 (tone model and
+                               character score on; the channels that read other internal layers off)
+
+Two checks:
+    arithmetic   the C++ tool reads Python's adapted frame posteriors (no speech model);
+                 tolerance --tol-arith (1e-9)
+    end to end   the C++ tool starts from the WAV file; tolerance --tol (1e-4)
+Compared: sentence probability; per word prob, sounds_prob, present_prob (and tone_prob); per sound
+prob, p_lenient, p_strict; per syllable tone_prob and the character score; timestamps and "heard".
+
+The report also says how far the reference configuration is from the default product
+(Scorer(lang, frontend=False) with nothing switched off), per output.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+LANGS = ["en", "de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh"]
+CACHE = Path("~/.cache/pronunciada/cpp").expanduser()
+
+
+def pick_clips(lang: str, n: int) -> list[dict]:
+    from bench.data import load
+
+    recs = sorted(load("fleurs", split="train", lang=lang), key=lambda r: r["id"])
+    by_id = {r["id"]: r for r in recs}
+    practice = json.loads((ROOT / "bench/opt/clips.json").read_text())["practice"]["ids"][lang]
+    out = [by_id[i] for i in practice if i in by_id]
+    rest = [r for r in recs if r["id"] not in set(practice)]
+    order = np.random.default_rng(20261129 + LANGS.index(lang)).permutation(len(rest))
+    for i in order:
+        if len(out) >= n:
+            break
+        out.append(rest[i])
+    return out[:n]
+
+
+def as_dict(res) -> dict:
+    """The compared fields of a SentenceResult."""
+    words = []
+    for w in res.words:
+        words.append({
+            "text": w.text, "prob": w.prob, "sounds_prob": w.sounds_prob, "present_prob": w.present_prob,
+            "tone_prob": w.tone_prob, "omitted": bool(w.omitted), "start": w.start, "end": w.end,
+            "syllables": [{"tone_prob": s.tone_prob, "tone_heard": s.tone_heard, "prob": getattr(s, "prob", None),
+                           "start": s.start, "end": s.end} for s in w.syllables],
+            "phones": [{"ipa": p.ipa, "prob": p.prob, "p_lenient": p.features["p_lenient"],
+                        "p_strict": p.features["p_strict"], "start": p.start, "end": p.end, "heard": p.heard,
+                        "llr_sub": p.features["llr_sub"], "llr_del": p.features["llr_del"]} for p in w.phones]})
+    return {"prob": res.prob, "completeness": res.completeness, "words": words}
+
+
+PROB_FIELDS = {  # label -> (level, key)
+    "sentence probability": ("sentence", "prob"),
+    "word probability": ("word", "prob"),
+    "word: sounds": ("word", "sounds_prob"),
+    "word: was it said": ("word", "present_prob"),
+    "word: tone factor": ("word", "tone_prob"),
+    "sound probability": ("phone", "prob"),
+    "sound: lenient": ("phone", "p_lenient"),
+    "sound: strict": ("phone", "p_strict"),
+    "syllable: tone": ("syllable", "tone_prob"),
+    "syllable: character score": ("syllable", "prob"),
+}
+
+
+def _items(d: dict, level: str):
+    if level == "sentence":
+        yield d
+    for w in d["words"]:
+        if level == "word":
+            yield w
+        elif level == "phone":
+            yield from w["phones"]
+        elif level == "syllable":
+            yield from w.get("syllables", [])
+
+
+def diff(a: dict, b: dict) -> dict:
+    """Per field: values compared and their absolute differences; plus mismatches of structure,
+    timestamps and "heard"."""
+    out = {k: [] for k in PROB_FIELDS}
+    other = {"timestamps": 0, "timestamp_mismatch": 0, "heard": 0, "heard_mismatch": 0, "omitted_mismatch": 0,
+             "tone_heard_mismatch": 0, "missing": 0}
+    for label, (level, key) in PROB_FIELDS.items():
+        xa, xb = list(_items(a, level)), list(_items(b, level))
+        if len(xa) != len(xb):
+            other["missing"] += abs(len(xa) - len(xb))
+        for p, q in zip(xa, xb):
+            u, v = p.get(key), q.get(key)
+            if u is None and v is None:
+                continue
+            if u is None or v is None:
+                other["missing"] += 1
+                continue
+            out[label].append(abs(float(u) - float(v)))
+    for level in ("word", "phone", "syllable"):
+        for p, q in zip(_items(a, level), _items(b, level)):
+            for k in ("start", "end"):
+                other["timestamps"] += 1
+                other["timestamp_mismatch"] += abs(float(p[k]) - float(q[k])) > 5e-4
+            if level == "phone":
+                other["heard"] += 1
+                other["heard_mismatch"] += p.get("heard") != q.get("heard")
+            if level == "word":
+                other["omitted_mismatch"] += bool(p["omitted"]) != bool(q["omitted"])
+            if level == "syllable" and p.get("tone_heard") is not None:
+                other["tone_heard_mismatch"] += p.get("tone_heard") != q.get("tone_heard")
+    return {"fields": out, "other": other}
+
+
+def summarise(diffs: list[dict], tol: float) -> dict:
+    rows = {}
+    for label in PROB_FIELDS:
+        v = np.array([x for d in diffs for x in d["fields"][label]], float)
+        if len(v):
+            rows[label] = {"values": int(len(v)), "max": float(v.max()), "mean": float(v.mean()),
+                           "over_tol": int((v > tol).sum())}
+    other = {k: int(sum(d["other"][k] for d in diffs)) for k in diffs[0]["other"]} if diffs else {}
+    worst = float(max((r["max"] for r in rows.values()), default=0.0))
+    ok = all(r["over_tol"] == 0 for r in rows.values()) and not any(
+        other.get(k) for k in ("timestamp_mismatch", "heard_mismatch", "omitted_mismatch", "tone_heard_mismatch",
+                               "missing"))
+    return {"rows": rows, "other": other, "max": worst, "tol": tol, "pass": bool(ok)}
+
+
+def table(s: dict) -> str:
+    lines = ["| output | values | largest difference | mean difference | over the tolerance |", "|---|---|---|---|---|"]
+    for label, r in s["rows"].items():
+        lines.append(f"| {label} | {r['values']} | {r['max']:.2e} | {r['mean']:.2e} | {r['over_tol']} |")
+    o = s["other"]
+    lines.append(f"| timestamps | {o.get('timestamps', 0)} | | | {o.get('timestamp_mismatch', 0)} |")
+    lines.append(f"| \"heard instead\" | {o.get('heard', 0)} | | | {o.get('heard_mismatch', 0)} |")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--lang", required=True)
+    ap.add_argument("--clips", type=int, default=60)
+    ap.add_argument("--tone", action="store_true", help="step 2: tone model and character score (zh)")
+    ap.add_argument("--binary", type=Path, default=CACHE / "build/pronunciada/csrc/pronunciada-score")
+    ap.add_argument("--model", type=Path, default=None)
+    ap.add_argument("--bundle", type=Path, default=None)
+    ap.add_argument("--work", type=Path, default=None)
+    ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--tol", type=float, default=1e-4)
+    ap.add_argument("--tol-arith", type=float, default=1e-9)
+    ap.add_argument("--threads", type=int, default=0)
+    a = ap.parse_args()
+    lang = a.lang
+    model = a.model or CACHE / "model" / ("model.q4.scoring.onnx" if a.tone else "model.q4.onnx")
+    bundle = a.bundle or CACHE / "bundles" / f"pronunciada-{lang}.bin"
+    work = a.work or CACHE / "parity" / (lang + ("-tone" if a.tone else ""))
+    out = a.out or ROOT / "results" / f"cpp_parity_{lang}.md"
+    work.mkdir(parents=True, exist_ok=True)
+
+    import soundfile as sf
+
+    import pronunciada
+    from pronunciada import uncertain_word as UW
+    from pronunciada.audio import load_audio
+    from pronunciada.core import phones_for, reference_from_target, score_phones
+    from pronunciada.scorer import Scorer
+
+    # ---- Python: the reference configuration and the default product
+    if a.tone:
+        env = {"PRONUNCIADA_HEAD_CAPS": "0", "PRONUNCIADA_IDENTITY": "0"}
+        kw = dict(delivery=False)
+        config = "Scorer(lang, frontend=False, delivery=False), PRONUNCIADA_HEAD_CAPS=0, PRONUNCIADA_IDENTITY=0"
+    else:
+        env = {"PRONUNCIADA_SENTENCE_HEAD": "0"}
+        kw = dict(prosody=False, delivery=False)
+        config = "Scorer(lang, frontend=False, prosody=False, delivery=False), PRONUNCIADA_SENTENCE_HEAD=0"
+    os.environ.update(env)
+    ref_scorer = Scorer(lang, frontend=False, **kw)
+    clips = pick_clips(lang, a.clips)
+    refs, items = [], []
+    for c in clips:
+        wav = load_audio(c["audio"])
+        target = phones_for(c["text"], lang)
+        flags = UW.flags(reference_from_target(target, lang))
+        for w, f in zip(target["words"], flags):
+            w["uncertain"] = bool(f)
+        stem = work / c["id"]
+        sf.write(f"{stem}.wav", wav, 16000, subtype="FLOAT")
+        Path(f"{stem}.target.json").write_text(json.dumps(target, ensure_ascii=False), encoding="utf-8")
+        res = score_phones(wav, 16000, target, lang, scorer=ref_scorer)
+        lpa = np.ascontiguousarray(res._pronunciada["lpa"], np.float32)  # noqa: SLF001
+        lpa.tofile(f"{stem}.lp.f32")
+        refs.append(as_dict(res))
+        items.append({"id": c["id"], "stem": str(stem), "samples": int(len(wav)), "target": target, "wav": wav})
+    for k in env:
+        del os.environ[k]
+    full_scorer = Scorer(lang, frontend=False)
+    product = [as_dict(score_phones(it["wav"], 16000, it["target"], lang, scorer=full_scorer)) for it in items]
+
+    # ---- C++: both modes, one process each
+    def run(mode: str) -> tuple[list[dict], float]:
+        lst = work / f"list_{mode}.tsv"
+        rows = []
+        for it in items:
+            o = f"{it['stem']}.{mode}.json"
+            row = [f"{it['stem']}.wav", f"{it['stem']}.target.json", o]
+            if mode == "arith":
+                row += [f"{it['stem']}.lp.f32", str(it["samples"])]
+            rows.append("\t".join(row))
+        lst.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        cmd = [str(a.binary), "--bundle", str(bundle), "--list", str(lst)]
+        if mode == "e2e" or a.tone:
+            cmd += ["--model", str(model)]
+        if a.threads:
+            cmd += ["--num-threads", str(a.threads)]
+        t = time.perf_counter()
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        dt = time.perf_counter() - t
+        if p.returncode != 0:
+            raise SystemExit(f"{' '.join(cmd)}\nfailed:\n{p.stderr[-2000:]}")
+        return [json.loads(Path(f"{it['stem']}.{mode}.json").read_text(encoding="utf-8")) for it in items], dt
+
+    modes = ["e2e"] if a.tone else ["arith", "e2e"]
+    res_cpp = {m: run(m) for m in modes}
+    summ = {}
+    per_clip = {}
+    for m in modes:
+        tol = a.tol_arith if m == "arith" else a.tol
+        ds = [diff(r, c) for r, c in zip(refs, res_cpp[m][0])]
+        summ[m] = summarise(ds, tol)
+        per_clip[m] = [max((max(v) for v in d["fields"].values() if v), default=0.0) for d in ds]
+    gap = summarise([diff(p, r) for p, r in zip(product, refs)], a.tol)
+
+    n_words = sum(len(r["words"]) for r in refs)
+    n_sounds = sum(len(w["phones"]) for r in refs for w in r["words"])
+    secs = sum(it["samples"] for it in items) / 16000
+    L = [f"# C++ core against Python: {lang}" + (" (with tones)" if a.tone else ""), "",
+         f"Written by `scripts/cpp_parity.py`. Package {pronunciada.__version__}; {len(items)} FLEURS train clips "
+         f"({secs / 60:.1f} minutes, {n_words} words, {n_sounds} sounds); model `{model.name}`, bundle `{bundle.name}` "
+         f"({bundle.stat().st_size / 1e6:.2f} MB).", "",
+         f"Python side: `{config}`.", ""]
+    names = {"arith": ("Arithmetic check", "The C++ tool reads Python's frame probabilities, so only the ported "
+                       "scoring code is compared."),
+             "e2e": ("End-to-end check", "The C++ tool starts from the WAV file: its own features, its own run of the "
+                     "speech model, its own adapter.")}
+    for m in modes:
+        s = summ[m]
+        title, what = names[m]
+        L += [f"## {title}: {'PASS' if s['pass'] else 'FAIL'}", "",
+              f"{what} Tolerance {s['tol']:g}; largest difference {s['max']:.2e}.", "", table(s), ""]
+        if not s["pass"]:
+            bad = sorted(((v, items[i]["id"]) for i, v in enumerate(per_clip[m]) if v > s["tol"]), reverse=True)
+            L += [f"Clips over the tolerance: {len(bad)} of {len(items)}.", ""]
+            L += [f"- `{cid}`: {v:.2e}" for v, cid in bad[:10]] + [""]
+    L += ["## How far this configuration is from the default product", "",
+          "Python against Python: the configuration above compared with `Scorer(lang, frontend=False)` and nothing "
+          f"switched off. \"Over the tolerance\" counts values that differ by more than {a.tol:g}.", "", table(gap), ""]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(L), encoding="utf-8")
+    js = ROOT / "results" / "tables" / (out.stem + ".json")
+    js.parent.mkdir(parents=True, exist_ok=True)
+    js.write_text(json.dumps({"lang": lang, "tone": a.tone, "package": pronunciada.__version__, "clips":
+                              [it["id"] for it in items], "python_config": config, "summary": summ,
+                              "gap_to_product": gap, "per_clip_max": per_clip,
+                              "cpp_seconds": {m: res_cpp[m][1] for m in modes}, "audio_seconds": secs},
+                             indent=1), encoding="utf-8")
+    for m in modes:
+        print(f"{m}: {'PASS' if summ[m]['pass'] else 'FAIL'}  max {summ[m]['max']:.3e}  ({res_cpp[m][1]:.1f} s for "
+              f"{len(items)} clips)")
+    print(out)
+    if not all(summ[m]["pass"] for m in modes):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,375 @@
+{
+ "lang": "en",
+ "tone": false,
+ "package": "1.1.5",
+ "clips": [
+  "fleurs-en-train-10057816219934969363",
+  "fleurs-en-train-10231712129332350668",
+  "fleurs-en-train-10290090126919205006",
+  "fleurs-en-train-1031118502325718324",
+  "fleurs-en-train-10348809555827947848",
+  "fleurs-en-train-10484051107801018051",
+  "fleurs-en-train-10542374164657939642",
+  "fleurs-en-train-11532611051833568887",
+  "fleurs-en-train-12848441112317711456",
+  "fleurs-en-train-12880496292963375873",
+  "fleurs-en-train-13438026236615047086",
+  "fleurs-en-train-13459307880200936016",
+  "fleurs-en-train-13564520678476987129",
+  "fleurs-en-train-13743253026099945966",
+  "fleurs-en-train-14488676537429757300",
+  "fleurs-en-train-14662593275223616772",
+  "fleurs-en-train-15369199871461233181",
+  "fleurs-en-train-15551503428755404726",
+  "fleurs-en-train-15707756235994392600",
+  "fleurs-en-train-15886029359935496154",
+  "fleurs-en-train-14785260320533595115",
+  "fleurs-en-train-15722393058710297601",
+  "fleurs-en-train-15354510153240861042",
+  "fleurs-en-train-10752741492417732617",
+  "fleurs-en-train-1180981399856836046",
+  "fleurs-en-train-16105298824696316637",
+  "fleurs-en-train-15640015108751846229",
+  "fleurs-en-train-10301097832015643019",
+  "fleurs-en-train-11905753344144584224",
+  "fleurs-en-train-10447708425565331376",
+  "fleurs-en-train-11556225502359218361",
+  "fleurs-en-train-10191666949411088749",
+  "fleurs-en-train-1409909654640806929",
+  "fleurs-en-train-14630454314837472582",
+  "fleurs-en-train-1596792699802828929",
+  "fleurs-en-train-10852133505495477156",
+  "fleurs-en-train-12555168690760821528",
+  "fleurs-en-train-15850920485508086579",
+  "fleurs-en-train-13795330085231772521",
+  "fleurs-en-train-10413170076087660898",
+  "fleurs-en-train-10967961964612103626",
+  "fleurs-en-train-14454401361686261056",
+  "fleurs-en-train-10259747834402357448",
+  "fleurs-en-train-14334406535053881843",
+  "fleurs-en-train-15740281571179459155",
+  "fleurs-en-train-15308498424983346916",
+  "fleurs-en-train-12527013308735814837",
+  "fleurs-en-train-13950028962697944992",
+  "fleurs-en-train-11155341300030613870",
+  "fleurs-en-train-13715454178322119982",
+  "fleurs-en-train-12836313708702820088",
+  "fleurs-en-train-11445243914271571747",
+  "fleurs-en-train-10557201312621577000",
+  "fleurs-en-train-1121669659657424435",
+  "fleurs-en-train-13721848129720310347",
+  "fleurs-en-train-16041609395944019646",
+  "fleurs-en-train-1585510877596472309",
+  "fleurs-en-train-13329197257256206501",
+  "fleurs-en-train-14693521376641475690",
+  "fleurs-en-train-14571757545598020427"
+ ],
+ "python_config": "Scorer(lang, frontend=False, prosody=False, delivery=False), PRONUNCIADA_SENTENCE_HEAD=0",
+ "summary": {
+  "arith": {
+   "rows": {
+    "sentence probability": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 1300,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 1300,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 1300,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 5542,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 5542,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 5542,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 18056,
+    "timestamp_mismatch": 0,
+    "heard": 5542,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 0.0,
+   "tol": 1e-09,
+   "pass": true
+  },
+  "e2e": {
+   "rows": {
+    "sentence probability": {
+     "values": 60,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word probability": {
+     "values": 1300,
+     "max": 1.0731483368608963e-07,
+     "mean": 9.03000078697401e-10,
+     "over_tol": 0
+    },
+    "word: sounds": {
+     "values": 1300,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    },
+    "word: was it said": {
+     "values": 1300,
+     "max": 3.290444512416002e-07,
+     "mean": 1.3118076795335146e-09,
+     "over_tol": 0
+    },
+    "sound probability": {
+     "values": 5542,
+     "max": 1.960083206853369e-10,
+     "mean": 8.723139697242834e-14,
+     "over_tol": 0
+    },
+    "sound: lenient": {
+     "values": 5542,
+     "max": 8.930101103032939e-11,
+     "mean": 3.3964010079859e-14,
+     "over_tol": 0
+    },
+    "sound: strict": {
+     "values": 5542,
+     "max": 0.0,
+     "mean": 0.0,
+     "over_tol": 0
+    }
+   },
+   "other": {
+    "timestamps": 18056,
+    "timestamp_mismatch": 0,
+    "heard": 5542,
+    "heard_mismatch": 0,
+    "omitted_mismatch": 0,
+    "tone_heard_mismatch": 0,
+    "missing": 0
+   },
+   "max": 3.290444512416002e-07,
+   "tol": 0.0001,
+   "pass": true
+  }
+ },
+ "gap_to_product": {
+  "rows": {
+   "sentence probability": {
+    "values": 60,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word probability": {
+    "values": 1300,
+    "max": 0.6158008828488526,
+    "mean": 0.005237649133455375,
+    "over_tol": 527
+   },
+   "word: sounds": {
+    "values": 1300,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "word: was it said": {
+    "values": 1300,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound probability": {
+    "values": 5542,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: lenient": {
+    "values": 5542,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   },
+   "sound: strict": {
+    "values": 5542,
+    "max": 0.0,
+    "mean": 0.0,
+    "over_tol": 0
+   }
+  },
+  "other": {
+   "timestamps": 18056,
+   "timestamp_mismatch": 0,
+   "heard": 5542,
+   "heard_mismatch": 0,
+   "omitted_mismatch": 0,
+   "tone_heard_mismatch": 0,
+   "missing": 0
+  },
+  "max": 0.6158008828488526,
+  "tol": 0.0001,
+  "pass": false
+ },
+ "per_clip_max": {
+  "arith": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "e2e": [
+   3.3711066160790892e-09,
+   3.6956624427375573e-09,
+   2.183011238443555e-08,
+   2.627169704005894e-09,
+   6.599621960035051e-10,
+   8.404859319632862e-08,
+   1.222348775531401e-07,
+   1.1537462096811169e-09,
+   2.458830361540265e-09,
+   5.205877950942295e-09,
+   1.1777845365656958e-09,
+   9.638593923000371e-09,
+   2.5444273354935376e-09,
+   1.5679532783252625e-08,
+   2.831311629591937e-09,
+   5.788482360102876e-09,
+   1.1776124506091001e-08,
+   1.912583313945504e-09,
+   1.2448030939360422e-08,
+   5.140979530970924e-09,
+   4.6271009246368067e-10,
+   4.312090129410251e-09,
+   9.436455394862264e-09,
+   1.4830402461640801e-09,
+   1.4805583425925306e-09,
+   6.001477759198792e-09,
+   3.449021179768863e-09,
+   3.8303616944901364e-09,
+   5.8148752368758494e-08,
+   1.1489926787788818e-09,
+   9.841799597509748e-10,
+   2.335362347949399e-09,
+   1.0151299800753577e-08,
+   5.2337407741021025e-09,
+   7.06927638649546e-09,
+   9.656549004866122e-09,
+   8.314839428091858e-08,
+   7.59215812440317e-09,
+   7.792091416547464e-10,
+   1.4463218400706523e-09,
+   2.6610642578361876e-09,
+   1.1803817701050434e-08,
+   2.5846623730174656e-09,
+   7.969058746226665e-09,
+   1.7856694900508785e-08,
+   3.290444512416002e-07,
+   2.2611101879732587e-09,
+   1.102403612840419e-09,
+   4.990227675527592e-09,
+   9.712294302133273e-10,
+   1.1668064514580578e-08,
+   1.2210279010105296e-08,
+   4.3233565616418446e-09,
+   3.710559748348885e-09,
+   4.157128419279843e-09,
+   4.193469238522596e-09,
+   3.6543258419285962e-09,
+   4.168401734894189e-09,
+   3.5851005497633537e-09,
+   3.246246826904553e-09
+  ]
+ },
+ "cpp_seconds": {
+  "arith": 0.8167414159979671,
+  "e2e": 8.02779325004667
+ },
+ "audio_seconds": 614.1
+}

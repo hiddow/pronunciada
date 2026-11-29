@@ -1,0 +1,247 @@
+"""Write one language's scoring data as a single flat file for the C++ core (cpp/, docs/CPP_PORT.md).
+
+    python scripts/export_cpp_bundle.py --lang en [--out DIR]
+
+Output: DIR/pronunciada-<lang>.bin (default DIR: ~/.cache/pronunciada/cpp/bundles). The C++ reader
+(cpp/pronunciada/csrc/pronunciation-bundle.cc) maps the file and hands out typed arrays by name; it
+reads no .npz, zip or JSON.
+
+File layout (little-endian):
+    bytes 0-7    b"PRNCBNDL"
+    uint32       format version (1)
+    uint32       number of entries
+    per entry    uint16 name length, name (UTF-8), uint8 type, uint8 ndim, uint32 dims[ndim],
+                 uint64 offset of the data from the start of the file, uint64 byte length
+    data         each array aligned to 8 bytes
+Types: 0 text (UTF-8 bytes; a list of strings is joined with "\\n"), 1 float32, 2 float64, 3 int16,
+4 int32, 5 int64, 6 uint8, 7 uint32.
+
+Everything is copied from the packaged data files without change (same dtypes), so the C++ core
+computes with the numbers the Python scorer uses. The entries are listed in docs/CPP_PORT.md.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+MAGIC = b"PRNCBNDL"
+FORMAT_VERSION = 1
+DEFAULT_OUT = Path("~/.cache/pronunciada/cpp/bundles").expanduser()
+TYPES = {"text": 0, "<f4": 1, "<f8": 2, "<i2": 3, "<i4": 4, "<i8": 5, "|u1": 6, "<u4": 7}
+NATIVE_FEATURES = ("llr_sub", "llr_del", "n_frames")
+
+
+class Bundle:
+    def __init__(self):
+        self.entries: list[tuple[str, int, tuple, bytes]] = []
+        self.names: set[str] = set()
+
+    def _add(self, name: str, code: int, shape: tuple, data: bytes) -> None:
+        if name in self.names:
+            raise ValueError(f"duplicate entry {name!r}")
+        self.names.add(name)
+        self.entries.append((name, code, tuple(int(s) for s in shape), data))
+
+    def text(self, name: str, value: str) -> None:
+        b = value.encode("utf-8")
+        self._add(name, 0, (len(b),), b)
+
+    def lines(self, name: str, values) -> None:
+        values = [str(v) for v in values]
+        if any("\n" in v for v in values):
+            raise ValueError(f"{name}: a value contains a newline")
+        self.text(name, "\n".join(values))
+
+    def array(self, name: str, a, dtype: str | None = None) -> None:
+        a = np.asarray(a)
+        if dtype is not None:
+            a = a.astype(dtype)
+        a = np.ascontiguousarray(a)
+        key = a.dtype.str if a.dtype.str in TYPES else {"|b1": "|u1", "|i1": None}.get(a.dtype.str)
+        if a.dtype.str == "|b1":
+            a = a.astype("|u1")
+        if key is None or key not in TYPES:
+            raise ValueError(f"{name}: unsupported dtype {a.dtype}")
+        self._add(name, TYPES[key], a.shape if a.ndim else (1,), a.tobytes())
+
+    def scalar(self, name: str, v: float) -> None:
+        self.array(name, np.array([v], np.float64))
+
+    def write(self, path: Path) -> int:
+        head = 8 + 4 + 4 + sum(2 + len(n.encode()) + 2 + 4 * len(s) + 16 for n, _, s, _ in self.entries)
+        off = (head + 7) // 8 * 8
+        table, blobs = [], []
+        for name, code, shape, data in self.entries:
+            nb = name.encode("utf-8")
+            table.append(struct.pack("<H", len(nb)) + nb + struct.pack("<BB", code, len(shape))
+                         + struct.pack(f"<{len(shape)}I", *shape) + struct.pack("<QQ", off, len(data)))
+            pad = (-len(data)) % 8
+            blobs.append(data + b"\0" * pad)
+            off += len(data) + pad
+        out = MAGIC + struct.pack("<II", FORMAT_VERSION, len(self.entries)) + b"".join(table)
+        out += b"\0" * ((-len(out)) % 8)
+        assert len(out) == (head + 7) // 8 * 8
+        out += b"".join(blobs)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(out)
+        return len(out)
+
+
+def add_level_model(b: Bundle, role: str, name: str, calib_dir: Path) -> None:
+    """A calibrator (<name>.npz) under model/<role>/: its input columns, heads and tree arrays."""
+    with np.load(calib_dir / f"{name}.npz", allow_pickle=False) as z:
+        arr = {k: z[k] for k in z.files}
+    meta = json.loads(bytes(arr.pop("meta")).decode("utf-8"))
+    p = f"model/{role}/"
+    b.text(p + "name", name)
+    b.lines(p + "num", meta["num"])
+    b.lines(p + "cat", meta["cat"])
+    b.text(p + "encoding", meta.get("encoding", "codes"))
+    for c in meta["cat"]:
+        b.lines(p + f"vocab/{c}", meta["vocab"][c])
+    b.lines(p + "heads", list(meta["heads"]))
+    for h, hm in meta["heads"].items():
+        q = p + h + "/"
+        b.text(q + "kind", hm["kind"])
+        if hm["kind"] == "prob":
+            b.text(q + "calib", hm["calib"]["kind"])
+            if hm["calib"].get("params"):
+                b.array(q + "params", np.asarray(hm["calib"]["params"], np.float64))
+        if hm.get("clip"):
+            b.array(q + "clip", np.asarray(hm["clip"], np.float64))
+        for k, v in arr.items():
+            if k.startswith(h + "/"):
+                b.array(q + k[len(h) + 1:], v)
+
+
+def add_native(b: Bundle, lang: str, data: Path) -> None:
+    """Native statistics as one sorted key table: "P\\tphone\\tposition\\tfeature", "H\\tphone\\tfeature",
+    "C\\tclass\\tfeature", "G\\tfeature" -> count, mean, std (the three features the tables read)."""
+    f = data / "native" / f"{lang}.json"
+    if not f.exists():
+        return
+    s = json.loads(f.read_text(encoding="utf-8"))["stats"]
+    rows = {}
+    for ph, by_pos in s["phone_pos"].items():
+        for pos, feats in by_pos.items():
+            for ft in NATIVE_FEATURES:
+                if ft in feats:
+                    rows[f"P\t{ph}\t{pos}\t{ft}"] = feats[ft]
+    for ph, feats in s["phone"].items():
+        for ft in NATIVE_FEATURES:
+            if ft in feats:
+                rows[f"H\t{ph}\t{ft}"] = feats[ft]
+    for cl, feats in s["class"].items():
+        for ft in NATIVE_FEATURES:
+            if ft in feats:
+                rows[f"C\t{cl}\t{ft}"] = feats[ft]
+    for ft in NATIVE_FEATURES:
+        rows[f"G\t{ft}"] = s["global"][ft]
+    keys = sorted(rows)
+    b.lines("native/keys", keys)
+    for col in ("count", "mean", "std"):
+        b.array(f"native/{col}", np.array([float(rows[k][col]) for k in keys], np.float64))
+
+
+def add_caps(b: Bundle, lang: str, calib_dir: Path) -> None:
+    f = calib_dir / "contrast_caps.json"
+    c = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    caps = list(c.get("langs", {}).get(lang, {}).items())
+    b.array("caps/count", np.array([len(caps)], np.int32))
+    if not caps:
+        return
+    b.lines("caps/features", c["features"])
+    for k, (cls, off) in enumerate(caps):
+        m = c["classes"][cls]
+        p = f"caps/{k}/"
+        b.text(p + "class", cls)
+        b.lines(p + "members", m["members"][lang])
+        # gate: expected sound (or "*") -> the competing tokens that make the cap fire
+        b.lines(p + "gate", [f"{key}\t{' '.join(v)}" for key, v in m["gate"].items()])
+        b.array(p + "coef", np.asarray(m["coef"], np.float64))
+        b.scalar(p + "b", float(m["b"]))
+        b.scalar(p + "offset", float(off))
+
+
+def build(lang: str) -> Bundle:
+    import pronunciada
+    from pronunciada import audio as AU
+    from pronunciada import calibrate as C
+    from pronunciada import variants as V
+    from pronunciada.text import ipa as IPA
+
+    data = Path(pronunciada.__file__).resolve().parent / "data"
+    calib = data / "calib"
+    cfg = json.loads((calib / "config.json").read_text(encoding="utf-8"))
+    b = Bundle()
+    b.text("meta/lang", lang)
+    b.text("meta/package_version", pronunciada.__version__)
+    tokens = list(IPA.load_tokens())
+    b.lines("meta/tokens", tokens)
+    b.lines("phones/modifiers", sorted(IPA.MODIFIERS))
+    for nm, attr in (("vowels", "_VOWELS"), ("stops", "_STOPS"), ("fricatives", "_FRICS"), ("nasals", "_NASALS"),
+                     ("liquids", "_LIQ")):
+        b.lines(f"phones/{nm}", sorted(getattr(V, attr)))
+    b.lines("phones/affricates", sorted(a + c for a, c in V._AFFR))
+    # acoustic stage
+    b.scalar("meta/edge_target_s", AU.EDGE_TARGET_S)
+    b.scalar("meta/edge_trigger_s", AU.EDGE_TRIGGER_BY_LANG.get(lang, AU.EDGE_TRIGGER_S))
+    b.scalar("meta/edge_rel_db", AU.EDGE_REL_DB)
+    b.scalar("meta/edge_noise_db", AU.EDGE_NOISE_DB)
+    af = data / "adapters" / f"{lang}.npz"
+    if af.exists():
+        with np.load(af, allow_pickle=False) as z:
+            b.text("adapter/kind", str(z["kind"]))
+            b.scalar("adapter/floor", float(z["floor"]))
+            b.scalar("adapter/scale", float(z["scale"]))
+            for k in z.files:
+                if k not in ("kind", "floor", "scale", "meta"):
+                    b.array(f"adapter/{k}", z[k].astype(np.float32))
+    add_native(b, lang, data)
+    with np.load(calib / "phone_dist.npz", allow_pickle=False) as z:
+        if list(z["tokens"]) != tokens:
+            raise ValueError("phone_dist.npz is not in token order")
+        b.array("dist", z["dist"].astype(np.float32))
+    # calibrators: the shown sound model, the universal one, word, word 0-10, sentence
+    uni = cfg["universal_sound_model"]
+    name, bias = C.sound_model_for(lang)
+    b.scalar("meta/universal_bias", float(cfg.get("bias", {}).get(lang, 0.0)))
+    b.scalar("meta/sound_bias", float(bias))
+    add_level_model(b, "universal", uni, calib)
+    if name != uni:
+        add_level_model(b, "sound", name, calib)
+    add_level_model(b, "word", "word", calib)
+    add_level_model(b, "word_reg", "word_reg", calib)
+    # the posteriors-only sentence trees (config "sentence_model"); the newer English trees read
+    # delivery features and internal layers and give the same sentence probability
+    add_level_model(b, "sentence", cfg.get("sentence_model", {}).get(lang, "sentence"), calib)
+    add_caps(b, lang, calib)
+    om = json.loads((calib / "omission.json").read_text(encoding="utf-8"))
+    b.array("omission/coef", np.asarray(om["coef"], np.float64))
+    b.scalar("omission/clip", float(om["clip"]))
+    shift = cfg.get("uncertain_word", {}).get(lang)
+    b.scalar("meta/uncertain_shift", float("nan") if shift is None else float(shift))
+    return b
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--lang", required=True)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    a = ap.parse_args()
+    b = build(a.lang)
+    dest = a.out / f"pronunciada-{a.lang}.bin"
+    n = b.write(dest)
+    print(f"{dest}  {n / 1e6:.2f} MB  {len(b.entries)} entries")
+
+
+if __name__ == "__main__":
+    main()

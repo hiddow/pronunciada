@@ -1,0 +1,143 @@
+// pronunciada/csrc/pronunciation-scorer.h
+//
+// Copyright (c)  2026  Moglearn
+
+#ifndef PRONUNCIADA_CSRC_PRONUNCIATION_SCORER_H_
+#define PRONUNCIADA_CSRC_PRONUNCIATION_SCORER_H_
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "pronunciada/csrc/pronunciation-target.h"
+
+namespace pronunciada {
+
+struct PronunciationScorerConfig {
+  /// The speech model: model.q4.onnx (ZIPA small, Zipformer CTC). A language
+  /// that scores tones needs model.q4.scoring.onnx, the same weights with
+  /// two internal layers declared as outputs.
+  std::string model;
+
+  /// The language bundle written by scripts/export_cpp_bundle.py.
+  std::string bundle;
+
+  /// Threads of the speech model; 0 = ONNX Runtime's default.
+  int32_t num_threads = 0;
+
+  std::string provider = "cpu";
+
+  bool debug = false;
+
+  bool Validate() const;
+  std::string ToString() const;
+};
+
+struct SoundScore {
+  std::string ipa;  // the expected sound
+  double prob = 0.0;  // at the strictness of the call
+  double prob_lenient = 0.0;
+  double prob_strict = 0.0;
+  double start = 0.0;  // seconds
+  double end = 0.0;
+  /// What was heard instead; only set when prob < 0.5 (has_heard). An empty
+  /// string then means nothing was heard (the sound is missing).
+  bool has_heard = false;
+  std::string heard;
+  /// Reserved for the per-sound contrast score; -1 = not computed.
+  double contrast = -1.0;
+  // evidence behind the score (natural-log likelihood ratios)
+  double llr_sub = 0.0;
+  double llr_del = 0.0;
+};
+
+struct SyllableScore {
+  std::string text;
+  int32_t first_sound = 0;
+  int32_t num_sounds = 0;
+  double start = 0.0;
+  double end = 0.0;
+  int32_t tone_expected = 0;  // 0 = none
+  int32_t tone_heard = 0;
+  double tone_prob = -1.0;    // -1 = not scored
+  double prob = -1.0;         // per-character score (Mandarin); -1 = none
+};
+
+struct WordScore {
+  std::string text;
+  /// sounds_prob x present_prob (x the tone factor for Mandarin)
+  double prob = 0.0;
+  double sounds_prob = 0.0;
+  double present_prob = 0.0;  // P(the word was said at all)
+  double tone_prob = -1.0;    // -1 = no tone factor
+  bool omitted = false;
+  double start = 0.0;
+  double end = 0.0;
+  int32_t first_sound = 0;
+  int32_t num_sounds = 0;
+  int32_t first_syllable = 0;
+  int32_t num_syllables = 0;
+};
+
+struct PronunciationResult {
+  /// Empty on success. Otherwise why the target could not be scored; the
+  /// other fields are then unset.
+  std::string error;
+
+  double prob = 0.0;  // sentence
+  double strictness = 0.5;
+  double completeness = 0.0;  // share of words that were said
+  std::vector<WordScore> words;
+  std::vector<SyllableScore> syllables;
+  std::vector<SoundScore> sounds;
+  std::vector<std::string> warnings;
+  /// Milliseconds per stage of the last call: fbank + model, adapter,
+  /// alignment, features + calibrators.
+  double ms_model = 0.0, ms_adapter = 0.0, ms_align = 0.0, ms_score = 0.0;
+
+  std::string ToJson() const;
+};
+
+class PronunciationScorer {
+ public:
+  /// Returns nullptr (and logs why) when the configuration is not valid or a
+  /// file cannot be loaded.
+  static std::unique_ptr<PronunciationScorer> Create(
+      const PronunciationScorerConfig &config);
+
+  /// The model and the bundle from memory (Android assets, WebAssembly).
+  static std::unique_ptr<PronunciationScorer> Create(
+      const void *model, size_t model_size, const void *bundle,
+      size_t bundle_size, const PronunciationScorerConfig &config);
+
+  ~PronunciationScorer();
+
+  const std::string &Language() const;
+
+  /// samples: mono, 16 kHz, in [-1, 1] (values outside are clipped).
+  /// strictness: 0 lenient .. 1 strict.
+  PronunciationResult Score(const float *samples, int32_t n,
+                            int32_t sample_rate, const Target &target,
+                            float strictness = 0.5f) const;
+
+  /// The same from the target's JSON text.
+  PronunciationResult Score(const float *samples, int32_t n,
+                            int32_t sample_rate, const std::string &target_json,
+                            float strictness = 0.5f) const;
+
+  /// Scores ready frame log-posteriors (already adapted): [num_frames, 127]
+  /// row-major. For tests and the parity check; no speech model is run.
+  PronunciationResult ScorePosteriors(const float *log_probs,
+                                      int32_t num_frames, double duration_s,
+                                      const Target &target,
+                                      float strictness = 0.5f) const;
+
+ private:
+  PronunciationScorer();
+  class Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace pronunciada
+
+#endif  // PRONUNCIADA_CSRC_PRONUNCIATION_SCORER_H_

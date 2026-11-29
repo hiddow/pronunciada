@@ -1,0 +1,29 @@
+set(sources
+  pronunciation-acoustic-model.cc
+  pronunciation-adapter.cc
+  pronunciation-aligner.cc
+  pronunciation-bundle.cc
+  pronunciation-calibrator.cc
+  pronunciation-features.cc
+  pronunciation-lattice.cc
+  pronunciation-scorer-impl.cc
+  pronunciation-scorer.cc
+  pronunciation-target.cc
+  wave-reader.cc
+)
+
+add_library(pronunciada-core STATIC ${sources})
+
+# The scoring arithmetic is checked against the Python reference to the last
+# bits: no fused multiply-add unless the code asks for one.
+if(NOT MSVC)
+  target_compile_options(pronunciada-core PRIVATE -ffp-contract=off -Wall -Wextra)
+endif()
+
+target_link_libraries(pronunciada-core PUBLIC kaldi-native-fbank-core onnxruntime)
+
+if(PRONUNCIADA_ENABLE_BINARY AND NOT PRONUNCIADA_ENABLE_WASM)
+  add_executable(pronunciada-score pronunciada-score.cc)
+  target_link_libraries(pronunciada-score pronunciada-core)
+  install(TARGETS pronunciada-score DESTINATION bin)
+endif()

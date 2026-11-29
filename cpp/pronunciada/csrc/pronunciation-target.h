@@ -1,0 +1,67 @@
+// pronunciada/csrc/pronunciation-target.h
+//
+// Copyright (c)  2026  Moglearn
+
+#ifndef PRONUNCIADA_CSRC_PRONUNCIATION_TARGET_H_
+#define PRONUNCIADA_CSRC_PRONUNCIATION_TARGET_H_
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace pronunciada {
+
+// The expected sounds of a prompt: the "pronunciada-target" version 1 object
+// of pronunciada/core.py (docs/PHONES.md), flattened. It is made off the
+// device by a text front-end; the scorer takes it as data.
+
+struct TargetSound {
+  std::string ipa;  // one sound, one or more token code points
+  // acceptable variants: (ipa, log prior); an empty ipa = may be dropped
+  std::vector<std::pair<std::string, double>> alts;
+  bool nucleus = false;
+  int32_t word = 0;
+  int32_t syllable = 0;
+};
+
+struct TargetSyllable {
+  std::string text;
+  int32_t word = 0;
+  int32_t first_sound = 0;
+  int32_t end_sound = 0;        // exclusive
+  int32_t stress = -1;          // 1 primary, 2 secondary, 0 none; -1 = unset
+  int32_t tone = 0;             // Mandarin surface tone 1-5; 0 = unset
+  int32_t tone_lexical = 0;
+  std::vector<int32_t> tone_alts;
+};
+
+struct TargetWord {
+  std::string text;
+  int32_t first_syllable = 0;
+  int32_t end_syllable = 0;
+  int32_t first_sound = 0;
+  int32_t end_sound = 0;
+  // the reference pronunciation is a guess (a number, an abbreviation, a
+  // word read by letter rules): the word needs stronger evidence to be
+  // flagged. Optional field "uncertain" of a word in the target.
+  bool uncertain = false;
+};
+
+struct Target {
+  std::string lang;
+  std::string text;
+  std::vector<std::string> warnings;
+  std::vector<TargetWord> words;
+  std::vector<TargetSyllable> syllables;
+  std::vector<TargetSound> sounds;
+};
+
+// Returns false and fills *error for malformed JSON or a malformed target.
+bool ParseTarget(const std::string &json, Target *target, std::string *error);
+
+// s with the characters JSON requires escaped (no surrounding quotes)
+std::string JsonEscape(const std::string &s);
+
+}  // namespace pronunciada
+
+#endif  // PRONUNCIADA_CSRC_PRONUNCIATION_TARGET_H_

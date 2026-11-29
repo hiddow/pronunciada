@@ -15,7 +15,9 @@ Pronunciada's scorer has two kinds of evidence. The first kind is computed from 
 ordinary output, the frame-by-frame sound probabilities. The second kind reads more: the pitch of
 the voice, or the speech model's internal layers. The minimal feature is the first kind only.
 
-**Step 1, "posteriors only" (English first, any language's bundle works):**
+**Step 1, "posteriors only"** (English first; the code is the same for every language, but
+only English and Mandarin are checked, and German, Japanese and Korean have extra word rules that
+are not ported):
 
 | stage | what it does | Python it mirrors |
 |---|---|---|
@@ -206,7 +208,9 @@ typed views without copying. Entries, by prefix:
 - reserved: `contrast/…` for the per-sound contrast score.
 
 A reader ignores entries it does not know, so a newer bundle works with an older library for the
-parts the library has. English is about 1 MB, Mandarin about 2 MB.
+parts the library has. English is 3.2 MB (0.9 MB compressed), Mandarin 2.3 MB before the tone
+model is added (0.8 MB compressed); most of it is the tree thresholds, stored as 8-byte numbers so
+that C++ and Python compare the same values.
 
 ## 6. Parity plan
 

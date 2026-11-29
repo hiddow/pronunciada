@@ -1,0 +1,210 @@
+// pronunciada/csrc/pronunciada-score.cc
+//
+// Copyright (c)  2026  Moglearn
+//
+// Scores a recording against its expected sounds and prints the result as
+// JSON.
+//
+//   pronunciada-score --model model.q4.onnx --bundle pronunciada-en.bin \
+//       --wav clip.wav --target target.json [--strictness 0.5]
+//
+// The target is the "pronunciada-target" JSON object that the Python
+// package's phones_for(text, lang) returns (docs/PHONES.md).
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "pronunciada/csrc/pronunciation-scorer.h"
+#include "pronunciada/csrc/wave-reader.h"
+
+namespace {
+
+const char *kUsage = R"usage(
+Score a recording against its expected sounds.
+
+  pronunciada-score --model model.q4.onnx --bundle pronunciada-en.bin \
+      --wav clip.wav --target target.json
+
+Options:
+  --model PATH        the speech model (model.q4.onnx)
+  --bundle PATH       the language bundle (pronunciada-<lang>.bin)
+  --wav PATH          16 kHz mono WAVE file (16-bit PCM or 32-bit float)
+  --target PATH       the expected sounds, JSON (pronunciada-target version 1)
+  --strictness X      0 lenient .. 1 strict (default 0.5)
+  --num-threads N     threads of the speech model (default: ONNX Runtime's)
+  --out PATH          write the result there instead of standard output
+  --list PATH         score many clips with one model load: one clip per line,
+                      "wav<TAB>target<TAB>out"
+  --posteriors PATH   score ready frame log-posteriors (raw float32,
+                      frames x 127) instead of running the speech model;
+                      needs --num-samples; in a list: a fourth and a fifth
+                      column
+  --num-samples N     length of the recording in samples, with --posteriors
+  --repeat N          score each clip N times and report the last (timing)
+  --debug             print what is loaded
+)usage";
+
+bool ReadFile(const std::string &path, std::string *out) {
+  std::ifstream is(path, std::ios::binary);
+  if (!is) return false;
+  std::ostringstream ss;
+  ss << is.rdbuf();
+  *out = ss.str();
+  return true;
+}
+
+struct Job {
+  std::string wav, target, out, posteriors;
+  long num_samples = 0;
+};
+
+int RunJob(const pronunciada::PronunciationScorer &scorer, const Job &job,
+           float strictness, int repeat) {
+  std::string target_json, error;
+  if (!ReadFile(job.target, &target_json)) {
+    fprintf(stderr, "cannot read %s\n", job.target.c_str());
+    return 1;
+  }
+  pronunciada::Target target;
+  if (!pronunciada::ParseTarget(target_json, &target, &error)) {
+    fprintf(stderr, "%s: %s\n", job.target.c_str(), error.c_str());
+    return 1;
+  }
+  pronunciada::PronunciationResult r;
+  if (!job.posteriors.empty()) {
+    std::string raw;
+    if (!ReadFile(job.posteriors, &raw)) {
+      fprintf(stderr, "cannot read %s\n", job.posteriors.c_str());
+      return 1;
+    }
+    std::vector<float> lp(raw.size() / sizeof(float));
+    memcpy(lp.data(), raw.data(), lp.size() * sizeof(float));
+    for (int k = 0; k != repeat; ++k) {
+      r = scorer.ScorePosteriors(lp.data(), static_cast<int32_t>(lp.size() / 127),
+                                 job.num_samples / 16000.0, target, strictness);
+    }
+  } else {
+    std::vector<float> samples;
+    int32_t sample_rate = 0;
+    if (!pronunciada::ReadWave(job.wav, &samples, &sample_rate, &error)) {
+      fprintf(stderr, "%s\n", error.c_str());
+      return 1;
+    }
+    for (int k = 0; k != repeat; ++k) {
+      r = scorer.Score(samples.data(), static_cast<int32_t>(samples.size()),
+                       sample_rate, target, strictness);
+    }
+  }
+  std::string json = r.ToJson();
+  if (job.out.empty()) {
+    std::cout << json << "\n";
+  } else {
+    std::ofstream os(job.out, std::ios::binary);
+    os << json << "\n";
+  }
+  if (!r.error.empty()) {
+    fprintf(stderr, "%s: %s\n", job.wav.c_str(), r.error.c_str());
+    return 1;
+  }
+  return 0;
+}
+
+}  // namespace
+
+int main(int argc, char *argv[]) {
+  std::map<std::string, std::string> opt;
+  bool debug = false;
+  for (int i = 1; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--help" || a == "-h") {
+      fputs(kUsage, stdout);
+      return 0;
+    }
+    if (a == "--debug") {
+      debug = true;
+      continue;
+    }
+    if (a.rfind("--", 0) != 0 || i + 1 >= argc) {
+      fprintf(stderr, "unexpected argument %s\n%s", a.c_str(), kUsage);
+      return 2;
+    }
+    opt[a.substr(2)] = argv[++i];
+  }
+  pronunciada::PronunciationScorerConfig config;
+  config.model = opt["model"];
+  config.bundle = opt["bundle"];
+  config.num_threads = atoi(opt.count("num-threads") ? opt["num-threads"].c_str() : "0");
+  config.debug = debug;
+  float strictness = opt.count("strictness") ? static_cast<float>(atof(opt["strictness"].c_str())) : 0.5f;
+  int repeat = opt.count("repeat") ? atoi(opt["repeat"].c_str()) : 1;
+
+  std::vector<Job> jobs;
+  if (opt.count("list")) {
+    std::ifstream is(opt["list"]);
+    if (!is) {
+      fprintf(stderr, "cannot read %s\n", opt["list"].c_str());
+      return 2;
+    }
+    std::string line;
+    while (std::getline(is, line)) {
+      if (line.empty()) continue;
+      std::vector<std::string> f;
+      std::stringstream ss(line);
+      std::string cell;
+      while (std::getline(ss, cell, '\t')) f.push_back(cell);
+      if (f.size() < 3) {
+        fprintf(stderr, "bad list line: %s\n", line.c_str());
+        return 2;
+      }
+      Job j;
+      j.wav = f[0];
+      j.target = f[1];
+      j.out = f[2];
+      if (f.size() >= 5) {
+        j.posteriors = f[3];
+        j.num_samples = atol(f[4].c_str());
+      }
+      jobs.push_back(j);
+    }
+  } else {
+    Job j;
+    j.wav = opt["wav"];
+    j.target = opt["target"];
+    j.out = opt["out"];
+    j.posteriors = opt["posteriors"];
+    j.num_samples = opt.count("num-samples") ? atol(opt["num-samples"].c_str()) : 0;
+    if (j.target.empty() || (j.wav.empty() && j.posteriors.empty())) {
+      fputs(kUsage, stderr);
+      return 2;
+    }
+    jobs.push_back(j);
+  }
+  bool all_posteriors = true;
+  for (const Job &j : jobs) all_posteriors = all_posteriors && !j.posteriors.empty();
+
+  std::unique_ptr<pronunciada::PronunciationScorer> scorer;
+  if (all_posteriors && config.model.empty()) {
+    // no speech model needed: only the bundle is loaded
+    std::string bundle;
+    if (!ReadFile(config.bundle, &bundle)) {
+      fprintf(stderr, "cannot read %s\n", config.bundle.c_str());
+      return 2;
+    }
+    scorer = pronunciada::PronunciationScorer::Create(nullptr, 0, bundle.data(),
+                                                      bundle.size(), config);
+  } else {
+    if (debug) fprintf(stderr, "%s\n", config.ToString().c_str());
+    scorer = pronunciada::PronunciationScorer::Create(config);
+  }
+  if (!scorer) return 2;
+  int rc = 0;
+  for (const Job &j : jobs) rc |= RunJob(*scorer, j, strictness, repeat);
+  return rc;
+}
