@@ -408,7 +408,8 @@ Extra download for the threaded way: onnxruntime-web's threaded runtime, 14.8 MB
 gzip, 2.4 MB with brotli), plus 78 KB of JavaScript, on top of the module (13.1 MB, 3.6 MB with
 gzip), the model and the language file. The page loads it only when it will use it.
 
-**Hosting decided (29 November, night): Cloudflare**, for the page and the text server. The page's
+**Hosting decided (29 November, night): Cloudflare for the page** (static assets); the text server
+goes on AWS Lambda. The page's
 folder carries a `_headers` file (`cpp/wasm/_headers`) that sends the two isolation headers on every
 path, so the threaded build works from the first visit; the GitHub Pages service-worker workaround
 is not needed and was not written. The single-thread fallback and the `crossOriginIsolated` check
@@ -424,9 +425,17 @@ small server (`TARGETS_URL` at the top of `app.js`; empty = no typing box); it r
 (`pronunciada.core.phones_for` with the two word marks the device reads), and the recording is
 scored on the device as before. The server is `scripts/text_targets_server.py` (standard library
 and pronunciada; `GET /health`, `POST /v1/targets`; origins allowed by
-`PRONUNCIADA_ALLOWED_ORIGINS`; the text is never logged; `handle()` can be wrapped by another
-runtime), with a container recipe in `cpp/wasm/text-server/Dockerfile` (not built: no Docker on
-this laptop). Check: `results/cpp_typed_check.md`.
+`PRONUNCIADA_ALLOWED_ORIGINS`, or none at all with `PRONUNCIADA_CORS_BY_PROXY=1` when a Lambda
+function URL does CORS; the text is never logged). `cpp/wasm/text-server/Dockerfile` makes it a
+Lambda container image: python:3.12-slim, linux/amd64, `pronunciada[zh,ja]==1.1.6` from PyPI with
+Sudachi removed, and the AWS Lambda Web Adapter 1.1.0 as an extension, so the same server runs
+unchanged in Lambda and locally (readiness check on `/health`). Run-time writes go to `/tmp`
+(jieba's dictionary cache; HOME and caches point there); the Japanese dictionary ships inside the
+package. Started locally, the process answers `/health` 0.8 to 0.9 s after launch, with the
+Japanese and Chinese front-ends already loaded. Not built yet. Check: `results/cpp_typed_check.md`.
+
+The page shows the sound probabilities and times only; the exact sound heard and coaching hints
+are not shown (Bill, 29 November: of the sound-level feedback, only the two-sound check may be).
 
 **Phone.** The phone numbers come first from the page itself: open it on the phone and press
 "Measure this device". A native measurement follows `docs/CPP_PHONE_MEASUREMENT.md`.

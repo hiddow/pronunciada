@@ -12,10 +12,16 @@ Only the text comes here; the recording never leaves the device. The text is not
 access log has the method, the route, the status and the time, nothing of the body.
 
 Environment:
-    PRONUNCIADA_ALLOWED_ORIGINS  comma-separated origins allowed to call it from a browser (CORS);
-                                 a trailing ":*" allows any port. Default
-                                 "http://localhost:*,http://127.0.0.1:*" (local use only).
-    PORT, HOST                   where to listen (default 8080 on 127.0.0.1; the container uses 0.0.0.0)
+    PRONUNCIADA_CORS_BY_PROXY    "1": something in front (a Lambda function URL with its CORS settings)
+                                 answers for CORS; the server then sends no CORS headers and checks no
+                                 origin. Otherwise the server does CORS itself:
+    PRONUNCIADA_ALLOWED_ORIGINS  comma-separated origins allowed to call it from a browser; a trailing ":*"
+                                 allows any port, "*" any origin. Default "*" (local use).
+    PORT                         the port (default 8080)
+    PRONUNCIADA_HOST             the address (default 127.0.0.1; 0.0.0.0 to reach it from outside a container)
+
+Every file the text front-ends write at run time goes to the system temp folder (jieba's dictionary
+cache), which is /tmp on Linux: the only writable place on Lambda.
 
 Standard library and pronunciada (with the zh and ja extras) only. handle() is the whole service
 (method, path, headers, body -> status, headers, body), so another runtime (a serverless handler,
@@ -29,6 +35,8 @@ import os
 import sys
 import threading
 import time
+
+_T0 = time.perf_counter()
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -38,7 +46,7 @@ if __package__ in (None, "") and (Path(__file__).resolve().parents[1] / "pronunc
 MAX_CHARS = 200
 MAX_BODY = 4096
 LANGS = ("en", "de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh")
-DEFAULT_ORIGINS = "http://localhost:*,http://127.0.0.1:*"
+DEFAULT_ORIGINS = "*"
 _LOCK = threading.Lock()  # the text front-ends are not known to be safe from several threads
 
 
@@ -65,7 +73,7 @@ def allowed_origin(origin: str | None, allowed: str | None = None) -> str | None
         pat = pat.strip()
         if not pat:
             continue
-        if pat == origin:
+        if pat == "*" or pat == origin:
             return origin
         if pat.endswith(":*"):
             base = pat[:-2]
@@ -84,15 +92,16 @@ def _json(status: int, obj: dict, extra: dict | None = None) -> tuple[int, dict,
 
 def handle(method: str, path: str, headers: dict, body: bytes) -> tuple[int, dict, bytes]:
     """The service. headers: request headers with lower-case names. Returns (status, headers, body)."""
-    origin = allowed_origin(headers.get("origin"))
-    cors = {"Vary": "Origin"}
+    by_proxy = os.environ.get("PRONUNCIADA_CORS_BY_PROXY", "") == "1"
+    origin = None if by_proxy else allowed_origin(headers.get("origin"))
+    cors = {} if by_proxy else {"Vary": "Origin"}
     if origin:
         cors.update({"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
                      "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600"})
     path = path.split("?", 1)[0]
     if method == "OPTIONS":
-        return (204 if origin else 403), cors, b""
-    if headers.get("origin") and not origin:
+        return (204 if origin or by_proxy else 403), cors, b""
+    if headers.get("origin") and not origin and not by_proxy:
         return _json(403, {"error": "this origin may not use the server"}, cors)
     if path == "/health" and method == "GET":
         import pronunciada
@@ -176,13 +185,14 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    ap.add_argument("--host", default=os.environ.get("PRONUNCIADA_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
     ap.add_argument("--warm", default="ja,zh", help="languages whose text front-end is loaded at start-up")
     a = ap.parse_args()
     times = warm(tuple(x for x in a.warm.split(",") if x))
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
-    print(f"http://{a.host}:{a.port}/v1/targets ready (warm-up ms: {times})", flush=True)
+    print(f"http://{a.host}:{a.port}/v1/targets ready {time.perf_counter() - _T0:.2f} s after start "
+          f"(warm-up ms: {times})", flush=True)
     srv.serve_forever()
 
 
