@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pronunciada WebAssembly check</title>
+<style>body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin: 16px; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+<h3>Pronunciada WebAssembly check</h3>
+<pre id="log">loading…</pre>
+<script src="pronunciada.js"></script>
+<script src="selftest.js"></script>
+<script>
+  const t0 = performance.now();
+  const lines = [];
+  const log = (s) => { lines.push(s); document.getElementById('log').textContent = lines.join('\n'); };
+  var Module = {
+    onRuntimeInitialized: async () => {
+      // time from the start of the page to a usable runtime: download of the
+      // .wasm and .data files (model and language files) and start-up
+      log(JSON.stringify({runtime_ready_ms: +(performance.now() - t0).toFixed(0),
+                          user_agent: navigator.userAgent,
+                          cross_origin_isolated: self.crossOriginIsolated === true}));
+      try {
+        const summary = await runSelfTest(Module, log);
+        log('DONE ' + JSON.stringify(summary.map((r) => [r.lang, r.failed ? 'failed' : r.max_diff])));
+      } catch (e) {
+        log('ERROR ' + e);
+      }
+    },
+    printErr: (s) => log('stderr: ' + s),
+  };
+</script>
+<script src="pronunciada-wasm-main.js"></script>
+</body>
+</html>

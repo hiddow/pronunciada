@@ -1,0 +1,147 @@
+// Technical check of the WebAssembly build: score the test clips and compare
+// every number with what the native C++ tool gave for the same files.
+// Runs in a browser (selftest.html) and under Node:
+//
+//   node selftest.js            (in the folder with pronunciada-wasm-main.js)
+//
+// The test files are made by scripts/cpp_wasm_selftest_data.py (tests/manifest.json).
+
+const IS_NODE = typeof window === 'undefined';
+const TOL = 1e-4;
+
+async function readBytes(path) {
+  if (IS_NODE) return new Uint8Array(require('fs').readFileSync(path));
+  const r = await fetch(path);
+  if (!r.ok) throw new Error('cannot fetch ' + path);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+async function readText(path) {
+  return new TextDecoder().decode(await readBytes(path));
+}
+
+// 32-bit float or 16-bit PCM mono WAVE -> Float32Array (no resampling)
+function parseWave(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let i = 12, format = 0, bits = 0, rate = 0;
+  while (i + 8 <= bytes.length) {
+    const id = String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
+    const len = v.getUint32(i + 4, true);
+    if (id === 'fmt ') {
+      format = v.getUint16(i + 8, true);
+      rate = v.getUint32(i + 12, true);
+      bits = v.getUint16(i + 22, true);
+    } else if (id === 'data') {
+      const n = Math.min(len, bytes.length - i - 8) / (bits / 8);
+      const out = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        out[k] = format === 3 ? v.getFloat32(i + 8 + 4 * k, true) : v.getInt16(i + 8 + 2 * k, true) / 32768;
+      }
+      return {samples: out, rate};
+    }
+    i += 8 + len + (len & 1);
+  }
+  throw new Error('no data chunk');
+}
+
+// largest absolute difference over every compared number; mismatches of text
+function compare(a, b) {
+  let max = 0, over = 0, values = 0, other = 0;
+  const num = (x, y) => {
+    if (x === undefined && y === undefined) return;
+    if (x === undefined || y === undefined) { other++; return; }
+    const d = Math.abs(x - y);
+    values++;
+    if (d > max) max = d;
+    if (d > TOL) over++;
+  };
+  num(a.prob, b.prob);
+  if (a.words.length !== b.words.length) return {max: Infinity, over: 1, values, other: 1};
+  a.words.forEach((w, k) => {
+    const u = b.words[k];
+    for (const f of ['prob', 'sounds_prob', 'present_prob', 'tone_prob', 'start', 'end']) num(w[f], u[f]);
+    if (w.omitted !== u.omitted) other++;
+    w.syllables.forEach((s, j) => {
+      for (const f of ['tone_prob', 'prob', 'start', 'end']) num(s[f], u.syllables[j][f]);
+      if (s.tone_heard !== u.syllables[j].tone_heard) other++;
+    });
+    w.phones.forEach((p, j) => {
+      const q = u.phones[j];
+      for (const f of ['prob', 'p_lenient', 'p_strict', 'start', 'end']) num(p[f], q[f]);
+      if (p.heard !== q.heard) other++;
+    });
+  });
+  return {max, over, values, other};
+}
+
+function quantile(v, q) {
+  const s = v.slice().sort((x, y) => x - y);
+  return s[Math.round(q * (s.length - 1))];
+}
+
+async function runSelfTest(Module, log) {
+  const now = () => (IS_NODE ? Number(process.hrtime.bigint()) / 1e6 : performance.now());
+  const manifest = JSON.parse(await readText('tests/manifest.json'));
+  const summary = [];
+  for (const lang of Object.keys(manifest.clips)) {
+    let t = now();
+    let scorer;
+    try {
+      scorer = createPronunciationScorer(Module, {bundle: './pronunciada-' + lang + '.bin'});
+    } catch (e) {
+      log(lang + ': FAILED to create the scorer: ' + e);
+      summary.push({lang, failed: String(e)});
+      continue;
+    }
+    const createMs = now() - t;
+    const ms = [], stage = {model: [], align: [], score: []};
+    let max = 0, over = 0, values = 0, other = 0, audio = 0, errors = 0;
+    for (const c of manifest.clips[lang]) {
+      const wav = parseWave(await readBytes(c.wav));
+      const target = await readText(c.target);
+      const expected = JSON.parse(await readText(c.expected));
+      t = now();
+      const r = scorer.score(wav.samples, wav.rate, target, 0.5);
+      ms.push(now() - t);
+      audio += wav.samples.length / wav.rate;
+      if (r.error) {
+        errors++;
+        log(lang + ' ' + c.id + ': ' + r.error);
+        continue;
+      }
+      stage.model.push(r.timing_ms.model + r.timing_ms.adapter);
+      stage.align.push(r.timing_ms.align);
+      stage.score.push(r.timing_ms.score);
+      const d = compare(r, expected);
+      max = Math.max(max, d.max);
+      over += d.over;
+      values += d.values;
+      other += d.other;
+    }
+    scorer.free();
+    const total = ms.reduce((x, y) => x + y, 0);
+    const row = {
+      lang, clips: ms.length, audio_s: +audio.toFixed(1), errors, values, max_diff: max, over_tolerance: over,
+      text_mismatches: other, create_scorer_ms: +createMs.toFixed(0),
+      clip_ms: {median: +quantile(ms, 0.5).toFixed(0), p90: +quantile(ms, 0.9).toFixed(0), max: +quantile(ms, 1).toFixed(0)},
+      median_ms: {features_and_model: +quantile(stage.model, 0.5).toFixed(0), alignment: +quantile(stage.align, 0.5).toFixed(1),
+                  scoring: +quantile(stage.score, 0.5).toFixed(1)},
+      times_real_time: +(audio * 1000 / total).toFixed(1),
+      wasm_memory_mb: Math.round(Module.HEAPF32.buffer.byteLength / 1048576),
+    };
+    summary.push(row);
+    log(JSON.stringify(row));
+  }
+  return summary;
+}
+
+if (IS_NODE) {
+  global.createPronunciationScorer = require('./pronunciada.js').createPronunciationScorer;
+  const t0 = Number(process.hrtime.bigint()) / 1e6;
+  const Module = require('./pronunciada-wasm-main.js');
+  Module.onRuntimeInitialized = async () => {
+    console.log(JSON.stringify({runtime_ready_ms: +(Number(process.hrtime.bigint()) / 1e6 - t0).toFixed(0)}));
+    const s = await runSelfTest(Module, console.log);
+    process.exit(s.every((r) => !r.failed && r.errors === 0 && r.over_tolerance === 0 && r.text_mismatches === 0) ? 0 : 1);
+  };
+}

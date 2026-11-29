@@ -105,7 +105,7 @@ cpp/
     pronunciada-score.cc                   command-line tool: WAV + target JSON -> result JSON
     *-test.cc                              GoogleTest, one executable per file
   pronunciada/c-api/c-api.{h,cc}
-  wasm/                                    Emscripten build and a one-page demo (written, not built yet)
+  wasm/                                    Emscripten build, a plain demo page and a self-test
   python-api-examples/                     ctypes example over the C API
   build-wasm-simd.sh
 ```
@@ -285,13 +285,14 @@ Each step builds and is useful alone, and steps 3 to 7 only add files.
 
 ## 8. Browser and phone: where they stand
 
-**Browser.** The WebAssembly build is written but has not been built: `cpp/build-wasm-simd.sh`,
-`cpp/wasm/` (the Emscripten target, a JavaScript wrapper `pronunciada.js`, and a one-page demo that
-scores a file or a microphone recording). It follows sherpa-onnx's own WebAssembly builds: the same
-Emscripten version (4.0.23), the same prebuilt ONNX Runtime library, the model and the language file
-packed into the page's data file. What blocks it is the Emscripten SDK, about 1.5 GB installed, which
-needs a yes before it goes on this laptop. Homebrew cannot install anything here until the Xcode
-licence is accepted (`sudo xcodebuild -license accept`); the SDK's own installer does not need that.
+**Browser.** Built and checked on 29 November (`results/cpp_wasm_check.md`): `cpp/build-wasm-simd.sh`,
+`cpp/wasm/` (the Emscripten target, a JavaScript wrapper `pronunciada.js`, a plain demo page and a
+self-test). It follows sherpa-onnx's own WebAssembly builds: Emscripten 4.0.23, the same prebuilt
+ONNX Runtime library, the model and the language files packed into the page's data file. The 52 MB
+model runs unchanged; English and Mandarin with tones match the native tool to 9e-7 on 20 clips
+each; a 10-second recording takes about 0.65 s on one thread (2.2 times the native time); the
+download is about 51 MB for one language; memory grows to about 275 MB. Not checked: a phone's
+browser, Safari, Firefox, threads.
 
 **Phone.** `docs/CPP_PHONE_MEASUREMENT.md` says what is measured, the laptop numbers, and exactly
 what an Android phone or an iPhone needs. The tool's benchmark mode (`--benchmark`) is in place.

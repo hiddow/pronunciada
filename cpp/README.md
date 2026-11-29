@@ -66,8 +66,9 @@ phone: [docs/CPP_PHONE_MEASUREMENT.md](../docs/CPP_PHONE_MEASUREMENT.md).
 
 ## In the browser
 
-`build-wasm-simd.sh` builds the WebAssembly version and a one-page demo (`wasm/`). It needs the
-Emscripten SDK and has not been built yet; see `wasm/assets/README.md` for the files it packs.
+`build-wasm-simd.sh` builds the WebAssembly version, a plain demo page and a self-test (`wasm/`).
+It needs the Emscripten SDK (4.0.23); `wasm/assets/README.md` lists the files it packs. What the
+check found: [results/cpp_wasm_check.md](../results/cpp_wasm_check.md).
 
 ## Check against Python
 
