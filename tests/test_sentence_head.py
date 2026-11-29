@@ -46,7 +46,7 @@ def test_all_layer_outputs_leave_logprobs_bit_identical():
     from pronunciada.acoustic import AcousticModel
 
     x = np.random.default_rng(0).standard_normal((300, 80)).astype(np.float32) - 5
-    for prec in ("fp32", "int8"):
+    for prec in ("fp32", "q4"):
         a = AcousticModel(precision=prec, threads=2)
         b = AcousticModel(precision=prec, threads=2, embeddings="all")
         lp, emb = b.posteriors_from_features(x, return_embeddings=True)

@@ -8,9 +8,11 @@ and stress results, all controlled by one `strictness` parameter.
 ## Verified facts about the model (measured on this machine)
 
 - Default model: `anyspeech/zipa-small-crctc-500k` (64 M params, **CC-BY-4.0**). `model.onnx` 248 MB,
-  `model.fp16.onnx` 126 MB, `model.int8.onnx` 67 MB (sizes in MiB). `model.q4.onnx`, 52 MB, is this
-  project's own smaller copy of `model.onnx` (4- and 8-bit weights, float arithmetic; precision `q4`,
-  ONNX Runtime 1.23+; `results/small_model_2026-11-29.md`). Cached at `~/.cache/pronunciada/models/<name>/`.
+  `model.fp16.onnx` 126 MB (sizes in MiB). The package default since 1.1.5 is `model.q4.onnx`, 52 MB,
+  this project's own smaller copy of `model.onnx` (4- and 8-bit weights, float arithmetic; precision `q4`,
+  ONNX Runtime 1.23+; `results/small_model_2026-11-29.md`); `precision="fp32"` loads the full file. The
+  71 MB `model.int8.onnx` was an option until 1.1.4 and was removed in 1.1.5. Cached at
+  `~/.cache/pronunciada/models/<name>/`.
   The `-ns-` variants are CC-BY-**NC**-SA: research comparison only, never the default.
 - Inputs `x` float32 `[N, T, 80]`, `x_lens` int64 `[N]`. Outputs `log_probs` `[N, T', 127]`
   (already log-softmax) and `log_probs_len`. Output rate ≈ 49 frames/s (20 ms).
@@ -20,7 +22,8 @@ and stress results, all controlled by one `strictness` parameter.
   modifiers (`ʰ ʲ ʷ ʼ ː ˞ ˠ ˤ` and combining nasal/unreleased/voiceless/syllabic/dental/velarised/apical).
   **No tone and no stress symbols** – tones and stress need a separate pitch/energy path.
   Greedy output starts with `▁`; treat `▁` as blank-equivalent.
-- Speed on an M3 Pro CPU (4 threads): 3.4 s clip → 35 ms fp32, 22 ms int8.
+- Speed of the backbone alone on an M3 Pro CPU (4 threads), measured in November 2026 before the q4 file
+  existed: 3.4 s clip → 35 ms fp32. Whole-scorer times are in `results/SCOREBOARD.md`.
 - Output is not very spiky (blank on ~35–40 % of frames), so frame timings are usable.
 
 ## Pipeline
@@ -166,7 +169,7 @@ numbers and say so. Controlled errors are a proxy for real learner errors and ar
   datasets …) stay out of the runtime path.
 - Large data and model files go under `~/.cache/pronunciada/` (override with `PRONUNCIADA_CACHE`), never in the repo.
   The model cache keeps one backbone file per precision: the first load builds the copy that
-  declares the extra encoder outputs (`model[.int8].emb-enc0-…-final.onnx`, plus a small `.json`
+  declares the extra encoder outputs (`model[.q4].emb-enc0-…-final.onnx`, plus a small `.json`
   sidecar with sizes and SHA-256), checks it against the download and then removes the download and
   older copies (`pronunciada/acoustic.py`, `backbone_model_file`). `PRONUNCIADA_PREOPT=1` also saves
   ONNX Runtime's optimized graph (faster later loads, a second model-sized file);

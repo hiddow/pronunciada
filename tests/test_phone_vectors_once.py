@@ -16,7 +16,7 @@ def test_phone_vectors_computed_once(monkeypatch):
         return orig(emb, ev, n)
 
     monkeypatch.setattr(SE, "phone_vectors", counting)
-    sc = Scorer("ru", precision="int8", threads=1)
+    sc = Scorer("ru", threads=1)
     wav = (0.05 * np.random.default_rng(0).standard_normal(16000 * 2)).astype(np.float32)
     res = sc.score(wav, "Привет, как дела?")
     assert len(calls) == 1                      # contrast heads and identity evidence share them

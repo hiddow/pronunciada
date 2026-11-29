@@ -11,7 +11,7 @@ V2  every level the judges scored: en = mean of sound C, word C, sentence accura
     L2-ARCTIC AUC and EpaDB AUC; zh = mean of character AUC and sentence accuracy C; es, de as in V0;
     languages weighted equally.
 V3  V2 with each language weighted by its number of speakers (the union of its tests' speakers).
-Each system is compared with Pronunciada fp32 on the tests both have (a test missing for a system is
+Each system is compared with Pronunciada (the default model) on the tests both have (a test missing for a system is
 left out of that pair, never filled in). Speakers are resampled within language, jointly for the tests of
 one corpus; two-sided paired p.
 """

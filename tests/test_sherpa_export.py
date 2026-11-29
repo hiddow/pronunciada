@@ -42,7 +42,7 @@ def test_exported_folder_decodes_like_the_repo(tmp_path):
     ex = _mod("export_sherpa_onnx")
     d = Path(os.environ.get("PRONUNCIADA_SHERPA_DIR", ex.DEFAULT_OUT))
     py = _sherpa_python()
-    if py is None or not (d / "model.int8.onnx").exists():
+    if py is None or not (d / "model.q4.onnx").exists():
         pytest.skip("sherpa-onnx interpreter or export folder not available")
     try:
         from bench.opt.common import practice_clips
@@ -50,11 +50,11 @@ def test_exported_folder_decodes_like_the_repo(tmp_path):
         practice_clips(["en"], n=1)
     except Exception as e:  # noqa: BLE001
         pytest.skip(f"practice clips not cached: {e}")
-    meta = ex.read_metadata(d / "model.int8.onnx")
+    meta = ex.read_metadata(d / "model.q4.onnx")
     assert meta["model_type"] == "zipformer2_ctc" and meta["license"] == "CC-BY-4.0"
     env = dict(os.environ, PYTHONPATH=str(ROOT))
     r = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sherpa_onnx.py"), "--sherpa-python", py,
-                        "--dir", str(d), "--langs", "en,ko,zh", "--n", "1", "--models", "model.int8.onnx"],
+                        "--dir", str(d), "--langs", "en,ko,zh", "--n", "1", "--models", "model.q4.onnx"],
                        capture_output=True, text=True, env=env, timeout=900)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     assert "all identical: True" in r.stdout

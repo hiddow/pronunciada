@@ -3,10 +3,11 @@
     python scripts/export_sherpa_onnx.py [--out DIR] [--fp32] [--scoring] [--verify]
 
 Output folder (default ~/.cache/pronunciada/opt/mobile/sherpa-onnx-zipa-small/, outside the repo):
-  model.int8.onnx        the downloaded int8 backbone + descriptive metadata (below)
-  model.onnx             the fp32 backbone + the same metadata (--fp32; the product default precision)
+  model.q4.onnx          Pronunciada's 52 MB copy of the backbone (4- and 8-bit weights, float arithmetic;
+                         the package default since 1.1.5) + descriptive metadata (below)
+  model.onnx             the full fp32 backbone + the same metadata (--fp32)
   tokens.txt             127 lines "<symbol> <id>" (= pronunciada/data/zipa_tokens.txt and the model's own)
-  model.int8.scoring.onnx / model.scoring.onnx   (--scoring) the same graph with the encoder
+  model.q4.scoring.onnx / model.scoring.onnx   (--scoring) the same graph with the encoder
                          activations the scorer reads added as graph outputs (pronunciada.acoustic
                          ALL_LAYER_OUTPUTS); for direct ONNX Runtime use by a phone app, not for sherpa-onnx
   MODEL_CARD.md          description, licence, I/O, conventions and known gaps
@@ -189,19 +190,21 @@ def main(argv=None) -> int:
     ap.add_argument("--scoring", action="store_true", help="also write the extra-output variants")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args(argv)
-    from pronunciada.acoustic import ALL_LAYER_OUTPUTS, PRECISION_FILES, ensure_model_file, write_with_graph_outputs
+    from pronunciada.acoustic import ALL_LAYER_OUTPUTS, OWN_FILES, PRECISION_FILES, ensure_model_file, write_with_graph_outputs
 
     out = Path(a.out).expanduser()
     if ROOT in out.resolve().parents or out.resolve() == ROOT:
         raise SystemExit("the export folder must be outside the repository")
     out.mkdir(parents=True, exist_ok=True)
     files, meta, checks = [], {}, {}
-    precisions = ["int8"] + (["fp32"] if a.fp32 else [])
+    precisions = ["q4"] + (["fp32"] if a.fp32 else [])
     for prec in precisions:
         src = Path(ensure_model_file(MODEL, PRECISION_FILES[prec]))
         dest = out / PRECISION_FILES[prec]
         meta[dest.name] = export_file(src, dest, METADATA)
-        files.append((dest, f"{SOURCE_URL}/resolve/main/{PRECISION_FILES[prec]} + metadata entries appended"))
+        origin = (OWN_FILES[(MODEL, PRECISION_FILES[prec])][0] if (MODEL, PRECISION_FILES[prec]) in OWN_FILES
+                  else f"{SOURCE_URL}/resolve/main/{PRECISION_FILES[prec]}")
+        files.append((dest, f"{origin} + metadata entries appended"))
         if a.verify:
             checks[dest.name] = verify_identical(src, dest)
         if a.scoring:
@@ -243,20 +246,23 @@ def _check_scoring(plain: Path, scoring: Path) -> bool:
 
 
 def model_card(precisions, scoring) -> str:
-    names = " and ".join(f"`{'model.int8.onnx' if p == 'int8' else 'model.onnx'}`" for p in precisions)
+    names = " and ".join(f"`{'model.q4.onnx' if p == 'q4' else 'model.onnx'}`" for p in precisions)
     return f"""# ZIPA-small (zipa-small-crctc-500k) for sherpa-onnx
 
 Phone recognizer: Zipformer2 CTC acoustic model that outputs International Phonetic Alphabet
 symbols (127 tokens: `<blk>`, `<sos/eos>`, `<unk>`, word boundary `▁`, and 123 IPA code points).
-Model by the ZIPA authors, published at {SOURCE_URL} under {LICENCE}; this folder repackages
-those files unchanged ({names}, `tokens.txt`) with descriptive metadata appended (the graph and
-weights are byte-identical; ONNX Runtime outputs are bit-identical to the original files).
+Model by the ZIPA authors, published at {SOURCE_URL} under {LICENCE}. This folder holds
+{names} and `tokens.txt` with descriptive metadata appended. `model.q4.onnx` is Pronunciada's 52 MB
+copy of the model: the weights of its matrix multiplications are stored in 4 or 8 bits (MatMulNBits),
+the other weights in float16, and the arithmetic stays in 32-bit floats; it needs ONNX Runtime 1.23
+or newer (sherpa-onnx 2.0.3 ships a newer one). `model.onnx`, when present, is the ZIPA authors' file
+unchanged. Appending metadata changes no output.
 
 ## Use with sherpa-onnx
 
-    sherpa-onnx-offline --zipformer-ctc-model=model.int8.onnx --tokens=tokens.txt input.wav
+    sherpa-onnx-offline --zipformer-ctc-model=model.q4.onnx --tokens=tokens.txt input.wav
 
-Python: `sherpa_onnx.OfflineRecognizer.from_zipformer_ctc(model="model.int8.onnx", tokens="tokens.txt")`.
+Python: `sherpa_onnx.OfflineRecognizer.from_zipformer_ctc(model="model.q4.onnx", tokens="tokens.txt")`.
 Greedy search gives the collapsed phone sequence; on practice clips it equals the token sequence of
 the Pronunciada repository's own greedy decode.
 
@@ -274,8 +280,6 @@ the Pronunciada repository's own greedy decode.
   0.02 j + 0.03 s.
 - Input shorter than 9 fbank frames (about 90 ms) gives no output frame; Pronunciada pads such
   input with log(float32 eps).
-- The int8 file uses dynamic quantisation (DynamicQuantizeLinear + MatMulInteger): its outputs are
-  sensitive to tiny feature differences. The fp32 file is not.
 {"" if not scoring else '''
 ## Scoring variants
 

@@ -71,7 +71,7 @@ class App:
     """The request logic, independent of the HTTP plumbing (and testable on its own)."""
 
     def __init__(self, azure_compat: bool = False, max_bytes: int = DEFAULT_MAX_BYTES, threads: int | None = None,
-                 scorer_factory=None, *, precision: str = "fp32", device: str = "cpu"):
+                 scorer_factory=None, *, precision: str | None = None, device: str = "cpu"):
         self.azure_compat = azure_compat
         self.max_bytes = int(max_bytes)
         self.threads = threads

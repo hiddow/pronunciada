@@ -70,7 +70,7 @@ def _word_ctx(blend, p_len, p_str, word_of_sound, n_words: int) -> np.ndarray:
 
 
 class Scorer:
-    def __init__(self, lang: str, model: str = "zipa-small-crctc-500k", precision: str = "fp32",
+    def __init__(self, lang: str, model: str = "zipa-small-crctc-500k", precision: str | None = None,
                  strictness: float = 0.5, threads: int | None = None, *,
                  calib_dir: str | None = None, sound_model: str | None = None,
                  prosody: bool = True, cache_size: int = 4, explain_away: bool | None = None,

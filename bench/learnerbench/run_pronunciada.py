@@ -1,8 +1,9 @@
 """Score every benchmark item with Pronunciada through its public API (Scorer.score(audio, text)).
 
-    python -m bench.learnerbench.run_pronunciada --variant fp32|int8 [--backbone FILE --name NAME] [--workers 3]
+    python -m bench.learnerbench.run_pronunciada --variant q4|fp32 [--backbone FILE --name NAME] [--workers 3]
 
-fp32 = the default (shipped ZIPA-small fp32 file); int8 = the shipped int8 file (precision="int8");
+q4 = the default 52 MB model (since 1.1.5); fp32 = the full ZIPA-small file (precision="fp32");
+int8 = the 71 MB file removed from the package in 1.1.5, kept here to reproduce earlier tables;
 --backbone FILE sets PRONUNCIADA_BACKBONE for another backbone file (for example an on-device model),
 stored under the system name given with --name. Default settings otherwise. One Scorer per worker
 process, 1 ONNX thread each. Each item keeps:
@@ -61,7 +62,7 @@ def _one(rec: dict):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--variant", choices=("fp32", "int8"), default="fp32")
+    ap.add_argument("--variant", choices=("q4", "fp32", "int8"), default="q4")
     ap.add_argument("--backbone", default=None)
     ap.add_argument("--name", default=None)
     ap.add_argument("--workers", type=int, default=3)

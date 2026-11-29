@@ -32,7 +32,7 @@ SECRET_VARS = ("AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "AZURE_SPEECH_ENDPOINT
 SECRET_PATTERN = re.compile(r"(_API_KEY|_SPEECH_KEY|_SECRET|_SECRET_KEY|_TOKEN|_PASSWORD)$")   # any other service
 THREAD_VARS =("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 MODEL = "zipa-small-crctc-500k"
-PRECISION_FILES = {"fp32": "model.onnx", "fp16": "model.fp16.onnx", "int8": "model.int8.onnx"}
+PRECISION_FILES = {"fp32": "model.onnx", "fp16": "model.fp16.onnx", "int8": "model.int8.onnx", "q4": "model.q4.onnx"}
 CLIPS_FILE = Path(__file__).resolve().parent / "clips.json"
 
 
@@ -101,14 +101,15 @@ def is_default(spec: dict) -> bool:
 
 def override_env(spec: dict, suite: bool = False) -> dict:
     """PRONUNCIADA_* variables for a spec. With suite=True the precision is applied through
-    PRONUNCIADA_BACKBONE as well, because the benchmark scripts build Scorer(lang) with the default
-    precision (fp32): the int8 suite is the same scripts with the int8 file as the backbone."""
+    PRONUNCIADA_PRECISION, because the benchmark scripts build Scorer(lang) without naming one (the
+    package default is q4 since 1.1.5; before, it was fp32 and other precisions were passed as a
+    backbone file)."""
     env = {}
     bb = spec.get("backbone")
-    if not bb and suite and spec["precision"] != "fp32":
-        bb = str(default_backbone(spec["precision"]))
     if bb:
         env["PRONUNCIADA_BACKBONE"] = bb
+    elif suite:
+        env["PRONUNCIADA_PRECISION"] = spec["precision"]
     if spec.get("adapter_dir"):
         env["PRONUNCIADA_ADAPTER_DIR"] = spec["adapter_dir"]
     if spec.get("ort_options"):

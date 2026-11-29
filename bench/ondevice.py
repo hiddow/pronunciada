@@ -50,7 +50,7 @@ OUT = Path(os.environ.get("PRONUNCIADA_ONDEVICE_OUT") or ROOT / "results" / "tab
 CACHE = Path(os.environ.get("PRONUNCIADA_CACHE") or Path.home() / ".cache" / "pronunciada")
 OP_WORK = Path(os.environ.get("OPENPRONOUNCE_WORK") or CACHE / "round19" / "rivals")
 OP_PY = Path(os.environ.get("OPENPRONOUNCE_VENV_PY") or OP_WORK / "venv" / "bin" / "python")
-SYSTEMS = ("pronunciada-fp32", "pronunciada-int8", "openpronounce-default", "openpronounce-fast",
+SYSTEMS = ("pronunciada-q4", "pronunciada-fp32", "pronunciada-int8", "openpronounce-default", "openpronounce-fast",
            "openpronounce-student", "openpronounce-0.4.0")
 
 

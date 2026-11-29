@@ -1,6 +1,6 @@
 """End-to-end parity and mobile-readiness numbers: existing pipeline vs the mobile path.
 
-    python scripts/mobile_parity.py [--langs all] [--precisions fp32,int8] [--so762 100] \
+    python scripts/mobile_parity.py [--langs all] [--precisions q4,fp32] [--so762 100] \
         [--bundles DIR] [--backbone-cache DIR] [--out-dir results/tables]
 
 Existing pipeline: Scorer(lang).score(audio file, text) with the full installation (fresh process).
@@ -82,7 +82,7 @@ def so762_clips(n: int) -> list[dict]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--langs", default="all")
-    ap.add_argument("--precisions", default="fp32,int8")
+    ap.add_argument("--precisions", default="q4,fp32")
     ap.add_argument("--n", type=int, default=20)
     ap.add_argument("--so762", type=int, default=100)
     ap.add_argument("--bundles", default=str(Path("~/.cache/pronunciada/opt/mobile/bundles").expanduser()))

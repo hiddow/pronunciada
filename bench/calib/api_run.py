@@ -85,8 +85,10 @@ def _one(rec):
     return rec["id"], summarize(_SC, res, _EXTRA)
 
 
-def run(recs, lang, precision="fp32", workers=5, threads=1, tag=None, force=False):
-    """{utt id: summary} for every record (cached)."""
+def run(recs, lang, precision=None, workers=5, threads=1, tag=None, force=False):
+    """{utt id: summary} for every record (cached). precision=None is the package default (q4 since
+    1.1.5, or $PRONUNCIADA_PRECISION); every table made before 1.1.5 used "fp32". The cache is keyed
+    by `tag` only: use a tag or a PRONUNCIADA_API_DIR that says which model made it."""
     from concurrent.futures import ProcessPoolExecutor
 
     from bench.calib.common import calib_cache

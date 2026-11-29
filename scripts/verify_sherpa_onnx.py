@@ -2,7 +2,7 @@
 
     python scripts/verify_sherpa_onnx.py --sherpa-python /path/to/venv/bin/python \
         [--dir ~/.cache/pronunciada/opt/mobile/sherpa-onnx-zipa-small] [--langs en,de,ja,ko,zh] [--n 2] \
-        [--models model.int8.onnx,model.onnx] [--out report.json]
+        [--models model.q4.onnx,model.onnx] [--out report.json]
 
 The repo side (this interpreter) decodes the practice clips (bench/opt/clips.json, FLEURS train)
 to 16 kHz float32, computes fbank + backbone log-posteriors with pronunciada.acoustic for the same
@@ -54,7 +54,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dir", default=str(DEFAULT_DIR))
     ap.add_argument("--langs", default="en,de,es,ja,ko,zh")
     ap.add_argument("--n", type=int, default=2)
-    ap.add_argument("--models", default="model.int8.onnx,model.onnx")
+    ap.add_argument("--models", default="model.q4.onnx,model.onnx")
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
     import numpy as np
@@ -71,7 +71,7 @@ def main(argv=None) -> int:
     repo = {}
     ams = {}
     for m in models:
-        prec = "int8" if "int8" in m else "fp32"
+        prec = "q4" if "q4" in m else "fp32"
         os.environ["PRONUNCIADA_BACKBONE"] = str(d / m)          # the exported file itself
         ams[m] = AcousticModel(precision=prec, threads=2)
         del os.environ["PRONUNCIADA_BACKBONE"]

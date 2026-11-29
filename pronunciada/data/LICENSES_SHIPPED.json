@@ -3,22 +3,16 @@
  "note": "Licence and provenance of every file that would ship in the backbone export and in each language's scoring bundle (no lexicons, no front-end data). Paths are relative to pronunciada/data/. 'licence' is the licence the project declares (docs/LICENSING.md, data/lex/LICENSE.txt); 'share_alike_question' marks files fitted with labels or references from the CC BY-SA it / pt / ru lexicons, whose classification is an open owner decision (docs/LICENSING.md, open question 4). Per-language lists come from the code and an audit-hook trace of one practice clip per language (files that exist only); ONNX files opened by onnxruntime are added from the code. Not legal advice.",
  "backbone": [
   {
-   "file": "model.int8.onnx",
-   "licence": "CC-BY-4.0",
-   "source": "huggingface.co/anyspeech/zipa-small-crctc-500k (model card metadata license: cc-by-4.0, read 2026-11-23)",
-   "notes": "Zhu et al., 'ZIPA: A family of efficient models for multilingual phone recognition', github.com/lingjzhu/zipa; attribution required; the -ns- variants (CC BY-NC-SA) are not used"
-  },
-  {
-   "file": "model.onnx",
-   "licence": "CC-BY-4.0",
-   "source": "huggingface.co/anyspeech/zipa-small-crctc-500k",
-   "notes": "fp32; same attribution"
-  },
-  {
    "file": "model.q4.onnx",
    "licence": "CC-BY-4.0",
    "source": "huggingface.co/kimitonatsu/pronunciada (zipa-small-crctc-500k/model.q4.onnx), a modified copy of huggingface.co/anyspeech/zipa-small-crctc-500k model.onnx",
    "notes": "matrix-multiplication weights in 4 or 8 bits (MatMulNBits), other weights float16, six identical tables merged; bench/opt/wquant.py, recipe wq-u52; same attribution"
+  },
+  {
+   "file": "model.onnx",
+   "licence": "CC-BY-4.0",
+   "source": "huggingface.co/anyspeech/zipa-small-crctc-500k (model card metadata license: cc-by-4.0, read 2026-11-23)",
+   "notes": "the full fp32 model; Zhu et al., 'ZIPA: A family of efficient models for multilingual phone recognition', github.com/lingjzhu/zipa; attribution required; the -ns- variants (CC BY-NC-SA) are not used"
   },
   {
    "file": "tokens.txt",

@@ -63,3 +63,22 @@ def test_q4_scores_close_to_the_full_model(tts):
     small = pronunciada.Scorer("en", precision="q4", threads=2).score((wav, 16000), text)
     assert abs(full.prob - small.prob) < 0.1
     assert all(abs(a.prob - b.prob) < 0.25 for a, b in zip(full.words, small.words))
+
+
+def test_default_is_q4_and_int8_is_gone(monkeypatch):
+    monkeypatch.delenv("PRONUNCIADA_LEGACY_INT8", raising=False)
+    monkeypatch.delenv("PRONUNCIADA_PRECISION", raising=False)
+    assert A.DEFAULT_PRECISION == "q4" and A.resolve_precision(None) == "q4"
+    assert A.resolve_precision(None, cuda=True) == "fp32"          # q4 is not tested on a GPU
+    assert A.resolve_precision("fp32") == "fp32"
+    with pytest.raises(ValueError, match="removed in Pronunciada 1.1.5"):
+        A.resolve_precision("int8")
+    with pytest.raises(ValueError, match="must be one of"):
+        A.resolve_precision("int4")
+    monkeypatch.setenv("PRONUNCIADA_PRECISION", "fp32")
+    assert A.resolve_precision(None) == "fp32"
+    import inspect
+
+    import pronunciada.__main__ as M
+
+    assert '"int8"' not in inspect.getsource(M)

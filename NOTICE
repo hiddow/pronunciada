@@ -8,7 +8,7 @@ Acoustic model (downloaded at first use, not in this repository)
   anyspeech/zipa-small-crctc-500k, CC BY 4.0. Zhu et al., "ZIPA: A family of efficient models for
   multilingual phone recognition", github.com/lingjzhu/zipa. The "-ns-" ZIPA variants are
   CC BY-NC-SA and are not used.
-  model.q4.onnx (precision "q4", downloaded from huggingface.co/kimitonatsu/pronunciada) is a modified
+  model.q4.onnx (precision "q4", the default; downloaded from huggingface.co/kimitonatsu/pronunciada) is a modified
   copy of that model's model.onnx: weights stored in 4, 8 or 16 bits, six identical tables merged.
   CC BY 4.0, same attribution.
 

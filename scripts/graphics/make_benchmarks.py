@@ -27,12 +27,13 @@ GITHUB = "https://github.com/moglearn/pronunciada"
 FULL = f"{GITHUB}/blob/main/results/learner_benchmark.md"
 RUN_DATE = "November 28, 2026"
 
-FP, I8 = "pronunciada-fp32", "pronunciada-int8"
+# MAIN = the default model since 1.1.5 (52 MB, precision "q4"); FULL = the 260 MB model that was the default before
+MAIN, FULL = "pronunciada-q4", "pronunciada-fp32"
 RANK_BEFORE = 0.477    # speechocean762 test, sounds, Spearman, Pronunciada 1.1.3 (results of 28 November 2026)
 OP, OPD = "openpronounce-1.1.0", "openpronounce-1.1.0-student"
 OP04 = "openpronounce-0.4.0"             # the release current at Pronunciada 1.0.0; in the full tables
 ZIPA, AZ, LX, CX, TP = "zipa-alone", "azure", "lingolix", "chivox", "toneperfect"
-NAME = {FP: "Pronunciada", I8: "Pronunciada int8", OP: "OpenPronounce", OPD: "OpenPronounce distilled", OP04: "OpenPronounce 0.4.0",
+NAME = {MAIN: "Pronunciada", FULL: "Pronunciada full model", OP: "OpenPronounce", OPD: "OpenPronounce distilled", OP04: "OpenPronounce 0.4.0",
         AZ: "Azure", LX: "Lingolix", ZIPA: "ZIPA alone", CX: "Chivox", TP: "TonePerfect"}
 LANG = {"en": "English", "zh": "Mandarin", "es": "Spanish", "de": "German", "fr": "French", "it": "Italian"}
 esc = html.escape
@@ -69,7 +70,7 @@ def cost(system: str, threads: int):
 
 def size_mb(system: str) -> float:
     if system == ZIPA:                    # the backbone file Pronunciada loads
-        return next(w["mb"] for w in cost(FP, 1)["weight_files"] if w["file"].startswith("model"))
+        return next(w["mb"] for w in cost(FULL, 1)["weight_files"] if w["file"].startswith("model"))
     return cost(system, 1)["weights_mb"]
 
 
@@ -93,7 +94,7 @@ PANELS = [
     ("English sentences", "agreement with expert accuracy scores", ("speechocean762 test", "Pearson", "sentence accuracy")),
     ("English accent", "telling learners from native speakers", ("Speech Accent Archive (<= 30 s)", "AUC", "en/saa")),
 ]
-LOCAL = (I8, FP, OPD, OP, ZIPA)
+LOCAL = (MAIN, FULL, OPD, OP, ZIPA)
 
 
 def panel(row: dict, w: int = 360, h: int = 236) -> str:
@@ -132,7 +133,7 @@ def panel(row: dict, w: int = 360, h: int = 236) -> str:
         o.append(f'<text class="sc-val" x="{xc + 11}" y="{ty:.1f}">{NAME[s]} {num(v)}</text>')
     # the two builds of each local system are joined by a thin line
     at = {s: (x, sy(v)) for s, x, v in local}
-    for a, b, cls in ((I8, FP, "own"), (OPD, OP, "oth")):
+    for a, b, cls in ((MAIN, FULL, "own"), (OPD, OP, "oth")):
         if a in at and b in at:
             o.append(f'<line class="sc-join {cls}" x1="{at[a][0]:.1f}" y1="{at[a][1]:.1f}" x2="{at[b][0]:.1f}" y2="{at[b][1]:.1f}"/>')
     # value labels go above the point, or below it when a close neighbor sits higher
@@ -145,7 +146,7 @@ def panel(row: dict, w: int = 360, h: int = 236) -> str:
                 side[upper], side[lower] = "above", "below"
     for s, x, v in local:
         y = sy(v)
-        cls = "own" if s in (FP, I8) else "ring" if s == ZIPA else "oth"
+        cls = "own" if s in (MAIN, FULL) else "ring" if s == ZIPA else "oth"
         o.append(f'<circle class="sc-pt {cls}" cx="{x:.1f}" cy="{y:.1f}" r="{4.6 if cls != "ring" else 4}"/>')
         ty = y - 10 if side[s] == "above" else y + 19
         o.append(f'<text class="sc-val {"own" if cls == "own" else ""}" x="{x:.1f}" y="{ty:.1f}" text-anchor="middle">{num(v)}</text>')
@@ -157,7 +158,7 @@ def chart_size() -> str:
     cells = []
     for title, what, key in PANELS:
         cells.append(f'<div class="sc-cell"><div class="ch-name">{title}<small>{what}</small></div>{panel(find(*key))}</div>')
-    key = ('<span><i class="own"></i>Pronunciada: int8 model, then full model</span>'
+    key = ('<span><i class="own"></i>Pronunciada: its 52 MB model, then the full model</span>'
            '<span><i class="oth"></i>OpenPronounce: distilled model, then default</span>'
            '<span><i class="ring"></i>ZIPA alone</span><span><i class="dia"></i>Cloud service</span>')
     so, sa = find("speechocean762 test", "Pearson", "sentence accuracy"), find(*PANELS[3][2])
@@ -182,7 +183,7 @@ def size_text() -> str:
     rivals = [s for s in (OP, OPD, AZ, LX) if any(val(r, s) is not None for r in (snd, wrd, acc))]
     lead = [lab for lab, r in (("sounds", snd), ("words", wrd), ("sentence accuracy", acc))
             if all(sig(r, s) in (None, "ahead") for s in rivals + [ZIPA])]
-    out = [f"<p>Pronunciada loads {mb(size_mb(I8))} of files with its int8 model and {mb(size_mb(FP))} with the full model. "
+    out = [f"<p>Pronunciada loads {mb(size_mb(MAIN))} of files, of which its speech model is 52 MB, and {mb(size_mb(FULL))} with the full model. "
            f"OpenPronounce loads {mb(size_mb(OPD))} with its distilled English model and {mb(size_mb(OP))} in default mode.</p>"]
     para = []
     if lead:
@@ -192,24 +193,24 @@ def size_text() -> str:
                     f"{', '.join(names[:-1])} and {names[-1]} on {what}, and each of those differences is significant.")
     sa_riv = [s for s in (OP, OPD, AZ) if val(sa, s) is not None]
     if all(sig(sa, s) == "ahead" for s in sa_riv):
-        para.append(f"At telling learners from native speakers in the Speech Accent Archive, Pronunciada scores {num(val(sa, FP))}, against "
+        para.append(f"At telling learners from native speakers in the Speech Accent Archive, Pronunciada scores {num(val(sa, MAIN))}, against "
                     + and_join([f"{num(val(sa, s))} for {NAME[s]}" for s in sa_riv])
                     + "; each of those differences is significant.")
     both = [(sig(l2, x), sig(ep, x)) for x in (OP, OPD)]
     if all(b == ("behind", "behind") for b in both):
         para.append(f"OpenPronounce is significantly better at finding the sounds annotators marked as mispronounced: "
-                    f"{num(val(l2, OP))} and {num(val(l2, OPD))} against Pronunciada's {num(val(l2, FP))} on L2-ARCTIC, "
-                    f"and {num(val(ep, OP))} and {num(val(ep, OPD))} against {num(val(ep, FP))} on EpaDB.")
+                    f"{num(val(l2, OP))} and {num(val(l2, OPD))} against Pronunciada's {num(val(l2, MAIN))} on L2-ARCTIC, "
+                    f"and {num(val(ep, OP))} and {num(val(ep, OPD))} against {num(val(ep, MAIN))} on EpaDB.")
     else:
-        para.append(f"On finding the sounds annotators marked as mispronounced, Pronunciada scores {num(val(l2, FP))} on L2-ARCTIC "
-                    f"and {num(val(ep, FP))} on EpaDB, against {num(val(l2, OP))} and {num(val(ep, OP))} for OpenPronounce.")
+        para.append(f"On finding the sounds annotators marked as mispronounced, Pronunciada scores {num(val(l2, MAIN))} on L2-ARCTIC "
+                    f"and {num(val(ep, MAIN))} on EpaDB, against {num(val(l2, OP))} and {num(val(ep, OP))} for OpenPronounce.")
     return "".join(out) + "<p>" + " ".join(para) + "</p>"
 
 
 # ---- chart 2: memory and time ---------------------------------------------------------------
 
-COSTED = (I8, FP, OPD, OP)
-COST_NAME = {I8: ("Pronunciada", "int8 model"), FP: ("Pronunciada", "full model"),
+COSTED = (MAIN, FULL, OPD, OP)
+COST_NAME = {MAIN: ("Pronunciada", "default 52 MB model"), FULL: ("Pronunciada", "full model"),
              OPD: ("OpenPronounce", "distilled English model"), OP: ("OpenPronounce", "default mode")}
 
 
@@ -223,7 +224,7 @@ def chart_cost() -> str:
             name, kind = COST_NAME[s]
             extra = sub(s) if sub else ""
             bar = f'<i style="width:{v / top * 100:.1f}%"></i>' if v is not None else ""
-            rows.append(f'<div class="sp-row {"own" if s in (FP, I8) else ""}"><span class="sp-who">{name}<small>{kind}{extra}</small></span>'
+            rows.append(f'<div class="sp-row {"own" if s in (MAIN, FULL) else ""}"><span class="sp-who">{name}<small>{kind}{extra}</small></span>'
                         f'<span class="ch-track">{bar}</span><b>{fmt(v) if v is not None else "–"}</b></div>')
         return f'<div class="cg"><div class="cg-h">{title}</div>{"".join(rows)}</div>'
 
@@ -234,7 +235,7 @@ def chart_cost() -> str:
         v = seconds(4)(s)
         return f" · 4 threads: {v:.3f} s" if v is not None else ""
 
-    one = cost(FP, 1)
+    one = cost(MAIN, 1)
     foot = (f"Lower is better. Measured on one {one['machine']} laptop, CPU only, a fresh process for each run, on {one['n_clips']} speechocean762 "
             f"recordings with a mean length of {one['mean_clip_seconds']:.1f} seconds. Time is the median for one recording, audio decoding included. "
             "The cloud services were not timed here.")
@@ -295,9 +296,9 @@ def cell(row: dict, system: str) -> str:
         return f'<td class="na">{gap(row, system, word)}<i></i></td>'
     mark = "<i></i>"
     d, p = diff(row, system)
-    if system != FP and p is not None and p < 0.05:
+    if system != MAIN and p is not None and p < 0.05:
         mark = '<i class="dn" title="significantly lower than Pronunciada">▼</i>' if d > 0 else '<i class="up" title="significantly higher than Pronunciada">▲</i>'
-    return f'<td{" class=own" if system == FP else ""}>{num(entry["value"])}{dagger}{mark}</td>'
+    return f'<td{" class=own" if system == MAIN else ""}>{num(entry["value"])}{dagger}{mark}</td>'
 
 
 def result_table(rows: list[tuple[str, str, dict]], systems: tuple[str, ...]) -> str:
@@ -308,7 +309,7 @@ def result_table(rows: list[tuple[str, str, dict]], systems: tuple[str, ...]) ->
     return f'<div class="tw"><table class="bt"><thead>{head}</thead><tbody>{body}</tbody></table></div>'
 
 
-ALL = (FP, I8, OP, OPD, AZ, LX, TP, ZIPA)
+ALL = (MAIN, FULL, OP, OPD, AZ, LX, TP, ZIPA)
 
 
 def n_of(r: dict, what: str) -> str:
@@ -385,8 +386,8 @@ def tables() -> str:
     # what the three L3HK tables show, said plainly (checked against the rows)
     l3_all = [(lg, s_, val(l3[lg], s_), diff(l3[lg], s_)) for lg in ("es", "de", "fr") for s_ in (OP, ZIPA)]
     assert all(p_ >= 0.05 for _, _, _, (_, p_) in l3_all), "an L3HK difference is significant: rewrite the sentence"
-    assert max(val(l3[lg], s_) for lg in l3 for s_ in (FP, OP, ZIPA)) < 0.65
-    higher = sorted({NAME[s_] for lg, s_, v, _ in l3_all if lg in ("de", "fr") and v > val(l3[lg], FP)})
+    assert max(val(l3[lg], s_) for lg in l3 for s_ in (MAIN, OP, ZIPA)) < 0.65
+    higher = sorted({NAME[s_] for lg, s_, v, _ in l3_all if lg in ("de", "fr") and v > val(l3[lg], MAIN)})
     assert higher == sorted([NAME[OP], NAME[ZIPA]])
     l3_intro += (" No system is far from chance on these three tests. In German and French, OpenPronounce and ZIPA alone score "
                  "higher than Pronunciada; none of the differences is significant.")
@@ -396,7 +397,7 @@ def tables() -> str:
         ("LeaP English", f"{n_of(lpe, 'sentences')}, {lpe['n_speakers']} speakers", lpe),
     ], ALL)
     legend = ('<p class="note">▲ significantly higher than Pronunciada, ▼ significantly lower (paired test over speakers, p &lt; 0.05). '
-              "No mark means no significant difference. Pronunciada is the full model unless the column says int8. "
+              "No mark means no significant difference. Pronunciada is its default 52 MB model; the full 260 MB model has its own column. "
               f"† TonePerfect declined {so('sentence accuracy')['n_items'] - TP_EN} of the {so('sentence accuracy')['n_items']:,} recordings as "
               f"unassessable; its figure and mark are computed on the other {TP_EN:,}.</p>")
     he_sig = sig_list(he, (OP, AZ, LX, TP))
@@ -414,7 +415,7 @@ def tables() -> str:
 <p>In L2-ARCTIC and EpaDB, annotators marked each sound a learner mispronounced. The figure is the area under the ROC curve for separating the marked sounds from the others. Neither corpus was used to train or tune Pronunciada or OpenPronounce. Both corpora allow non-commercial use only, so they were not sent to TonePerfect or Lingolix; Lingolix also gives no score for individual sounds.</p>
 {t2}
 <h3>Mandarin</h3>
-<p>The OMPAL test set has {om_w['n_speakers']} speakers, {om_s['n_speakers']} of them French-speaking learners of Mandarin. Teachers marked every character and scored every sentence. OpenPronounce and Lingolix do not support Mandarin. TonePerfect scored all {TP_ZH} recordings; it states that it used other OMPAL recordings during its development. Pronunciada's score for a character was fitted on the teachers' marks for the corpus's 28 other learners, so the two systems that know this corpus are the two at the top; no speaker in this test was used. Until 28 November 2026 Pronunciada had no score per character and its word probability stood in for one, which gives {num(val(om_old, FP))} on this run.</p>
+<p>The OMPAL test set has {om_w['n_speakers']} speakers, {om_s['n_speakers']} of them French-speaking learners of Mandarin. Teachers marked every character and scored every sentence. OpenPronounce and Lingolix do not support Mandarin. TonePerfect scored all {TP_ZH} recordings; it states that it used other OMPAL recordings during its development. Pronunciada's score for a character was fitted on the teachers' marks for the corpus's 28 other learners, so the two systems that know this corpus are the two at the top; no speaker in this test was used. Until 28 November 2026 Pronunciada had no score per character and its word probability stood in for one, which gives {num(val(om_old, MAIN))} on this run.</p>
 {t3}
 <h3>Spanish</h3>
 <p>Heroico has no expert scores. It has the same prompts read by 10 learners and 8 native speakers of Spanish, so the test is whether a system scores the native recording of a prompt above the learner's (area under the ROC curve). {spanish}</p>
@@ -458,7 +459,7 @@ def sample_table() -> str:
         ("Mandarin sentence, fluency", "Pearson with teacher scores", f(om, "Pearson", "sentence fluency")),
     ]
     n_en, n_zh = SAMPLE["chivox"]["speechocean762"]["answered"], SAMPLE["chivox"]["ompal"]["answered"]
-    table = result_table(picks, (FP, I8, CX, AZ))
+    table = result_table(picks, (MAIN, FULL, CX, AZ))
     return f"""
 <p>Chivox was measured on a free trial, which covered {n_en} speechocean762 recordings and {n_zh} OMPAL recordings chosen at random with every speaker represented. The table compares the systems on exactly those recordings, so its figures differ from the full-set tables above. Chivox accepts only MP3 audio and received the recordings as 64 kbit/s MP3, while the other systems scored the original files. Its English sentence engine returns no scores for individual sounds.</p>
 {table}"""
@@ -503,14 +504,14 @@ def l3hk_note() -> str:
     pre = RES["combined_preregistered"]["systems"]
     d, now = pre[OP]["base_minus"], RES["combined"]["systems"][OP]["base_minus"]
     top = max(val(r, s_) for r in RES["rows"] if r["metric"] == "speaker_C" and r["unit"].endswith("/l3hk")
-              for s_ in (FP, I8, OP, ZIPA) if val(r, s_) is not None)
+              for s_ in (MAIN, FULL, OP, ZIPA) if val(r, s_) is not None)
     assert top < 0.65 and d["value"] > 0 and d["p"] < 0.05
     return ("The score was fixed in writing before the run with three more tests in it: the L3HK tests of French, German and "
             "Spanish, in which listeners rated how native each learner sounds. They were taken out after the results were seen, "
             f"because no system is far from chance on them (the highest figure of any system is {num(top)}). With them, as first "
             f"fixed, the difference to OpenPronounce is {d['value']:+.3f} ({num(pre[OP]['base_value'])} against {num(pre[OP]['value'])}, "
             f"{pval(d['p'])}) where the table above has {now['value']:+.3f}, and Pronunciada's score over five languages is "
-            f"{num(pre[FP]['value'])}. The commercial systems were not run on L3HK, so their rows are the same either way. "
+            f"{num(pre[MAIN]['value'])}. The commercial systems were not run on L3HK, so their rows are the same either way. "
             "The L3HK results are in the tables below.")
 
 
@@ -519,7 +520,7 @@ def combined_text() -> str:
     ahead = [s for s, _, e, _ in rows if e["base_minus"]["value"] > 0]
     sig = [s for s, _, e, _ in rows if e["base_minus"]["value"] > 0 and e["base_minus"]["p"] < 0.05]
     behind = [s for s, _, e, _ in rows if e["base_minus"]["value"] <= 0]
-    full = RES["combined"]["systems"][FP]
+    full = RES["combined"]["systems"][MAIN]
     parts = []
     if not behind:
         parts.append(f"Pronunciada has a higher overall multilingual score than every other system, and the difference is significant against "
@@ -547,7 +548,7 @@ def combined_text() -> str:
             f"<p class=\"note\">{l3hk_note()}</p>")
 
 
-ON_DEVICE = (I8, FP, OP, OPD, ZIPA)
+ON_DEVICE = (MAIN, FULL, OP, OPD, ZIPA)
 
 
 def ondevice_table() -> str:
@@ -555,16 +556,16 @@ def ondevice_table() -> str:
     body = []
     for s in ON_DEVICE:
         e = C[s] if "value" in C[s] else RES["combined"]["systems"][s]       # the distilled model: English only
-        c1 = cost(s if s != ZIPA else FP, 1) or {}
+        c1 = cost(s if s != ZIPA else FULL, 1) or {}
         size = size_mb(s)
         mem = c1.get("peak_rss_mb") if s != ZIPA else None
         t = c1.get("p50_s") if s != ZIPA else None
-        sub = {I8: "int8 model", FP: "full model", OP: "default mode", OPD: "distilled model, English only",
+        sub = {MAIN: "default 52 MB model", FULL: "full model", OP: "default mode", OPD: "distilled model, English only",
                ZIPA: "the speech model Pronunciada is built on"}[s]
-        name = "Pronunciada" if s in (I8, FP) else NAME[s]
+        name = "Pronunciada" if s in (FULL, MAIN) else NAME[s]
         score = num(e["value"]) + (f"<small>English only; Pronunciada {num(e['base_value'])}</small>" if s == OPD else "")
-        body.append(f"<tr{' class=mine' if s in (I8, FP) else ''}><td>{name}<small>{sub}</small></td>"
-                    f"<td{' class=own' if s in (I8, FP) else ''}>{score}</td><td>{mb(size)}</td>"
+        body.append(f"<tr{' class=mine' if s in (FULL, MAIN) else ''}><td>{name}<small>{sub}</small></td>"
+                    f"<td{' class=own' if s in (FULL, MAIN) else ''}>{score}</td><td>{mb(size)}</td>"
                     f"<td>{f'{t:.2f} s' if t else '–'}</td></tr>")
     shared = ", ".join(LANG[lg] for lg in sorted(RES["combined_shared_openpronounce"]["languages"], key=list(LANG).index))
     head = (f"<tr><th>System</th><th>Overall multilingual score<br>{shared}</th><th>Model files</th>"
@@ -575,21 +576,21 @@ def ondevice_table() -> str:
 def ondevice_text() -> str:
     C = RES["combined_shared_openpronounce"]["systems"]
     best = max((s for s in ON_DEVICE if "value" in C[s]), key=lambda s: C[s]["value"])
-    assert best in (I8, FP), "the on-device sentence below would be false"
-    smallest = min((I8, FP, OP, OPD), key=size_mb)
-    fastest = min((I8, FP, OP, OPD), key=lambda s: cost(s, 1)["p50_s"])
-    assert smallest == I8 and fastest in (I8, FP)
+    assert best in (FULL, MAIN), "the on-device sentence below would be false"
+    smallest = min((MAIN, FULL, OP, OPD), key=size_mb)
+    fastest = min((MAIN, FULL, OP, OPD), key=lambda s: cost(s, 1)["p50_s"])
+    assert smallest == MAIN and fastest in (FULL, MAIN)
     dst = RES["combined"]["systems"][OPD]
     assert dst["base_minus"]["value"] > 0
-    one = cost(FP, 1)
+    one = cost(MAIN, 1)
     return (f"<p>Among the systems that run on the learner's device, Pronunciada has the highest overall multilingual score and the smallest model. "
-            f"Its int8 model is {size_mb(OP) / size_mb(I8):.0f} times smaller than OpenPronounce in default mode and scores a recording "
-            f"{cost(OP, 1)['p50_s'] / cost(I8, 1)['p50_s']:.0f} times faster; against the distilled model it is {size_mb(OPD) / size_mb(I8):.1f} times smaller "
-            f"and {cost(OPD, 1)['p50_s'] / cost(I8, 1)['p50_s']:.1f} times faster. OpenPronounce has no Mandarin, so the score here covers the {len(RES["combined_shared_openpronounce"]["languages"])} languages "
+            f"It is {size_mb(OP) / size_mb(MAIN):.0f} times smaller than OpenPronounce in default mode and scores a recording "
+            f"{cost(OP, 1)['p50_s'] / cost(MAIN, 1)['p50_s']:.0f} times faster; against the distilled model it is {size_mb(OPD) / size_mb(MAIN):.1f} times smaller "
+            f"and {cost(OPD, 1)['p50_s'] / cost(MAIN, 1)['p50_s']:.1f} times faster. OpenPronounce has no Mandarin, so the score here covers the {len(RES["combined_shared_openpronounce"]["languages"])} languages "
             "both systems support, and the distilled model covers English only.</p>"
             f"<p class=\"note\">Model files are every file a system loads to score English; peak memory is in the chart below. Time: one CPU thread, the median over "
             f"{one['n_clips']} speechocean762 recordings of {one['mean_clip_seconds']:.1f} seconds on average, {one['machine']}, audio decoding included. "
-            "ZIPA alone uses Pronunciada's backbone file and was not timed separately.</p>")
+            "ZIPA alone uses the full model's file and was not timed separately.</p>")
 
 
 # ---- where another system is ahead ----------------------------------------------------------
@@ -651,7 +652,7 @@ def tally() -> tuple[list, int, int, int, dict]:
                 if d >= 0:
                     continue
                 if p < 0.05:
-                    sig.append((row_name(r) + tag, s, val(r, s), val(r, FP), p))
+                    sig.append((row_name(r) + tag, s, val(r, s), val(r, MAIN), p))
                 else:
                     more += 1
     scan(RES["rows"], (OP, OPD, AZ, LX))
@@ -750,8 +751,8 @@ def page() -> str:
     home = HOME.read_text(encoding="utf-8")
     css = re.search(r"<style>(.*?)</style>", home, re.S).group(1).replace("url(assets/", "url(../assets/")
     fonts = "\n".join(re.findall(r'<link[^>]+fonts\.g[^>]+>', home))
-    one = cost(FP, 1)
-    prob = FP + " (sound probability)"
+    one = cost(MAIN, 1)
+    prob = MAIN + " (sound probability)"
     l2, ep = find("L2-ARCTIC test", "AUC", "sound"), find("EpaDB test", "AUC", "sound")
     desc = ("Pronunciada, OpenPronounce, Azure Pronunciation Assessment, Lingolix, TonePerfect and Chivox scored on the same "
             "recordings of language learners in English, Mandarin, Spanish, German, French and Italian, with size on disk, memory and time.")
@@ -825,7 +826,7 @@ def page() -> str:
 {LIMITS}
 
 <h2>Method</h2>
-<p>Versions: Pronunciada 1.1.4, with the full model and the int8 model. The tests other than L2FOC and the Mandarin characters were scored at commit <a href="{GITHUB}/commit/62989b7">62989b7</a>, which gives the same scores on them as the release. The Mandarin characters were scored again at commit <a href="{GITHUB}/commit/aefad16">aefad16</a>, which adds the score per character (in the release since 1.1.3). The English recordings were scored again at commit <a href=\"{GITHUB}/commit/54f8a8f\">54f8a8f</a>, and the French L2FOC recordings at <a href=\"{GITHUB}/commit/4611317\">4611317</a> after a fix for very short French clips (it moved that row from 0.910 to 0.905); both changes are in 1.1.4, and a sample re-scored with 1.1.4 (40 recordings per language) gave the same scores. The 52 MB model added in 1.1.4 is not in these tables; its tests are <a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">written up separately</a>. OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
+<p>Versions: Pronunciada 1.1.5. Its default model is the 52 MB one from that version on, and "Pronunciada" on this page means that model; the column "Pronunciada full model" is the 260 MB model that was the default until 1.1.4 and that this page was built around until 29 November 2026. The switch was made after both models had been scored on every test: every comparison was computed again against the 52 MB model, and the full model\'s column shows what the page reported before (with it the tally was 119 significant wins of 163, with the 52 MB model it is {tally()[2]}). The 52 MB model was scored on 29 November at commit <a href=\"{GITHUB}/commit/f1742cb\">f1742cb</a> with its file passed to the scorer, and the L3HK tests at <a href=\"{GITHUB}/commit/300532c\">300532c</a> (1.1.4); a sample scored again through the released option gave the same scores to the last digit. The full model was scored at <a href=\"{GITHUB}/commit/62989b7\">62989b7</a>, the Mandarin characters at <a href=\"{GITHUB}/commit/aefad16\">aefad16</a>, the English recordings at <a href=\"{GITHUB}/commit/54f8a8f\">54f8a8f</a> and the French L2FOC recordings at <a href=\"{GITHUB}/commit/4611317\">4611317</a>; three short L3HK French clips were scored again at 1.1.4, which the fix for very short French clips changes. How the 52 MB model was made and checked is <a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">written up separately</a>. OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
 <p>Changes since the page of November 25. Two Spanish tests and one test each for German and French were added (SPLLOC2 and L3HK), and later the same day a French and an Italian test in which natives and learners read the same dialogue (L2FOC). Their design, and the Pronunciada version to be scored, were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> before any system was run on them, and every test was then run once. Pronunciada has new English sound, word and sentence scores. In German, Spanish, French and Italian its sentence total now loses up to one point when a recording sounds clearly non-native; the model behind that was trained on Common Voice speakers who state a native or a non-native accent, none of whom is in a test on this page. For German it also adds silence around a recording with short margins. On L2-ARCTIC and EpaDB, Pronunciada's sounds are now ranked by its sound score, as for every other system. They used to be ranked by its acceptance probability, which gives {num(val(l2, prob))} and {num(val(ep, prob))} on this run. Late on November 28 Pronunciada gained a score for each Mandarin character, fitted on OMPAL learners outside the test. The change and the rule for the one run on the test speakers were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> first, with the earlier result already known: it was the reason for the work. On November 29 the same was done for English sounds: four sounds in five are scored exactly 2 by the experts, so their rank order turns on whether a sound is below 2, and Pronunciada's reported sound score now reads a model for that question (amendment 9 of the same file; the English recordings were scored once after it). Before, the rank-order row for sounds stood at {num(RANK_BEFORE)}, significantly behind OpenPronounce's distilled model.</p>
 <p>Every interval and every difference comes from {RES['n_boot']:,} resamples of speakers, with the systems compared on the same resamples. A difference is called significant at p &lt; 0.05, without correction for the number of comparisons. Disk, memory and time were measured on an {one['machine']} with no GPU.</p>
 <p>The <a href="{FULL}">full tables</a> on GitHub have every row with its interval, the rank-correlation versions of the tests, the construction of the German set and the commands to reproduce the page.</p>

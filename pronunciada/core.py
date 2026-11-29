@@ -234,7 +234,7 @@ def score_phones(samples, sample_rate: int, target, lang: str, strictness: float
     pronunciada._resample.resample_poly as pronunciada.audio.resample does);
     target: dict or JSON text (pronunciada.core format) for the same language;
     scorer: an existing Scorer(lang, frontend=False) to use, else one is built and cached per
-    (lang, kw) with `kw` passed to Scorer (precision="fp32" default, threads, ...).
+    (lang, kw) with `kw` passed to Scorer (precision, threads, ...).
     Returns the SentenceResult of Scorer.score (rescore / details / coaching work on it as usual).
     A Scorer is not safe to call from several threads at once; use one per thread."""
     import numpy as np

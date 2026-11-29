@@ -59,7 +59,7 @@ def test_dag_order_markers_and_env(tmp_path, monkeypatch):
         env = T[n]["env"]
         assert T[n]["secrets"] == []
         assert env["PRONUNCIADA_ADAPTER_DIR"] == str(tmp_path)
-        assert env["PRONUNCIADA_BACKBONE"].endswith("model.int8.onnx")
+        assert env["PRONUNCIADA_PRECISION"] == "int8"
         assert env["PRONUNCIADA_CACHE"] == str(run / "cache")
     # a second run skips every finished step
     (run / "src" / "results" / "tables" / "a.json").unlink()

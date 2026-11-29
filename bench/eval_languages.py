@@ -104,7 +104,7 @@ def run_lang(lang, workers, force=False):
             return out
     t0 = time.time()
     out = {}
-    with ProcessPoolExecutor(workers, initializer=_init, initargs=(lang, "fp32", 1)) as ex:
+    with ProcessPoolExecutor(workers, initializer=_init, initargs=(lang, None, 1)) as ex:
         for k, (uid, s) in enumerate(ex.map(_utt, recs, chunksize=2)):
             out[uid] = s
             if (k + 1) % 100 == 0:
@@ -242,7 +242,7 @@ def swap_eval(workers):
         if p.exists():
             o = pickle.loads(p.read_bytes())
         else:
-            with ProcessPoolExecutor(workers, initializer=_init, initargs=(lang, "fp32", 1)) as ex:
+            with ProcessPoolExecutor(workers, initializer=_init, initargs=(lang, None, 1)) as ex:
                 o = dict(ex.map(_swap_one, rs, chunksize=6))   # orig + variants of a clip together
             p.write_bytes(pickle.dumps(o))
         outs.update(o)

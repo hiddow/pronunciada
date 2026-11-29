@@ -24,14 +24,17 @@ def stats() -> str:
     """The figures under the headline, read from the scoreboard and the timing run."""
     rows = tally()
     total, better, same = (sum(r[k] for r in rows) for k in (1, 2, 3))
-    quiet = ROOT / "results/tables/learner_benchmark_cost/quiet/pronunciada-fp32__t4.json"     # the benchmark page's own timing
-    ms = round(json.loads(quiet.read_text(encoding="utf-8"))["p50_s"] * 1000)
+    quiet = ROOT / "results/tables/learner_benchmark_cost/quiet/pronunciada-q4__t4.json"       # the benchmark page's own timing
+    q = json.loads(quiet.read_text(encoding="utf-8"))
+    ms = round(q["p50_s"] * 1000)
+    size = round(next(w["mb"] for w in q["weight_files"] if w["file"].startswith("model")))
     st = system_tally()
     wins, losses = sum(r[2] for r in st), sum(r[4] for r in st)
     cells = [
         (f"{wins}–{losses}", "significant wins and losses against five other systems"),
-        (f"{ms}<small> ms</small>", "per sentence on a laptop CPU"),
         (f"{len(rows)}", "languages"),
+        (f"{size}<small> MB</small>", "model"),
+        (f"{ms}<small> ms</small>", "per sentence on a laptop CPU"),
     ]
     return '<div class="stats">' + "".join(f"<div><b>{n}</b><span>{label}</span></div>" for n, label in cells) + "</div>"
 
@@ -179,10 +182,10 @@ def figure_stats() -> str:
     rows = tally()
     st = system_tally()
     ahead, behind = sum(r[2] for r in st), sum(r[4] for r in st)
-    quiet = json.loads((ROOT / "results/tables/learner_benchmark_cost/quiet/pronunciada-int8__t4.json").read_text(encoding="utf-8"))
+    quiet = json.loads((ROOT / "results/tables/learner_benchmark_cost/quiet/pronunciada-q4__t4.json").read_text(encoding="utf-8"))
     size = round(next(w["mb"] for w in quiet["weight_files"] if w["file"].startswith("model")))
     cells = [(f"{ahead}–{behind}", "significant wins and losses against five other systems"), (f"{len(rows)}", "languages"),
-             (f"{size}<small>MB</small>", "small model"), (f"{round(quiet['p50_s'] * 1000)}<small>ms</small>", "per sentence on a laptop CPU")]
+             (f"{size}<small>MB</small>", "model"), (f"{round(quiet['p50_s'] * 1000)}<small>ms</small>", "per sentence on a laptop CPU")]
     return '<div class="card stats">' + "".join(f"<div><b>{n}</b><span>{label}</span></div>" for n, label in cells) + "</div>"
 
 
@@ -199,7 +202,7 @@ def readme_images() -> None:
     card = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{CARD_CSS.replace('GRADIENT', gradient)}</style></head><body>"
     word = head + figure_word() + "</body></html>"            # the worked example of the page, on the dark card
     render(word, ROOT / "docs/assets/word.png", 920, height_of(word, 920))
-    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/key-figures.jpg", 920, 196)
+    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/key-figures-q4.jpg", 920, 196)
     langs = re.search(r'<div class="langs">.*?</div>', page, re.S).group(0)
     card_html = head.replace("url(assets/gradient.jpg)", f"url('{(ROOT / 'site/assets/gradient.jpg').as_uri()}')") + langs + "</body></html>"
     render(card_html, ROOT / "docs/assets/languages.jpg", 920, height_of(card_html, 920))
@@ -221,4 +224,4 @@ if __name__ == "__main__":
     space.write_text(re.sub(r"(<!-- gen:stats -->).*?(<!-- /gen:stats -->)", lambda m: f"{m.group(1)}\n{stats()}\n{m.group(2)}", text, flags=re.S),
                      encoding="utf-8")
     readme_images()
-    print(f"filled {len(BLOCKS)} blocks in site/index.html and the figures in huggingface/space_static/index.html; wrote docs/assets/word.png, key-figures.jpg and languages.jpg")
+    print(f"filled {len(BLOCKS)} blocks in site/index.html and the figures in huggingface/space_static/index.html; wrote docs/assets/word.png, key-figures-q4.jpg and languages.jpg")

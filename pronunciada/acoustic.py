@@ -31,6 +31,28 @@ OWN_FILES = {
         "zipa-small-crctc-500k/model.q4.onnx",
         "17156f4e9342140d795fc24f65637a51109a0c5f4958771801f5fbfa4dc042d5"),
 }
+# What a user can ask for. "q4" is the default since 1.1.5 (on the CPU; on a GPU, where q4 has not been
+# tested, the default stays "fp32"). The 71 MB "int8" file was removed in 1.1.5: q4 is smaller and scores
+# like the full model, int8 did not (results/small_model_2026-11-29.md). Its file name stays in
+# PRECISION_FILES so that the benchmark tools can still reproduce earlier tables (PRONUNCIADA_LEGACY_INT8=1).
+PRECISIONS = ("q4", "fp32", "fp16")
+DEFAULT_PRECISION = "q4"
+REMOVED_PRECISIONS = {
+    "int8": "the 71 MB int8 model was removed in Pronunciada 1.1.5: use precision='q4' (52 MB, the default, "
+            "as accurate as the full model) or precision='fp32' (the full 260 MB model)"}
+
+
+def resolve_precision(precision: str | None, cuda: bool = False) -> str:
+    """The precision to load: the argument, else $PRONUNCIADA_PRECISION, else the default."""
+    if precision is None:
+        precision = os.environ.get("PRONUNCIADA_PRECISION") or ("fp32" if cuda else DEFAULT_PRECISION)
+    if precision in REMOVED_PRECISIONS and os.environ.get("PRONUNCIADA_LEGACY_INT8") != "1":
+        raise ValueError(REMOVED_PRECISIONS[precision])
+    if precision not in PRECISION_FILES:
+        raise ValueError(f"precision must be one of {list(PRECISIONS)}")
+    return precision
+
+
 # ONNX Runtime versions older than this cannot run the precision's file (measured: 1.18 to 1.21
 # refuse to load 8-bit MatMulNBits, 1.22 fails on its first run; 1.23.0 and later agree to the bit).
 MIN_ORT = {"q4": (1, 23)}
@@ -714,7 +736,7 @@ def check_runtime(precision: str, ort_version: str) -> None:
     if have < need:
         raise RuntimeError(
             f"precision={precision!r} needs onnxruntime {need[0]}.{need[1]} or newer (installed: {ort_version}). "
-            f"Upgrade it (pip install -U onnxruntime) or use precision='int8' or 'fp32'.")
+            f"Upgrade it (pip install -U onnxruntime) or use precision='fp32', the full 260 MB model.")
 
 
 class AcousticModel:
@@ -723,15 +745,14 @@ class AcousticModel:
     frame_shift = 0.02              # seconds per output frame
     time_offset = 0.03              # start time of output frame 0 (centre at 0.04 s)
 
-    def __init__(self, name: str = "zipa-small-crctc-500k", precision: str = "fp32",
+    def __init__(self, name: str = "zipa-small-crctc-500k", precision: str | None = None,
                  threads: int | None = None, providers: list | None = None,
                  cache_dir: str | None = None, embeddings=False):
         import onnxruntime as ort
 
-        if precision not in PRECISION_FILES:
-            raise ValueError(f"precision must be one of {sorted(PRECISION_FILES)}")
         providers = providers or ["CPUExecutionProvider"]
         use_cuda = providers[0] == "CUDAExecutionProvider"
+        precision = resolve_precision(precision, cuda=use_cuda)
         if use_cuda:
             if "CUDAExecutionProvider" not in ort.get_available_providers():
                 raise ValueError("CUDA requires the onnxruntime-gpu package")

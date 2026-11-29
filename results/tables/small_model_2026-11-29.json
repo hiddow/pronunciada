@@ -2586,5 +2586,76 @@
    "1.30.0",
    "1.32.0"
   ]
+ },
+ "as_default_1.1.5": {
+  "note": "Every published table recomputed with the 52 MB model as Pronunciada's default (learner benchmark BASE = pronunciada-q4, L3HK included; scoreboard suite; ZIPA-alone ablation).",
+  "learner_benchmark_163_comparisons": {
+   "q4": {
+    "better": 118,
+    "level": 45,
+    "worse": 0
+   },
+   "full": {
+    "better": 119,
+    "level": 44,
+    "worse": 0
+   },
+   "moved": "LeaP de: items read exactly as printed, speaker AUC, against openpronounce-1.1.0: 0.9534 vs 0.7298, p 0.0534 (full model 0.9658, p 0.0454)"
+  },
+  "overall": {
+   "q4": 0.8307,
+   "full": 0.8302,
+   "p": 0.784
+  },
+  "overall_preregistered_with_l3hk": {
+   "q4": 0.7194,
+   "full": 0.7198,
+   "p": 0.785
+  },
+  "q4_vs_full_rows_p_below_0.05": {
+   "of": 76,
+   "q4_better": [
+    "speechocean762 test, Pearson, word: 0.6740 vs 0.6717, p 0.029",
+    "OMPAL test, Pearson, sentence accuracy: 0.6343 vs 0.6321, p 0.041"
+   ],
+   "q4_worse": [
+    "LeaP de later reading minus first reading, speaker mean difference: 0.0117 vs 0.0131, p 0.006"
+   ]
+  },
+  "azure_tally_84": "55 / 18 / 0 / 11 / 0",
+  "zipa_alone_60_rows": {
+   "q4_ahead": 50,
+   "full_ahead": 51,
+   "behind": 0
+  },
+  "bench_ondevice_200_clips_M3_Pro": {
+   "q4": {
+    "p50_ms_t4": 57,
+    "p50_ms_t1": 121,
+    "peak_rss_mb": 334,
+    "files_mb": 90.0,
+    "model_mb": 52.3
+   },
+   "full": {
+    "p50_ms_t4": 52,
+    "p50_ms_t1": 103,
+    "peak_rss_mb": 521,
+    "files_mb": 297.9,
+    "model_mb": 260.3
+   },
+   "int8_23_november": {
+    "p50_ms_t4": 41,
+    "peak_rss_mb": 334,
+    "files_mb": 107.2,
+    "model_mb": 70.7
+   }
+  },
+  "sherpa_onnx": {
+   "version": "2.0.3 (pip, macOS arm64)",
+   "clips": 20,
+   "languages": 10,
+   "greedy_decode_identical_to_repo": true
+  },
+  "l3hk": "scored on three cloud machines at commit 300532c with the file passed explicitly; the full-model control on the same machines equalled the stored outputs except 3 short French clips (changed by the short-clip fix), which were replaced"
  }
 }

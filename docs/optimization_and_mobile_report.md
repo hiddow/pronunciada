@@ -1,5 +1,10 @@
 # Size and CPU speed: measurements
 
+**Update, 29 November 2026.** This report describes the work of 23 November, when the 71 MB int8 model was
+the small option. A 52 MB model that keeps the full model's accuracy has since replaced it and is the package
+default from 1.1.5 (`results/small_model_2026-11-29.md`, `bench/opt/wquant.py`); the int8 model was removed.
+The text below is kept as written.
+
 Status (2026-11-23): baselines recorded on commit cbc6d6a (`main` 04e5c8d plus the harness);
 candidates measured. No package default and no shipped file has been changed by this work.
 

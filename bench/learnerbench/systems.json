@@ -1,10 +1,32 @@
 {
  "scope": "Complete pronunciation-assessment systems: a packaged system (library, app or API) that takes a recording and the text that was read and returns scores at sound, word and sentence level.",
  "systems": {
-  "pronunciada-fp32": {
-   "label": "Pronunciada 1.0.2 (main), fp32 backbone (default)",
+  "pronunciada-q4": {
+   "label": "Pronunciada 1.1.5, default 52 MB model (q4)",
    "category": "open, purpose-built",
-   "version": "1.0.2, repository main at fce7918; package fingerprint 6b418b1526ff946d",
+   "version": "1.1.5; the backbone is model.q4.onnx (ZIPA-small with 4- and 8-bit weights, results/small_model_2026-11-29.md)",
+   "licence_code": "Apache-2.0",
+   "licence_weights": "ZIPA-small backbone (modified copy, 4- and 8-bit weights) CC BY 4.0; Pronunciada's own heads Apache-2.0",
+   "languages_of_suite": {
+    "en": "supported",
+    "zh": "supported",
+    "es": "supported",
+    "de": "supported"
+   },
+   "given": "recording + prompt text (the library's own text front end makes the phones)",
+   "levels": "sound, word, sentence",
+   "score_used": {
+    "sound": "sound model regression output (0-2) for Pearson; 1 - P(correct) at strictness 0.5 for marked-sound detection",
+    "word": "word regression output",
+    "sentence": "SentenceResult.scores total / accuracy / fluency / prosodic; the suite's sentence score is scores[\"total\"]",
+    "OMPAL word": "min WordResult.prob over the words covering the character"
+   },
+   "run": "bench.learnerbench.run_pronunciada --variant q4, 3 worker processes x 1 ONNX thread"
+  },
+  "pronunciada-fp32": {
+   "label": "Pronunciada 1.1.5, full 260 MB model (precision=\"fp32\")",
+   "category": "open, purpose-built",
+   "version": "as the default, Scorer(precision=\"fp32\")",
    "licence_code": "Apache-2.0",
    "licence_weights": "ZIPA-small backbone CC BY 4.0; Pronunciada's own heads Apache-2.0",
    "languages_of_suite": {
@@ -22,23 +44,6 @@
     "OMPAL word": "min WordResult.prob over the words covering the character"
    },
    "run": "bench.learnerbench.run_pronunciada --variant fp32, 3 worker processes x 1 ONNX thread"
-  },
-  "pronunciada-int8": {
-   "label": "Pronunciada 1.0.2 (main), shipped int8 backbone",
-   "category": "open, purpose-built",
-   "version": "as fp32, Scorer(precision=\"int8\")",
-   "licence_code": "Apache-2.0",
-   "licence_weights": "ZIPA-small (int8 file) CC BY 4.0",
-   "languages_of_suite": {
-    "en": "supported",
-    "zh": "supported",
-    "es": "supported",
-    "de": "supported"
-   },
-   "given": "as fp32",
-   "levels": "sound, word, sentence",
-   "score_used": "as fp32",
-   "run": "bench.learnerbench.run_pronunciada --variant int8"
   },
   "openpronounce-1.1.0": {
    "label": "OpenPronounce 1.1.0, default mode",
@@ -171,8 +176,8 @@
  },
  "coverage": {
   "_": "supported / not supported per language of the suite (en, zh, es, de); 'not run' = supported but no cached responses",
+  "pronunciada-q4": "en zh es de",
   "pronunciada-fp32": "en zh es de",
-  "pronunciada-int8": "en zh es de",
   "openpronounce-1.1.0": "en es de (es, de marked experimental); zh not supported",
   "openpronounce-1.1.0-student": "en only",
   "azure": "en zh es de (de not run)",

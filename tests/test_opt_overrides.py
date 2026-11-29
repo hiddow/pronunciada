@@ -96,8 +96,11 @@ def test_spec_env_mapping(tmp_path):
 
     s = load_spec({"name": "x", "precision": "int8"})
     assert override_env(s) == {}
-    assert override_env(s, suite=True)["PRONUNCIADA_BACKBONE"].endswith("model.int8.onnx")
-    assert override_env(load_spec({"name": "y", "precision": "fp32"}), suite=True) == {}
+    # the suite's scripts build Scorer(lang) without a precision: it is passed through the environment
+    assert override_env(s, suite=True) == {"PRONUNCIADA_PRECISION": "int8"}
+    assert override_env(load_spec({"name": "y", "precision": "fp32"}), suite=True) == {"PRONUNCIADA_PRECISION": "fp32"}
+    z = override_env(load_spec({"name": "z", "precision": "q4", "backbone": "/tmp/m.onnx"}), suite=True)
+    assert list(z) == ["PRONUNCIADA_BACKBONE"] and z["PRONUNCIADA_BACKBONE"].endswith("m.onnx")   # a file wins
     s = load_spec({"name": "z", "ort_options": {"enable_mem_pattern": True}, "adapter_dir": str(tmp_path)})
     e = child_env(s, tmp_path, threads=2)
     assert json.loads(e["PRONUNCIADA_ORT_OPTIONS"]) == {"enable_mem_pattern": True}

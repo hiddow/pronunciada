@@ -5,7 +5,7 @@ Pronunciada runs on the CPU by default.
 On NVIDIA GPUs, pass `device="cuda"` to `Scorer` (or `--device cuda` to `check`,
 `score`, or `serve`). Use an environment with the GPU build of ONNX Runtime and
 matching CUDA and cuDNN libraries. `precision="fp16"` (CLI: `--precision fp16`)
-selects the existing half-precision export. The device setting applies to the
+selects the existing half-precision export; without `precision`, a GPU run loads the full model (`fp32`), because the 52 MB default model has only been tested on the CPU. The device setting applies to the
 acoustic model. See the [ONNX Runtime CUDA setup guide](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
 
 To run this checkout with CUDA on Windows, create a separate Python environment

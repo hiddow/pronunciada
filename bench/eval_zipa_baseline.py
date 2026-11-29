@@ -393,6 +393,13 @@ def _q(v) -> list[float]:
     return [float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))]
 
 
+def _default_precision() -> str:
+    """Pronunciada's side is the package default (q4 since 1.1.5); the baseline itself stays raw fp32 ZIPA."""
+    from pronunciada.acoustic import resolve_precision
+
+    return resolve_precision(None)
+
+
 def _api(tag: str) -> dict:
     from bench.calib.common import calib_cache
 
@@ -428,7 +435,7 @@ def eval_so762(B: dict) -> tuple[list[dict], dict]:
     from bench.pipeline.common import build_ref
     from bench.pipeline.labels import align_reference, arpa_to_ours
 
-    api = _api("speechocean762-test-fp32")
+    api = _api(f"speechocean762-test-{_default_precision()}")
     az = {}
     for line in open(os.path.join(az_root("speechocean762"), "aligned_test.jsonl"), encoding="utf-8"):
         r = json.loads(line)
@@ -556,7 +563,7 @@ def eval_errdet(Bs: dict) -> tuple[list[dict], dict]:
     E = (_tables("english_vs_azure.json") or {}).get("errdet", {})
     rows, counts = [], {}
     for ds, label in (("l2arctic", "L2-ARCTIC test"), ("epadb", "EpaDB test")):
-        api = _api(f"{ds}-test-fp32")
+        api = _api(f"{ds}-test-{_default_precision()}")
         B = Bs[ds]
         y, spk, S = [], [], {"ours": [], "gop": [], "match": []}
         cnt = Counter()

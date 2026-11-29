@@ -6,7 +6,8 @@ Writes results/tables/learner_benchmark_{systems,tests,summary,cost,coverage}.js
 results/tables/learner_benchmark_tables.md.
 
 Systems (category, what is read from the cache):
-  A  pronunciada-fp32, pronunciada-int8 (bench.learnerbench.run_pronunciada); a further Pronunciada
+  A  pronunciada-q4 (the default 52 MB model since 1.1.5) and pronunciada-fp32 (the full 260 MB model)
+     (bench.learnerbench.run_pronunciada; the 71 MB int8 model was removed in 1.1.5); a further Pronunciada
      variant scored with --backbone is picked up when its outputs exist (LEARNERBENCH_EXTRA=<name>).
   A  openpronounce-1.1.0 (default mode) and openpronounce-1.1.0-student (distilled English phone model):
      raw outputs of bench.rivals.openpronounce. speechocean762 default mode and every student set from
@@ -33,7 +34,7 @@ level a system does not support is "not supported"; one it supports but that was
 "not run"; neither is ever filled in.
 
 Statistics: every interval is a 95 % percentile bootstrap over speakers (10,000 replicates); every
-difference against Pronunciada fp32 is paired (the same replicate for both systems), two-sided
+difference against Pronunciada (the default model) is paired (the same replicate for both systems), two-sided
 p = 2 min(P(d <= 0), P(d >= 0)) with the +1 correction. Resampling is done with speaker weights
 (multinomial counts), which is the same as concatenating resampled speakers.
 """
@@ -53,7 +54,7 @@ from bench.learnerbench import items, load_outputs, work
 REPO = Path(__file__).resolve().parents[2]
 TABLES = REPO / "results" / "tables"
 N_BOOT = 10000
-BASE = "pronunciada-fp32"
+BASE = "pronunciada-q4"
 
 
 # ============================================================================ weighted metric primitives
@@ -1134,7 +1135,7 @@ COMBINED_NOTE = ("Combined score: the unweighted mean over languages of one conc
                  "against the experts' sentence accuracy; zh OMPAL test learners, the same against the teachers' "
                  "mean accuracy; es Heroico / USMA and SPLLOC2 (their mean), de LeaP, fr and it L2FOC, native against "
                  "learner recordings of the same prompt, story or turn (the system's sentence score). Speakers are resampled "
-                 "within each test; a system is compared with Pronunciada fp32 on the languages and tests both have. "
+                 "within each test; a system is compared with Pronunciada on the languages and tests both have. "
                  "The three L3HK tests were part of this score as fixed before the run (results/prereg_2026-11-28.md, "
                  "amendment 2) and were taken out after the results were seen (amendment 6): no system is far from "
                  "chance on them. `combined_preregistered` is the score as first fixed.")
@@ -1215,7 +1216,7 @@ def combined(comp: dict, systems: list[str], n_boot: int, seed: int, langs: tupl
 
 def collect_systems(recs_by: dict) -> tuple[dict, dict]:
     S, prov = {}, {}
-    for name in ["pronunciada-fp32", "pronunciada-int8"] + [x for x in os.environ.get("LEARNERBENCH_EXTRA", "").split(",") if x]:
+    for name in ["pronunciada-q4", "pronunciada-fp32"] + [x for x in os.environ.get("LEARNERBENCH_EXTRA", "").split(",") if x]:
         s = pronunciada_sys(name)
         if s is not None:
             S[name] = s

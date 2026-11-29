@@ -1,6 +1,6 @@
 """English head-to-head vs Azure Pronunciation Assessment, through the PUBLIC API, held-out data.
 
-    python -m bench.eval_english [--steps run,so762,calib,errdet,speed,int8,report] [--workers 5]
+    python -m bench.eval_english [--steps run,so762,calib,errdet,speed,full,report] [--workers 5]
 
 Every number is computed from pronunciada.Scorer.score(audio_path, text) outputs (bench.calib.api_run)
 on speechocean762 TEST, l2arctic TEST and epadb TEST; Azure from its cached responses on the same
@@ -96,9 +96,12 @@ def det_block(y, s, clusters, thr=None):
 
 # ----------------------------------------------------------------------------- run
 
-def run_api(workers, precision="fp32"):
+def run_api(workers, precision=None):
     from bench.calib.api_run import run
     from bench.data import load
+    from pronunciada.acoustic import resolve_precision
+
+    precision = resolve_precision(precision)        # the package default (q4 since 1.1.5)
 
     out = {}
     for ds in ("speechocean762", "l2arctic", "epadb"):
@@ -436,7 +439,7 @@ def eval_errdet(api_by_ds):
     return out
 
 
-# ----------------------------------------------------------------------------- speed / int8
+# ----------------------------------------------------------------------------- speed / full model
 
 def eval_speed(n=100):
     from bench.data import load
@@ -444,7 +447,7 @@ def eval_speed(n=100):
 
     recs = load("speechocean762", split="test")[:n]
     out = {}
-    for prec in ("fp32", "int8"):
+    for prec in ("q4", "fp32"):
         for th in (4, 1):
             sc = Scorer("en", precision=prec, threads=th)
             sc.score(recs[0]["audio"], recs[0]["text"])          # warm-up
@@ -470,9 +473,9 @@ def eval_speed(n=100):
     # the download it was built from; MB = 10^6 bytes
     name = "zipa-small-crctc-500k"
     out["model_mb"] = {f: round(acoustic.download_size(name, p) / 1e6, 1) for p, f in
-                       (("fp32", "model.onnx"), ("int8", "model.int8.onnx"))}
+                       (("q4", "model.q4.onnx"), ("fp32", "model.onnx"))}
     out["model_file_mb"] = {p: round(_os.path.getsize(acoustic.backbone_model_file(name, p)) / 1e6, 1)
-                            for p in ("fp32", "int8")}
+                            for p in ("q4", "fp32")}
     from pronunciada.calibrate import data_dir
 
     out["calib_kb"] = {p.name: round(p.stat().st_size / 1024, 1) for p in sorted(data_dir().glob("*"))}
@@ -491,12 +494,13 @@ def eval_speed(n=100):
     return out
 
 
-def eval_int8(workers):
+def eval_full(workers):
+    """speechocean762 test with the full 260 MB model (the default is the 52 MB q4 model since 1.1.5)."""
     from bench.calib.api_run import run
     from bench.data import load
 
-    api = run(load("speechocean762", split="test"), "en", precision="int8", workers=workers,
-              tag="speechocean762-test-int8")
+    api = run(load("speechocean762", split="test"), "en", precision="fp32", workers=workers,
+              tag="speechocean762-test-full")
     r, _ = eval_so762(api)
     return r
 
@@ -631,11 +635,11 @@ def report(R):
     sp = R.get("speed")
     if sp:
         L.append("## 4. Speed (this machine, shared with other jobs)\n")
-        L.append(f"First 100 speechocean762 test clips (mean {sp['fp32_t4']['mean_audio_s']:.2f} s of audio), one process, "
+        L.append(f"First 100 speechocean762 test clips (mean {sp['q4_t4']['mean_audio_s']:.2f} s of audio), one process, "
                  "end-to-end `Scorer.score(path, text)` incl. audio decoding; posterior cache cleared per call.\n")
         L.append("| precision | threads | median ms | p95 ms | real-time factor | load | g2p | fbank | model | adapter | align | features | calibrate |")
         L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-        for k in ("fp32_t4", "fp32_t1", "int8_t4", "int8_t1"):
+        for k in ("q4_t4", "q4_t1", "fp32_t4", "fp32_t1"):
             v = sp[k]
             st = v["stages_median_ms"]
             L.append(f"| {k.split('_')[0]} | {k.split('_t')[1]} | {v['median_ms']:.1f} | {v['p95_ms']:.1f} | {v['rtf']:.4f} | "
@@ -644,10 +648,10 @@ def report(R):
         L.append(f"Calibrators alone (sound, word, sentence; English = shipped B + universal U): "
                  f"{sp['calibrators_ms']['median_ms']:.2f} ms for a {sp['calibrators_ms']['n_phones']}-phone utterance. "
                  f"Model files: {sp['model_mb']}; calibrator files (KB): {sp['calib_kb']}.\n")
-    i8 = R.get("int8")
+    i8 = R.get("full")
     if i8 and so:
-        L.append("## 5. Does int8 change the benchmark? (speechocean762 TEST, same protocol)\n")
-        L.append("| level | fp32 Pearson | int8 Pearson |\n|---|---|---|")
+        L.append("## 5. Does the full 260 MB model score differently? (speechocean762 TEST, same protocol)\n")
+        L.append("| level | 52 MB model (default) Pearson | full model Pearson |\n|---|---|---|")
         L.append(f"| phone (shipped {shipped}) | {f3(so['phone'][f'ours_{shipped}']['pearson'])} | {f3(i8['phone'][f'ours_{shipped}']['pearson'])} |")
         L.append(f"| phone (U) | {f3(so['phone']['ours_U']['pearson'])} | {f3(i8['phone']['ours_U']['pearson'])} |")
         L.append(f"| word accuracy | {f3(so['word']['ours']['pearson'])} | {f3(i8['word']['ours']['pearson'])} |")
@@ -736,7 +740,7 @@ def report(R):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--steps", default="run,so762,calib,errdet,speed,int8,report")
+    ap.add_argument("--steps", default="run,so762,calib,errdet,speed,full,report")
     ap.add_argument("--workers", type=int, default=5)
     a = ap.parse_args()
     steps = a.steps.split(",")
@@ -756,8 +760,9 @@ def main():
     if "speed" in steps:
         R["speed"] = eval_speed()
         save_json("english_vs_azure.json", R)
-    if "int8" in steps:
-        R["int8"] = eval_int8(a.workers)
+    if "full" in steps:
+        R["full"] = eval_full(a.workers)
+        R.pop("int8", None)                 # the 71 MB model was removed in 1.1.5
         save_json("english_vs_azure.json", R)
     if "report" in steps:
         report(R)

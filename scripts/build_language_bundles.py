@@ -15,7 +15,7 @@ whether the file is shared by every language, and why scoring reads it.
 folder, and a model cache holding only the backbone, scores the same clips in a fresh process; the
 outputs must equal the full installation's field for field (prints identical / differing per language).
 
-Nothing large is committed; the size table (backbone int8 / fp32 + one language) goes to --table.
+Nothing large is committed; the size table (backbone q4 / fp32 + one language) goes to --table.
 """
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def main(argv=None) -> int:
     from pronunciada.acoustic import cache_root, download_size
 
     mdir = Path(cache_root()) / "models" / "zipa-small-crctc-500k"
-    bb = {"int8": download_size("zipa-small-crctc-500k", "int8"), "fp32": download_size("zipa-small-crctc-500k", "fp32"),
+    bb = {"q4": download_size("zipa-small-crctc-500k", "q4"), "fp32": download_size("zipa-small-crctc-500k", "fp32"),
           "tokens": (mdir / "tokens.txt").stat().st_size}
     table, sets = [], {}
     tmp = Path(tempfile.mkdtemp(prefix="bundles_"))
@@ -189,7 +189,7 @@ def main(argv=None) -> int:
                "traced_on": [it["id"] for it in items], "peak_rss_bytes_trace": rep["peak_rss_bytes"]}
         (b / "manifest.json").write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         row = {"lang": lang, "files": len(rows), "bundle_bytes": total,
-               "backbone_int8_plus_bundle": bb["int8"] + bb["tokens"] + total,
+               "backbone_q4_plus_bundle": bb["q4"] + bb["tokens"] + total,
                "backbone_fp32_plus_bundle": bb["fp32"] + bb["tokens"] + total,
                "unlisted_licence": [r["file"] for r in rows if r["licence"] == "UNLISTED"],
                "share_alike_question": [r["file"] for r in rows if r["share_alike_question"]]}
@@ -201,8 +201,8 @@ def main(argv=None) -> int:
                        and not str(Path(p).resolve()).startswith(str(pk.resolve()))]
             row.update(check_identical=same, check_clips=len(items), check_outside_opens=outside[:5])
         table.append(row)
-        print(f"{lang}: {row['files']:3d} files {total / 1e6:6.2f} MB | + int8 backbone "
-              f"{row['backbone_int8_plus_bundle'] / 1e6:6.1f} MB | + fp32 {row['backbone_fp32_plus_bundle'] / 1e6:6.1f} MB"
+        print(f"{lang}: {row['files']:3d} files {total / 1e6:6.2f} MB | + q4 backbone "
+              f"{row['backbone_q4_plus_bundle'] / 1e6:6.1f} MB | + fp32 {row['backbone_fp32_plus_bundle'] / 1e6:6.1f} MB"
               + (f" | bundle-only run identical: {row['check_identical']}" if a.check else ""), flush=True)
     res = {"backbone_bytes": bb, "languages": table, "shared_files": sorted(shared),
            "note": "sizes of raw files (no compression); backbone = model file + tokens.txt"}

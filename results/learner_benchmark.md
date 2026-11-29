@@ -13,11 +13,41 @@ scored without any of Pronunciada's components, and shows what Pronunciada adds 
 not an assessment system.
 
 Reproduce every table from the cached outputs:
-`LEARNERBENCH_EXTRA=pronunciada-nb8-sym-b128 python -m bench.learnerbench.report` (full sets) and the same
+`python -m bench.learnerbench.report` (full sets) and the same
 with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect). Generated tables:
 `results/tables/learner_benchmark_results.json`, `learner_benchmark_tables.md` (every row, every
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
+
+## Added on 29 November 2026, midday: the 52 MB model is Pronunciada's main system
+
+From Pronunciada 1.1.5 the default model is a 52 MB copy of the backbone
+([small_model_2026-11-29.md](small_model_2026-11-29.md)) and the 71 MB int8 model is gone. The generated
+tables (`tables/learner_benchmark_*.json`, `*_tables.md`) and the benchmark page now compare every system
+with that model; the full 260 MB model, which was "Pronunciada" in everything below this section, has the
+column the int8 model had. This was decided after both models had been scored
+([prereg_2026-11-28.md](prereg_2026-11-28.md), amendment 11).
+
+| | 52 MB model (default) | full model |
+|---|---|---|
+| Overall score, six languages | 0.831 | 0.830 (p 0.78) |
+| Overall score, pre-registered formula with L3HK | 0.719 | 0.720 (p 0.78) |
+| The 163 comparisons with other systems: better / level / worse | 118 / 45 / 0 | 119 / 44 / 0 |
+| speechocean762, sentence accuracy (C) | 0.854 | 0.854 |
+| LeaP German | 0.903 | 0.907 |
+| L2FOC French | 0.905 | 0.905 |
+| L3HK French / German / Spanish (speaker C) | 0.557 / 0.532 / 0.489 | 0.555 / 0.534 / 0.493 |
+
+The comparison that changed class: LeaP German, items read exactly as printed, against OpenPronounce
+(0.953 against 0.730, p = 0.053; the full model has 0.966, p = 0.045). Three of 76 rows differ
+significantly between the two models, two in the 52 MB model's favour.
+
+How it was run: the 52 MB model on 29 November, the laptop tests at commit f1742cb with the file passed to
+the scorer, L3HK on cloud machines at 300532c (1.1.4). A full-model control on the same cloud machines
+gave the stored outputs again, except three short French clips that the short-clip fix of 29 November
+changes; those three were replaced, which moves the full model's L3HK French row from 0.553 to 0.555.
+A sample scored through the released default gave the same scores as the file passed explicitly.
+The sections below keep their text and their numbers as written; they describe the full model.
 
 ## Added on 29 November 2026: English sounds by rank order, and fewer false alarms on native words
 
