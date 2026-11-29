@@ -189,7 +189,7 @@ def eval_ompal(views: dict, recs=None, ours=None, azure=None, n_boot: int = N_BO
     out["counts"] = U["counts"]
     if not len(c.get("utt", [])):
         return out
-    word = {vendor: "az_V", "pronunciada": "ours_word", "azure": "az_AZ"}
+    word = {vendor: "az_V", "pronunciada": "ours_unit", "azure": "az_AZ"}
     diag = {"tone_only": {vendor: "az_VT", "pronunciada": "ours_tone"},
             "seg_wrong": {vendor: "az_VS", "pronunciada": "ours_sounds"}}
     for scope, keep in (("all", np.ones(len(c["utt"]), bool)), ("learners", ~c["native"].astype(bool))):

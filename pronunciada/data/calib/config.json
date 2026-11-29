@@ -37,7 +37,8 @@
   "sound_E2_ctx.npz": 39.8,
   "word_reg_r7.npz": 32.6,
   "sentence_r20.npz": 192.8,
-  "nativeness.npz": 26.4
+  "nativeness.npz": 26.4,
+  "char_zh.npz": 21.4
  },
  "shipped_total_kb": 891.9,
  "prosody_combo_round2_dropped": "replaced by the round-3 prosody channel (pronunciada/data/calib/prosody/<lang>.json)",
@@ -121,5 +122,9 @@
    }
   },
   "note": "pronunciada/nativeness.py, bench/calib/train_nativeness.py: a linear model on the pooled activations of four encoder stacks, trained on Common Voice train-split speakers who declare a native or a non-native accent (de, fr, en), in units of each language's FLEURS-train natives. SentenceResult.nativeness (0-1, every language with a reference) is a logistic function of that score. In the languages under \"langs\" the 0-10 sentence total loses up to `max` points as the score falls from `start` to `start - width`. Chosen on dev data only (results/tables/calib_nativeness_dev.json, calib_nativeness_native_check.json): on the cv-real dev half German native vs non-native speakers are separated with AUC 0.84 instead of 0.61 by the sentence total, at the price of accepted vs rejected recordings (German 0.76 -> 0.71, Spanish 0.72 -> 0.69, French 0.77 -> 0.78). German starts lower because German native recordings spread further down. English is not adjusted: on speechocean762 train it lowered the agreement with the experts. The score does not rank learners among themselves (L3HK fitting part). PRONUNCIADA_NATIVENESS=0 turns it off. Italian was added on 28 November 2026 with the German setting, before any Italian learner recording had been scored (results/prereg_2026-11-28.md, amendment 7): FLEURS-validation Italian natives keep their median total, and the cv-real dev half separates accepted from rejected Italian recordings with AUC 0.729 instead of 0.742. The model has seen no Italian speech"
- }
+ },
+ "char_score": {
+  "zh": "char_zh"
+ },
+ "char_score_note": "Mandarin: one score per character, SyllableResult.prob = 1 - P(a teacher marks the character wrong); trees on the syllable's tone and sound evidence, fitted on the OMPAL dev learners' teacher marks (bench/calib/train_char_score.py, results/tables/calib_char_score.json). No other output reads it. PRONUNCIADA_CHAR_SCORE=0 turns it off."
 }

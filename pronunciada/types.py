@@ -127,6 +127,9 @@ class SyllableResult:
     tone_prob: float | None = None         # calibrated 0-1 probability the tone is acceptable
     stress_expected: int | None = None
     stress_prob: float | None = None       # probability this syllable carries the right stress level
+    # Mandarin: probability a teacher would accept this character, sounds and tone together
+    # (pronunciada/char_score.py; fitted on learners' teacher marks); None elsewhere
+    prob: float | None = None
 
 
 @dataclass

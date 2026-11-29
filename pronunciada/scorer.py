@@ -135,6 +135,10 @@ class Scorer:
         nv = cfg.get("nativeness", {})
         self.nativeness_adjust = nv.get("langs", {}).get(self.lang)      # None: the total is not adjusted
         self.nativeness = _NV.load(nv.get("model"), calib_dir)           # SentenceResult.nativeness, every language
+        # Mandarin: one score per character, SyllableResult.prob (pronunciada/char_score.py)
+        from . import char_score as _CS
+
+        self.char_score = _CS.load(self.lang, cfg, calib_dir)
         from . import delivery as D
         from . import sentence_head as SH
 
@@ -935,6 +939,25 @@ class Scorer:
             words.append(WordResult(w.text, prob, st, en, ph, syls, sounds_prob=sounds,
                                     stress_prob=stress, tone_prob=tone,
                                     present_prob=present, omitted=om, length_prob=p_len, contrast_prob=p_con))
+        if self.lang == "zh" and "char_X" not in c:
+            # per-character inputs, read at strictness 0.5 whatever `strictness` is (char_score.features)
+            from . import char_score as _CS
+            from . import contrast_word as _CW
+
+            p05 = C.sigmoid(C.blend_logit(c["s_zl"], c["s_zs"], 0.5))
+            w05 = C.sigmoid(C.blend_logit(c["w_zl"], np.minimum(c["w_zs"], c["w_zl"]), 0.5))
+            wrd = []
+            for wi, w in enumerate(ref.words):
+                a_, b_ = w.phones
+                wrd.append((float(w05[wi]),
+                            _present_prob(self.omit_cal, tab["llr_del"][a_:b_]) if self.omit_cal else None,
+                            _CW.word_factor(self.contrast_word, c["contrast_z"][a_:b_], 0.5)
+                            if self.contrast_word is not None and c.get("contrast_z") is not None else None))
+            c["char_X"] = _CS.features(ref, ev, tab, p05, pr, wrd)
+            c["char_err"] = self.char_score.error_prob(c["char_X"]) if self.char_score is not None else None
+        if c.get("char_err") is not None:
+            for sy, e in zip([x for w in words for x in w.syllables], c["char_err"]):
+                sy.prob = None if e is None else 1.0 - e
         zl, zs = c["sent_zl"], min(c["sent_zs"], c["sent_zl"])
         sp = float(C.sigmoid(C.blend_logit(zl, zs, s)))
         flu = float(np.clip(c["sent"]["reg_fluency"][0] / 10.0, 0.0, 1.0))

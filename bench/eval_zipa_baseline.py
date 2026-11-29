@@ -752,7 +752,7 @@ def eval_ompal(B: dict) -> tuple[list[dict], dict]:
                               ("(a) tone-only error", "tone_only", "word: tone-only error"),
                               ("(b) consonant or vowel error", "seg_wrong", "word: consonant / vowel error")):
         p = U[labk].astype(bool)
-        st = EO.stat_with_ci(EO.auc_fn(p, neg, U["ours_word"]), boots, n, EO.auc_fn(p, neg, gcol))
+        st = EO.stat_with_ci(EO.auc_fn(p, neg, U["ours_unit"]), boots, n, EO.auc_fn(p, neg, gcol))
         sm = EO.stat_with_ci(EO.auc_fn(p, neg, mcol), boots, n)
         tv = O.get("word", {}).get(name, {}).get("ours", {}).get("value")
         rows.append(_row("OMPAL", short, n, {"value": st["value"], "ci": st["ci_speaker"]},

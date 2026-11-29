@@ -19,7 +19,8 @@ Scores used at each level (fixed from each system's documentation before any res
   Pronunciada  sound: the sound model's regression output (`reg`, 0-2 scale) for Pearson, 1 - P(correct)
                at strictness 0.5 for marked-sound detection; word: `word_reg`; sentence: scores[...]
                (total, accuracy, fluency, prosodic), the suite's sentence score = scores["total"];
-               OMPAL words: min WordResult.prob over the words covering the unit (bench.eval_ompal).
+               OMPAL characters: SyllableResult.prob (since 28 Nov 2026; before, and for a system without one,
+               min WordResult.prob over the words covering the unit) (bench.eval_ompal).
   OpenPronounce sound: 100 (1 - p) of its phone model's probability for the expected sound, aligned to
                Pronunciada's reference sounds (bench.rivals.convert.to_reference); word: 100 (1 - p) of its
                word model; sentence: `score` (= scores["total"]) and scores[accuracy, fluency, prosodic].
@@ -814,7 +815,7 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
         St = EO.sent_table(recs, ours, {"zh-TW": az, **({"CV": cvs} if chivox is not None else {})})
         if U0 is None:
             U0, S0 = U, St
-        word[name] = np.asarray(U["ours_word"], float)
+        word[name] = np.asarray(U["ours_unit"], float)
         keep = ~St["native"].astype(bool)
         sent[name] = np.asarray(St["ours_accuracy"], float)[keep]
         flu[name] = np.asarray(St["ours_fluency"], float)[keep]

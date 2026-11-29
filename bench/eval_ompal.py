@@ -46,6 +46,15 @@ Uncertainty: 95 % percentile bootstrap, 2000 resamples, (1) over speakers, (2) o
 paired bootstrap of ours - Azure on the same resamples, two-sided p = 2 min(P(d<=0), P(d>=0)).
 DEV (28 learners): ours only, the same word metrics (learner FA only) and sentence correlations.
 Nothing is tuned on either half.
+
+CHANGE ON 28 NOVEMBER 2026 (after the results above had been published). Pronunciada gained a score
+per character, SyllableResult.prob (pronunciada/char_score.py), fitted on the DEV learners' teacher
+marks. From then on the unit score is
+  ours  unit   = min SyllableResult.prob over our syllables inside the unit; where a syllable has none
+                 (and for outputs made before the change) the word score above
+and the word score is kept as a second row ("word probability, the unit score until 28 Nov").
+TEST speakers were not used to fit or choose anything; the DEV figures are in-sample for this score.
+Mandarin defaults had also been selected on DEV in earlier rounds (docs/LICENSING.md).
 """
 from __future__ import annotations
 
@@ -162,7 +171,8 @@ def summarize(res, text: str) -> dict:
         words.append([sp[0], sp[1], float(w.prob), None if w.sounds_prob is None else float(w.sounds_prob),
                       None if w.tone_prob is None else float(w.tone_prob)])
         for (a, b), s in zip(syllable_char_spans(sp, len(w.syllables)), w.syllables):
-            syls.append([a, b, None if s.tone_prob is None else float(s.tone_prob)])
+            syls.append([a, b, None if s.tone_prob is None else float(s.tone_prob),
+                         None if getattr(s, "prob", None) is None else float(s.prob)])
     sc = dict(res.scores or {})
     return {"status": "Success", "words": words, "syllables": syls,
             "n_words_unplaced": sum(s is None for s in spans),
@@ -413,13 +423,17 @@ def unit_table(recs: list[dict], ours: dict, azs: dict[str, dict]) -> dict:
                     cnt["ours_units_uncovered"] += 1
                 cols["ours_word"].append(unit_score(sp, w))
                 cols["ours_sounds"].append(unit_score(sp, [(a, b, s) for a, b, _, s, _ in o["words"]]))
-                ts = unit_score(sp, [tuple(x) for x in o["syllables"]], missing=np.nan)
+                ts = unit_score(sp, [(x[0], x[1], x[2]) for x in o["syllables"]], missing=np.nan)
                 if not np.isfinite(ts):
                     ts = unit_score(sp, [(a, b, t) for a, b, _, _, t in o["words"]], missing=np.nan)
                     cnt["ours_units_tone_from_word"] += int(np.isfinite(ts))
                 cols["ours_tone"].append(ts)
+                # per-character score (since 28 Nov 2026); the word score where there is none
+                cs = unit_score(sp, [(x[0], x[1], x[3]) for x in o["syllables"] if len(x) > 3], missing=np.nan)
+                cnt["ours_units_char_score"] += int(np.isfinite(cs))
+                cols["ours_unit"].append(cs if np.isfinite(cs) else cols["ours_word"][-1])
             else:
-                for k in ("ours_word", "ours_sounds", "ours_tone"):
+                for k in ("ours_word", "ours_sounds", "ours_tone", "ours_unit"):
                     cols[k].append(0.0)
             for loc, a in az_ok.items():
                 if a is None:
@@ -528,9 +542,9 @@ def corr_fn(y: np.ndarray, s: np.ndarray, kind: str):
 
 # ============================================================================ evaluation
 
-CLASSES = [("primary: any error", "any_wrong", "ours_word", None),
-           ("(a) tone-only error", "tone_only", "ours_word", "ours_tone"),
-           ("(b) consonant or vowel error", "seg_wrong", "ours_word", "ours_sounds")]
+CLASSES = [("primary: any error", "any_wrong", "ours_unit", None),
+           ("(a) tone-only error", "tone_only", "ours_unit", "ours_tone"),
+           ("(b) consonant or vowel error", "seg_wrong", "ours_unit", "ours_sounds")]
 
 
 def word_eval(U: dict, azure_locs: list[str], learners_only: bool = False) -> dict:
@@ -552,6 +566,7 @@ def word_eval(U: dict, azure_locs: list[str], learners_only: bool = False) -> di
         if diag:
             row["ours_diag"] = stat_with_ci(auc_fn(pos, neg, c[diag]), boots, n)
             row["diag_channel"] = diag
+        row["ours_word_prob"] = stat_with_ci(auc_fn(pos, neg, c["ours_word"]), boots, n, ref)   # unit score until 28 Nov 2026
         out[name] = row
     return out
 
@@ -673,7 +688,7 @@ def _pv(p) -> str:
 
 
 def _word_rows(W: dict, has_az: bool, loc2: str | None) -> list[str]:
-    L = ["| class | n wrong / n correct | Pronunciada word [speaker CI] | [utterance CI] | "
+    L = ["| class | n wrong / n correct | Pronunciada [speaker CI] | [utterance CI] | "
          + ("Azure word [speaker CI] | [utterance CI] | Δ ours − Azure | p (speaker) | p (utterance) | "
             + (f"Azure {loc2} (sensitivity) | " if loc2 else "") if has_az else "")
          + "our diagnostic channel (Azure has no equivalent) [speaker CI] |",
@@ -690,6 +705,14 @@ def _word_rows(W: dict, has_az: bool, loc2: str | None) -> list[str]:
                 cells.append(f"{o2['azure']:.3f} (Δ {o2['delta']:+.3f}, p {_pv(o2.get('p_speaker'))})")
         cells.append(f"{r['diag_channel'].replace('ours_', '')}: {_ci(r['ours_diag'])}" if "ours_diag" in r else "–")
         L.append("| " + " | ".join(cells) + " |")
+    if any("ours_word_prob" in W[name] for name, *_ in CLASSES):
+        L += ["", "The same table with Pronunciada's word probability as the unit score (the definition until 28 November 2026):", "",
+              "| class | Pronunciada word probability [speaker CI] |" + (" Δ ours − Azure | p (speaker) |" if has_az else ""),
+              "|---|---|" + ("---|---|" if has_az else "")]
+        for name, *_ in CLASSES:
+            o = W[name].get("ours_word_prob")
+            if o:
+                L.append(f"| {name} | {_ci(o)} |" + (f" {o['delta']:+.3f} | {_pv(o.get('p_speaker'))} |" if has_az else ""))
     return L
 
 
@@ -779,15 +802,22 @@ def markdown(R: dict) -> str:
          "different readings of some characters) are the reference, while Pronunciada's pronunciations come from a "
          "Mainland-oriented G2P and its tone model was trained on Mainland and Taiwan native speech. Speaker-level "
          "confidence intervals are wide because there are only 21 test speakers (18 learners); the utterance-level "
-         "column is narrower but treats one speaker's utterances as independent, which they are not. Nothing in "
-         "Pronunciada has ever seen this data, and nothing was tuned on DEV or TEST. The metric definitions below "
-         "were fixed before any system output on OMPAL was computed. Word units are single characters but both "
-         "systems score whole words: a two-character word gets one score for both characters, for both systems.\n",
+         "column is narrower but treats one speaker's utterances as independent, which they are not. The metric "
+         "definitions below were fixed before any system output on OMPAL was computed. The TEST speakers have never "
+         "been used to fit or choose anything in Pronunciada. The DEV learners have: Mandarin defaults were selected "
+         "on them in earlier rounds, and since 28 November 2026 Pronunciada's score per character "
+         "(`SyllableResult.prob`) is fitted on their teacher marks, so DEV and TEST come from the same corpus, "
+         "prompts and teachers even though the speakers differ. Azure scores whole words: a two-character word gets "
+         "one score for both characters.\n",
+         "**Changed on 28 November 2026, after the first results had been published.** The unit score for "
+         "Pronunciada was its word probability (lowest over the words covering the character). It is now the new "
+         "per-character score, which is what a teacher marks; the word-probability figures stay in a second table "
+         "under each word-level table.\n",
          "## Pre-specified metrics (fixed 2026-11-16, before any result was seen)\n",
          "- Units: OMPAL word units = one Hanzi each; labels = the shipped majority of three raters; "
          "\"correct\" = tone, consonant and vowel all marked correct.",
          "- Unit score = lowest score over the system's words overlapping the unit (character spans, as in "
-         "`bench/eval_swap.py`). Ours: `word.prob` at default strictness; diagnostic channels: lowest syllable "
+         "`bench/eval_swap.py`). Ours (until 28 November 2026; see the change above): `word.prob` at default strictness; diagnostic channels: lowest syllable "
          "`tone_prob` inside the unit, lowest `word.sounds_prob`. Azure: word `AccuracyScore` (Omission = 0).",
          "- A unit no system word covers, and every unit of an utterance the system failed on, gets that system's "
          "lowest score (0); nothing is dropped for a system failure.",
@@ -816,7 +846,9 @@ def markdown(R: dict) -> str:
     L += _sent_rows(T["sentence_incl_natives"], has_az, loc2)
     if has_az:
         L += ["\n## Who is ahead (TEST, primary Azure locale, speaker bootstrap)\n"] + verdicts(R)
-    L += ["\n## DEV (28 learners, Pronunciada only — no Azure on DEV)\n"]
+    L += ["\n## DEV (28 learners, Pronunciada only — no Azure on DEV)\n",
+          "The per-character score is fitted on these learners, so its DEV figures are in-sample and say nothing "
+          "about new speakers (cross-validated DEV figures: `results/tables/calib_char_score.json`).\n"]
     L += _word_rows(D["word"], False, None)
     L += ["\nHit rate, false alarms set on the learners' correct units:\n"]
     L += _hit_rows(D["hits"], False, None)

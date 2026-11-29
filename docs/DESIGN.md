@@ -250,6 +250,17 @@ call actually does today:
   the speaker sounds native; on the held-out half of the Common Voice test it separates native from
   non-native speakers with AUC 0.78 (English) and 0.83 (German), against 0.60 and 0.63 for Azure's
   overall score. `PRONUNCIADA_NATIVENESS=0` turns it off.
+- **Mandarin characters** (`char_score.py`; `SyllableResult.prob`): the word probability is calibrated
+  on native speech with planted word changes, but a teacher marks single characters and most marks
+  are tones. This score reads one syllable's tone posteriors, its sounds' probabilities and
+  likelihood ratios, the tones next to it and its word's sound evidence, and returns the probability
+  that a teacher would accept the character. Gradient-boosted trees fitted on the OMPAL dev learners'
+  teacher marks (`bench/calib/train_char_score.py`); wrong-sound marks count three times so that it
+  stays alert to wrong sounds, which are one mark in five. Cross-validated by speaker on dev it ranks
+  characters with AUC 0.87 where the word probability reached 0.81; on native recordings it finds
+  planted tone errors better (0.89 against 0.82) and planted near-sound changes slightly worse (0.95
+  against 0.97), so the word probability stays the output for "was this the right word". It does not
+  move with strictness and no other output reads it. `PRONUNCIADA_CHAR_SCORE=0` turns it off.
 - **Tones and stress** (`prosody/`): the default tone model `tone_zh_v3z` reads the pitch contour,
   a low-frequency spectrum patch and per-syllable ZIPA activations (`tone_zh_v2` = pitch only,
   selectable); the stress model `stress_v3` likewise (`stress` = the previous one, selectable).
