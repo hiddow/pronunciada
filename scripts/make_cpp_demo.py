@@ -13,6 +13,8 @@ the page:
                                     (pronunciada.core.phones_for, computed here, never in the browser)
     tests/manifest.json, tests/<lang>/  the WebAssembly check (selftest.html, selftest.js): recordings,
                                     targets and the native tool's results for the same files
+    ort/                            onnxruntime-web's threaded runtime (npm package onnxruntime-web,
+                                    MIT), used only when the page is cross-origin isolated
 """
 from __future__ import annotations
 
@@ -74,11 +76,21 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dest", type=Path, default=ROOT / "cpp/build-wasm-simd/install/bin/wasm")
     ap.add_argument("--tests", type=int, default=10, help="recordings per language in the WebAssembly check")
+    ap.add_argument("--ort-web", type=Path,
+                    default=Path("~/.cache/pronunciada/cpp-tools/ort-web/dl/package").expanduser(),
+                    help="the unpacked npm package onnxruntime-web (1.31.1)")
     a = ap.parse_args()
     d = a.dest
     (d / "models").mkdir(parents=True, exist_ok=True)
     (d / "samples").mkdir(exist_ok=True)
     shutil.copy(CACHE / "model" / "model.q4.scoring.onnx", d / "models" / "model.onnx")
+    (d / "ort").mkdir(exist_ok=True)
+    for f in ("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"):
+        shutil.copy(a.ort_web / "dist" / f, d / "ort" / f)
+    ver = json.loads((a.ort_web / "package.json").read_text(encoding="utf-8"))["version"]
+    (d / "ort" / "README.txt").write_text(
+        f"onnxruntime-web {ver} (npm), MIT License, Copyright (c) Microsoft Corporation.\n"
+        "Only the threaded WebAssembly runtime is copied here.\n", encoding="utf-8")
     sizes = {"model": (d / "models" / "model.onnx").stat().st_size}
     manifest = {"model": "models/model.onnx", "clips": {}}
     sent = {"languages": []}

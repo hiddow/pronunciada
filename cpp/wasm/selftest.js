@@ -85,17 +85,27 @@ function quantile(v, q) {
   return s[Math.round(q * (s.length - 1))];
 }
 
-async function runSelfTest(Module, log) {
+// opts.threads: 0 = the single-thread module runs the speech model itself;
+// N >= 1 = onnxruntime-web (opts.ort) runs it with N threads.
+async function runSelfTest(Module, log, opts) {
+  opts = opts || {};
+  const threads = opts.threads || 0;
   const now = () => (IS_NODE ? Number(process.hrtime.bigint()) / 1e6 : performance.now());
-  const manifest = JSON.parse(await readText((typeof process !== 'undefined' && process.env.MANIFEST) || 'tests/manifest.json'));
+  const manifest = JSON.parse(await readText(opts.manifest || (typeof process !== 'undefined' && process.env && process.env.MANIFEST) || 'tests/manifest.json'));
   const summary = [];
   for (const lang of Object.keys(manifest.clips)) {
     const modelBytes = await readBytes(manifest.model || 'models/model.onnx');
     const bundleBytes = await readBytes('models/pronunciada-' + lang + '.bin');
     let t = now();
-    let scorer;
+    let scorer, session = null;
     try {
-      scorer = createPronunciationScorer(Module, modelBytes, bundleBytes);
+      if (threads) {
+        opts.ort.env.wasm.numThreads = threads;
+        session = await opts.ort.InferenceSession.create(modelBytes, {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
+        scorer = createThreadedPronunciationScorer(Module, opts.ort, session, bundleBytes);
+      } else {
+        scorer = createPronunciationScorer(Module, modelBytes, bundleBytes);
+      }
     } catch (e) {
       log(lang + ': FAILED to create the scorer: ' + e);
       summary.push({lang, failed: String(e)});
@@ -104,12 +114,17 @@ async function runSelfTest(Module, log) {
     const createMs = now() - t;
     const ms = [], stage = {model: [], align: [], score: []};
     let max = 0, over = 0, values = 0, other = 0, audio = 0, errors = 0, worst = '';
+    let warm = true;
     for (const c of manifest.clips[lang]) {
       const wav = parseWave(await readBytes(c.wav));
       const target = await readText(c.target);
       const expected = JSON.parse(await readText(c.expected));
+      if (warm) {
+        await scorer.score(wav.samples, wav.rate, target, 0.5);  // warm-up, not timed
+        warm = false;
+      }
       t = now();
-      const r = scorer.score(wav.samples, wav.rate, target, 0.5);
+      const r = await scorer.score(wav.samples, wav.rate, target, 0.5);
       ms.push(now() - t);
       audio += wav.samples.length / wav.rate;
       if (r.error) {
@@ -127,16 +142,28 @@ async function runSelfTest(Module, log) {
       values += d.values;
       other += d.other;
     }
+    let memory = null;
+    if (IS_NODE) {
+      memory = Math.round(process.memoryUsage().rss / 1048576);  // the whole process, threads' heaps included
+    } else if (performance.measureUserAgentSpecificMemory) {
+      try {
+        memory = Math.round((await performance.measureUserAgentSpecificMemory()).bytes / 1048576);
+      } catch (e) {
+        memory = null;
+      }
+    }
     scorer.free();
+    if (session) await session.release();
     const total = ms.reduce((x, y) => x + y, 0);
     const row = {
-      lang, clips: ms.length, audio_s: +audio.toFixed(1), errors, values, max_diff: max, worst, over_tolerance: over,
+      lang, threads: threads || 'single-thread build', clips: ms.length, audio_s: +audio.toFixed(1), errors, values, max_diff: max, worst, over_tolerance: over,
       text_mismatches: other, create_scorer_ms: +createMs.toFixed(0),
       clip_ms: {median: +quantile(ms, 0.5).toFixed(0), p90: +quantile(ms, 0.9).toFixed(0), max: +quantile(ms, 1).toFixed(0)},
       median_ms: {features_and_model: +quantile(stage.model, 0.5).toFixed(0), alignment: +quantile(stage.align, 0.5).toFixed(1),
                   scoring: +quantile(stage.score, 0.5).toFixed(1)},
       times_real_time: +(audio * 1000 / total).toFixed(1),
       wasm_memory_mb: Math.round(Module.HEAPU8.buffer.byteLength / 1048576),
+      page_memory_mb: memory,
     };
     summary.push(row);
     log(JSON.stringify(row));
@@ -145,12 +172,19 @@ async function runSelfTest(Module, log) {
 }
 
 if (IS_NODE) {
-  global.createPronunciationScorer = require('./pronunciada.js').createPronunciationScorer;
+  ({createPronunciationScorer: global.createPronunciationScorer,
+    createThreadedPronunciationScorer: global.createThreadedPronunciationScorer} = require('./pronunciada.js'));
   const t0 = Number(process.hrtime.bigint()) / 1e6;
   const Module = require('./pronunciada-wasm-main.js');
   Module.onRuntimeInitialized = async () => {
     console.log(JSON.stringify({runtime_ready_ms: +(Number(process.hrtime.bigint()) / 1e6 - t0).toFixed(0)}));
-    const s = await runSelfTest(Module, console.log);
+    const threads = Number(process.env.THREADS || 0);
+    let ort = null;
+    if (threads) {
+      ort = await import(require('path').resolve('ort/ort.wasm.min.mjs'));
+      ort.env.wasm.wasmPaths = require('path').resolve('ort') + '/';
+    }
+    const s = await runSelfTest(Module, console.log, {threads, ort});
     process.exit(s.every((r) => !r.failed && r.errors === 0 && r.over_tolerance === 0 && r.text_mismatches === 0) ? 0 : 1);
   };
 }

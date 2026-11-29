@@ -18,6 +18,16 @@ set(exported_functions
   PronunciadaWasmDestroy
   PronunciadaWasmLanguage
   PronunciadaWasmScore
+  PronunciadaWasmCreateExternal
+  PronunciadaWasmDestroyExternal
+  PronunciadaWasmExternalLanguage
+  PronunciadaWasmExternalError
+  PronunciadaWasmPrepare
+  PronunciadaWasmRunFeatures
+  PronunciadaWasmRunFrames
+  PronunciadaWasmOutputNames
+  PronunciadaWasmSetOutput
+  PronunciadaWasmFinish
 )
 set(mangled_exported_functions)
 foreach(x IN LISTS exported_functions)

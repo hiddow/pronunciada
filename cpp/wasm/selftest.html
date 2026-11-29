@@ -22,8 +22,18 @@
                           user_agent: navigator.userAgent,
                           cross_origin_isolated: self.crossOriginIsolated === true}));
       try {
-        const summary = await runSelfTest(Module, log);
+        // ?threads=N: the speech model in onnxruntime-web with N threads
+        const threads = Number(new URLSearchParams(location.search).get('threads') || 0);
+        let ort = null;
+        if (threads) {
+          ort = await import('./ort/ort.wasm.min.mjs');
+          ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;
+        }
+        const manifest = new URLSearchParams(location.search).get('manifest') || undefined;
+        const summary = await runSelfTest(Module, log, {threads, ort, manifest});
         log('DONE ' + JSON.stringify(summary.map((r) => [r.lang, r.failed ? 'failed' : r.max_diff])));
+        // a local server started with --results keeps the log; any other server refuses it
+        fetch('results/browser-threads-' + threads + (manifest ? '-' + manifest.replace(/[^a-z0-9]/gi, '_') : '') + '.log', {method: 'PUT', body: lines.join('\n') + '\n'}).catch(() => {});
       } catch (e) {
         log('ERROR ' + e);
       }

@@ -356,18 +356,57 @@ language files' large network weights (the identity heads, 4.3 MB each) in 16 bi
 their outputs and would need the accuracy gate; and give the page a smaller model variant, which
 is a product decision.
 
-**Threads.** The module is single-threaded: about 0.65 s for a 10-second sentence on the laptop,
-2.2 times the native single-thread time. A threaded build needs `SharedArrayBuffer`, which a
-browser only allows on a page served with two headers (`Cross-Origin-Opener-Policy: same-origin`,
-`Cross-Origin-Embedder-Policy: require-corp`). GitHub Pages cannot send headers. The known
-workaround is a small service worker that adds them and reloads the page once (the
-"coi-serviceworker" approach); it works in current Chrome, Firefox and Safari but not in private
-windows of some browsers, and every resource the page loads (the Google fonts included) must then
-be same-origin or sent with CORS headers. It also needs a threaded build of ONNX Runtime for
-WebAssembly, which the pinned library is not. Recommendation: stay single-threaded on GitHub Pages.
-The speech model is 90 % of the time, and a phone that takes 1.5 s for a long sentence is still
-usable; threads are worth it only if the page moves to a host that can send the headers
-(Cloudflare Pages and Netlify can).
+**Threads (29 November, night).** There are now two ways the page runs the speech model, from the
+same source and the same compiled module:
+
+- *single-thread*: the module runs the model with the static ONNX Runtime 1.28.2 inside it, as
+  before. Works on any host and in any browser with WebAssembly.
+- *threaded*: the module only prepares the model's input and finishes the scoring
+  (`PronunciationScorer::Prepare` and `Finish`; `--external-model 1` in the command-line tool runs
+  the same path natively and gives identical results); the model itself runs in onnxruntime-web
+  1.31.1 (`ort-wasm-simd-threaded.wasm`, MIT, from npm), which uses several threads. A threaded
+  build of the static library is not available (sherpa-onnx publishes only 1.17.1 with threads, too
+  old for the 4-bit model) and ONNX Runtime's source repository could not be reached from this
+  machine, so the threaded runtime comes from Microsoft's own browser package. The small models
+  (tone, stress, the English sequence head) still run inside the module, on one thread.
+
+The page uses the threaded way only when `self.crossOriginIsolated` is true and onnxruntime-web
+loads and opens the model; otherwise, or on any error there, it uses the single-thread way and says
+nothing. `scripts/serve_cpp_demo.py` serves the page with the two headers that make it isolated
+(`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`);
+`--no-isolation` serves it without them to check the fallback. Measurements:
+`results/cpp_wasm_threads.md`.
+
+**Hosting with threads: what each option needs.** Not decided here.
+
+- *GitHub Pages* cannot send headers. The workaround is a service worker that re-serves the site's
+  own responses with the two headers (the "coi-serviceworker" approach, a ~3 KB MIT script). Costs:
+  the first visit is not isolated, so it runs single-threaded or reloads itself once after the
+  worker is installed; service workers are off in some private windows (Firefox), where the page
+  stays single-threaded; a page opened from `file://` gets no worker.
+- *Cloudflare Pages* (or Netlify) sends the headers from a `_headers` file: `/*` with
+  `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`.
+  Isolated from the first visit, no worker, no reload. Needs a Cloudflare account and moving the
+  site (or only the demo page) there.
+
+What breaks under `require-corp`, either way:
+
+- Anything loaded from another site without CORS: an image, script or iframe from another origin
+  is blocked unless that site sends `Cross-Origin-Resource-Policy: cross-origin`. A YouTube or
+  other video embed in an iframe on the same page is blocked; the video would sit on a page
+  without the headers.
+- Model downloads from Hugging Face keep working when the page fetches them with `fetch()` (a
+  CORS request): Hugging Face sends `Access-Control-Allow-Origin` on the redirect and on its CDN
+  (checked from the isolated page: a CORS fetch succeeded, a no-CORS one was blocked). They break
+  if loaded any other way (a `<script>` or a no-CORS fetch).
+- Google Fonts loaded in Chromium here under the headers; Safari was not checked. Self-hosting the
+  two fonts removes the question.
+- `Cross-Origin-Opener-Policy: same-origin` cuts the link to windows the page opens or was opened
+  from (sign-in popups, `window.opener`). The page uses none.
+
+Extra download for the threaded way: onnxruntime-web's threaded runtime, 14.8 MB (3.8 MB with
+gzip, 2.4 MB with brotli), plus 78 KB of JavaScript, on top of the module (13.1 MB, 3.6 MB with
+gzip), the model and the language file. The page loads it only when it will use it.
 
 **Phone.** The phone numbers come first from the page itself: open it on the phone and press
 "Measure this device". A native measurement follows `docs/CPP_PHONE_MEASUREMENT.md`.

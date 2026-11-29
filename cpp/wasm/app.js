@@ -14,7 +14,32 @@ const state = {
   samples: null,      // Float32Array at 16 kHz of the last recording
   recorder: null,
   loadMs: null,
+  ort: null,          // onnxruntime-web, when the threaded build is used
+  session: null,      // its session of the speech model (shared by all languages)
+  triedThreads: false,
+  threads: 1,
 };
+
+// The threaded build needs SharedArrayBuffer, which browsers give only to a
+// cross-origin isolated page. Otherwise, or if anything in it fails, the
+// single-thread build is used and nothing is said about it.
+async function loadThreadedRuntime(model) {
+  if (!self.crossOriginIsolated) return false;
+  try {
+    const ort = await import('./ort/ort.wasm.min.mjs');
+    const threads = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 1));
+    ort.env.wasm.numThreads = threads;
+    ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;
+    state.session = await ort.InferenceSession.create(model, {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
+    state.ort = ort;
+    state.threads = threads;
+    return true;
+  } catch (e) {
+    state.ort = null;
+    state.session = null;
+    return false;
+  }
+}
 
 var Module = {
   locateFile: (path) => path,
@@ -138,7 +163,21 @@ async function loadScorer(lang) {
     state.scorer = null;
   }
   const t = performance.now();
-  state.scorer = createPronunciationScorer(Module, model, bundle);
+  if (!state.triedThreads) {
+    state.triedThreads = true;
+    await loadThreadedRuntime(model);
+  }
+  if (state.session) {
+    try {
+      state.scorer = createThreadedPronunciationScorer(Module, state.ort, state.session, bundle);
+    } catch (e) {
+      state.scorer = null;
+    }
+  }
+  if (!state.scorer) {
+    state.threads = 1;
+    state.scorer = createPronunciationScorer(Module, model, bundle);
+  }
   state.loadMs = performance.now() - t;
   state.scorerLang = lang;
 }
@@ -233,12 +272,13 @@ function pct(p) {
   return Math.round(p * 100) + '%';
 }
 
-function score() {
+async function score() {
   const L = language();
   const s = L.sentences[state.sentence];
   status('Scoring…');
+  await new Promise((r0) => setTimeout(r0, 0));
   const t = performance.now();
-  const r = state.scorer.score(state.samples, 16000, s.target, 0.5);
+  const r = await state.scorer.score(state.samples, 16000, s.target, 0.5);
   const ms = performance.now() - t;
   el('again').hidden = false;
   el('again').disabled = false;
@@ -330,11 +370,11 @@ el('measure').onclick = async () => {
     const target = await (await fetch(`samples/${lang}.target.json`)).text();
     status('Measuring…');
     await new Promise((r) => setTimeout(r, 30));
-    state.scorer.score(wav, 16000, target, 0.5);  // warm-up
+    await state.scorer.score(wav, 16000, target, 0.5);  // warm-up
     const times = [];
     for (let k = 0; k < 5; k++) {
       const t = performance.now();
-      const r = state.scorer.score(wav, 16000, target, 0.5);
+      const r = await state.scorer.score(wav, 16000, target, 0.5);
       times.push(performance.now() - t);
       if (r.error) throw new Error(r.error);
       status(`Measuring… ${k + 1} of 5`, (k + 1) / 5);
@@ -348,7 +388,8 @@ el('measure').onclick = async () => {
       ['Recording', `${sec.toFixed(1)} s, ${language().name}`],
       ['Faster than real time', (sec * 1000 / med).toFixed(1) + ' ×'],
       ['Loading the model', state.loadMs ? Math.round(state.loadMs) + ' ms' : 'n/a'],
-      ['Memory used by the page', mb(Module.HEAPU8.buffer.byteLength)],
+      ['Speech model', state.threads > 1 ? `${state.threads} threads` : 'one thread'],
+      ['Memory used by the page', mb(Module.HEAPU8.buffer.byteLength) + (state.session ? ' plus the speech model\'s runtime' : '')],
       ['Device memory', navigator.deviceMemory ? `${navigator.deviceMemory} GB (as the browser reports it)` : 'not reported by this browser'],
       ['Processor threads', navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : 'not reported'],
       ['Browser', navigator.userAgent],

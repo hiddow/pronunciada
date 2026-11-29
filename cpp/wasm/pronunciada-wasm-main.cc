@@ -8,9 +8,33 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "pronunciada/c-api/c-api.h"
+#include "pronunciada/csrc/pronunciation-scorer.h"
+
+namespace {
+
+char *CopyOut(const std::string &s) {
+  char *out = static_cast<char *>(malloc(s.size() + 1));
+  memcpy(out, s.c_str(), s.size() + 1);
+  return out;
+}
+
+// The threaded page: the speech model runs in onnxruntime-web (threads), the
+// rest here. One recording at a time: Prepare, then for each planned run
+// SetOutput for log_probs and each layer, then Finish.
+struct External {
+  std::unique_ptr<pronunciada::PronunciationScorer> scorer;
+  pronunciada::Target target;
+  pronunciada::PronunciationScorer::Prepared prepared;
+  std::vector<pronunciada::ModelOutput> outputs;
+  std::string error;
+};
+
+}  // namespace
 
 extern "C" {
 
@@ -47,6 +71,88 @@ void PronunciadaWasmDestroy(const PronunciadaScorer *scorer) {
 
 const char *PronunciadaWasmLanguage(const PronunciadaScorer *scorer) {
   return PronunciadaScorerLanguage(scorer);
+}
+
+// ---- the threaded page's path (the scorer holds no speech model)
+
+void *PronunciadaWasmCreateExternal(const void *bundle, uint32_t bundle_size) {
+  pronunciada::PronunciationScorerConfig config;
+  config.external_model = true;
+  config.num_threads = 1;  // the small models inside this module: one thread
+  auto e = std::make_unique<External>();
+  e->scorer = pronunciada::PronunciationScorer::Create(nullptr, 0, bundle, bundle_size, config);
+  if (!e->scorer) return nullptr;
+  return e.release();
+}
+
+void PronunciadaWasmDestroyExternal(void *h) { delete static_cast<External *>(h); }
+
+const char *PronunciadaWasmExternalLanguage(void *h) {
+  return static_cast<External *>(h)->scorer->Language().c_str();
+}
+
+const char *PronunciadaWasmExternalError(void *h) {
+  return static_cast<External *>(h)->error.c_str();
+}
+
+// Returns the number of model runs the recording needs, or -1 (see Error).
+int32_t PronunciadaWasmPrepare(void *h, const float *samples, int32_t n,
+                               int32_t sample_rate, const char *target_json) {
+  External *e = static_cast<External *>(h);
+  e->error.clear();
+  e->outputs.clear();
+  e->target = pronunciada::Target();
+  if (!pronunciada::ParseTarget(target_json, &e->target, &e->error)) return -1;
+  e->prepared = e->scorer->Prepare(samples, n, sample_rate, e->target);
+  if (!e->prepared.error.empty()) {
+    e->error = e->prepared.error;
+    return -1;
+  }
+  e->outputs.assign(e->prepared.plan.runs.size(), pronunciada::ModelOutput());
+  return static_cast<int32_t>(e->prepared.plan.runs.size());
+}
+
+// Run k's input: features [num_fbank][80] (the pointer stays valid until the
+// next Prepare).
+const float *PronunciadaWasmRunFeatures(void *h, int32_t k) {
+  return static_cast<External *>(h)->prepared.plan.runs[k].features.data();
+}
+int32_t PronunciadaWasmRunFrames(void *h, int32_t k) {
+  return static_cast<External *>(h)->prepared.plan.runs[k].num_fbank;
+}
+
+// The internal layers to return besides log_probs, one name per line.
+char *PronunciadaWasmOutputNames(void *h) {
+  std::string s;
+  for (const std::string &name : static_cast<External *>(h)->prepared.outputs) {
+    s += name;
+    s += "\n";
+  }
+  return CopyOut(s);
+}
+
+// One output of run k: "log_probs" or a layer name; data is [num_frames][dim]
+// (num_frames: the model's log_probs_len). Copied.
+void PronunciadaWasmSetOutput(void *h, int32_t k, const char *name,
+                              const float *data, int32_t num_frames, int32_t dim) {
+  pronunciada::ModelOutput &o = static_cast<External *>(h)->outputs[k];
+  o.num_frames = num_frames;
+  std::vector<float> v(data, data + static_cast<size_t>(num_frames) * dim);
+  if (std::string(name) == "log_probs") {
+    o.vocab = dim;
+    o.log_probs = std::move(v);
+  } else {
+    o.layers[name] = std::move(v);
+    o.layer_dim[name] = dim;
+  }
+}
+
+char *PronunciadaWasmFinish(void *h, float strictness) {
+  External *e = static_cast<External *>(h);
+  pronunciada::PronunciationResult r =
+      e->scorer->Finish(e->prepared, e->outputs, e->target, strictness);
+  e->outputs.clear();
+  return CopyOut(r.ToJson());
 }
 
 // Returns the result as a JSON string allocated with malloc(); the caller
