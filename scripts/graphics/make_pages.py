@@ -399,98 +399,108 @@ def fill(name: str, block: str) -> None:
     (ROOT / "site/index.html").write_text(pattern.sub(lambda m: f"{m.group(1)}\n{block}\n{m.group(2)}", page), encoding="utf-8")
 
 
+# The demo keeps to black and white on purpose: it is a tool, and it should not look like the pages that sell it.
 DEMO_CSS = """
-main.demo h1{max-width:17ch}
-main.demo .lead{max-width:640px;margin-bottom:56px}
-.stage{border-radius:28px;padding:44px 52px 42px;color:#fff;background:linear-gradient(rgba(4,6,10,.4),rgba(4,6,10,.4)),#06080c url(art/gradient.jpg) center/cover}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{height:34px;padding:0 15px;border:0;border-radius:9999px;font:500 14px/1 var(--sans);color:#fff;background:rgba(255,255,255,.13);cursor:pointer;white-space:nowrap}
-.chips button:hover{background:rgba(255,255,255,.22)}
-.chips button[aria-pressed="true"]{background:#fff;color:#000}
-#choices{margin:44px 0 16px}
-#choices button{height:30px;min-width:30px;padding:0 11px;font-size:13px}
-.sentence{font-family:var(--display),"Noto Sans CJK SC","PingFang SC","Hiragino Sans","Apple SD Gothic Neo",sans-serif;font-weight:300;font-size:46px;line-height:54px;letter-spacing:-.03em;margin:0 0 28px;text-wrap:balance}
-.sentence:lang(zh),.sentence:lang(ja),.sentence:lang(ko){letter-spacing:0;font-weight:400;font-size:40px}
-.typed{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px;max-width:680px}
-.typed input{flex:1 1 260px;min-width:0;height:44px;padding:0 18px;border:0;border-radius:9999px;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
-.typed input::placeholder{color:rgba(255,255,255,.62)}
-.typed input:focus{outline:none;box-shadow:inset 0 0 0 2px #fff}
-.stage .note{margin:0;color:rgba(255,255,255,.68)}
-#typedmsg{font-size:13.5px;line-height:20px;min-height:20px;margin:4px 0 0;color:rgba(255,255,255,.85)}
-#typedmsg.bad{color:#9cc8ff}
-.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:30px 0 18px}
-.stage .pill{height:48px;padding:0 24px;border:0;font-family:inherit;font-size:16px;cursor:pointer}
-.stage .pill:disabled{opacity:.45;cursor:default}
-.pill.main{background:#fff;color:#000}
-.pill.main::before{content:"";flex:none;width:10px;height:10px;margin-right:10px;border-radius:50%;background:#1d4ed8}
-.pill.main.rec{background:#1d4ed8;color:#fff}
-.pill.main.rec::before{border-radius:2px;background:#fff}
-.pill.ghost{background:rgba(255,255,255,.13);color:#fff}
-.pill.ghost:hover{background:rgba(255,255,255,.22)}
-#status{font-size:14px;line-height:20px;min-height:20px;color:rgba(255,255,255,.8)}
-.bar{height:3px;margin:10px 0 0;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.16)}
-.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
-#result{margin-top:38px;padding-top:36px;border-top:1px solid rgba(255,255,255,.2)}
-.res-head{display:flex;align-items:flex-end;flex-wrap:wrap;gap:18px 56px;margin:0 0 30px}
-.total b{display:block;font-family:var(--display);font-weight:300;font-size:84px;line-height:84px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.total span{display:block;margin-top:10px;font-size:14px;line-height:20px;color:rgba(255,255,255,.74)}
-.scores{display:flex;flex-wrap:wrap;gap:12px 40px;padding-bottom:4px}
-.scores div{font-size:13px;line-height:18px;color:rgba(255,255,255,.74)}
-.scores b{display:block;font-family:var(--display);font-weight:300;font-size:32px;line-height:36px;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
-#wave{display:block;width:100%;height:110px;margin:0 0 18px}
-#wave rect{fill:rgba(255,255,255,.3);transition:fill .15s}
-#wave rect.on{fill:#fff}
-.words{display:flex;flex-wrap:wrap;gap:8px 6px;margin:0 0 26px}
-.word{display:inline-flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px 9px;border:0;border-radius:10px;background:none;color:#fff;font-family:inherit;cursor:pointer}
-.word b{font-family:var(--display),"Noto Sans CJK SC","PingFang SC","Hiragino Sans","Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:21px;line-height:26px;letter-spacing:-.01em}
-.word span{font-family:var(--mono);font-size:12.5px;line-height:1;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
-.word:hover{background:rgba(255,255,255,.1)}
-.word.bad{background:rgba(4,6,10,.6)}
-.word.bad span{color:#7db8ff}
-.word[aria-pressed="true"]{box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
-.sounds{border-radius:18px;padding:6px 22px 10px;background:rgba(4,6,10,.5);box-shadow:0 0 0 1px rgba(255,255,255,.12)}
-.sounds-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 8px}
-.sounds-head b{font-family:var(--display);font-weight:400;font-size:20px;line-height:26px}
-.sounds-head button{height:34px;padding:0 15px;border:0;border-radius:9999px;font:500 13.5px/1 var(--sans);color:#fff;background:rgba(255,255,255,.14);cursor:pointer}
-.sounds-head button:hover{background:rgba(255,255,255,.24)}
+body{background:#fff}
+.top{background:rgba(255,255,255,.88)}
+main.demo{max-width:768px;padding:88px 20px 0}
+main.demo h1{font-size:52px;line-height:56px;letter-spacing:-.035em;max-width:none;margin:0 0 18px}
+main.demo .lead{font-size:18px;line-height:28px;color:#737373;max-width:580px;margin:0 0 44px}
+main.demo h2{font-size:28px;line-height:34px;letter-spacing:-.02em;margin:0 0 12px}
+main.demo .note{margin:0;color:#737373}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{height:34px;padding:0 14px;border:1px solid #e5e5e5;border-radius:9999px;background:#fff;color:#000;font:500 14px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.seg button:hover{border-color:#000}
+.seg button[aria-pressed="true"]{background:#000;border-color:#000;color:#fff}
+#langs{margin:0 0 20px}
+.panel{border:1px solid #e5e5e5;border-radius:20px;padding:28px 28px 26px;background:#fff}
+#choices{margin:0 0 18px}
+#choices button{height:28px;min-width:28px;padding:0 10px;font-size:13px}
+.sentence{font-family:var(--display),"Noto Sans CJK SC","PingFang SC","Hiragino Sans","Apple SD Gothic Neo",sans-serif;font-weight:300;font-size:32px;line-height:42px;letter-spacing:-.02em;margin:0 0 22px;text-wrap:balance}
+.sentence:lang(zh),.sentence:lang(ja),.sentence:lang(ko){letter-spacing:0;font-weight:400;font-size:29px}
+.typed{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.typed input{flex:1 1 260px;min-width:0;height:42px;padding:0 16px;border:1px solid #e5e5e5;border-radius:9999px;font:inherit;font-size:15px;color:#000;background:#fff}
+.typed input::placeholder{color:#8f8f8f}
+.typed input:focus{outline:none;border-color:#000}
+#typedmsg{font-size:13.5px;line-height:20px;min-height:20px;margin:4px 0 0;color:#737373}
+#typedmsg.bad{color:#000;font-weight:500}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:26px 0 16px}
+main.demo .pill{height:42px;padding:0 20px;border:0;font-family:inherit;font-size:15px;cursor:pointer}
+main.demo .pill:disabled{opacity:.4;cursor:default}
+.pill.main{background:#000;color:#fff}
+.pill.main:hover{background:#262626}
+.pill.main::before{content:"";flex:none;width:8px;height:8px;margin-right:9px;border-radius:50%;background:#fff}
+.pill.main.rec{background:#fff;color:#000;box-shadow:inset 0 0 0 1.5px #000}
+.pill.main.rec::before{border-radius:1.5px;background:#000}
+.pill.ghost{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #e5e5e5}
+.pill.ghost:hover{box-shadow:inset 0 0 0 1px #000}
+#status{font-size:14px;line-height:20px;min-height:20px;color:#737373}
+.bar{height:2px;margin:10px 0 0;border-radius:1px;overflow:hidden;background:#eee}
+.bar i{display:block;height:100%;width:0;background:#000;transition:width .2s}
+#result{margin:48px 0 0}
+.res-head{display:flex;align-items:flex-end;flex-wrap:wrap;gap:16px 52px;margin:0 0 30px}
+.total b{display:block;font-family:var(--display);font-weight:300;font-size:72px;line-height:72px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.total span{display:block;margin-top:8px;font-size:13.5px;line-height:20px;color:#737373}
+.scores{display:flex;flex-wrap:wrap;gap:10px 36px;padding-bottom:2px}
+.scores div{font-size:13px;line-height:18px;color:#737373}
+.scores b{display:block;font-family:var(--display);font-weight:300;font-size:28px;line-height:32px;letter-spacing:-.02em;color:#000;font-variant-numeric:tabular-nums}
+#wave{display:block;width:100%;height:84px;margin:0 0 18px}
+#wave rect{fill:#d6d6d6;transition:fill .15s}
+#wave rect.on{fill:#000}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+.word{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:8px 11px;border:1px solid #e5e5e5;border-radius:12px;background:#fff;color:#000;font-family:inherit;cursor:pointer}
+.word b{font-family:var(--display),"Noto Sans CJK SC","PingFang SC","Hiragino Sans","Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:19px;line-height:24px;letter-spacing:-.01em}
+.word span{font-family:var(--mono);font-size:12px;line-height:1;color:#737373;font-variant-numeric:tabular-nums}
+.word:hover{border-color:#000}
+.word.mid b{color:#737373}
+.word.bad{background:#000;border-color:#000;color:#fff}
+.word.bad span{color:rgba(255,255,255,.72)}
+.word[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #000}
+.sounds{border:1px solid #e5e5e5;border-radius:16px;padding:4px 22px 8px}
+.sounds-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px}
+.sounds-head b{font-family:var(--display);font-weight:400;font-size:19px;line-height:24px}
+.sounds-head button{height:32px;padding:0 14px;border:1px solid #e5e5e5;border-radius:9999px;background:#fff;color:#000;font:500 13px/1 var(--sans);cursor:pointer}
+.sounds-head button:hover{border-color:#000}
 .sounds table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
-.sounds th,.sounds td{text-align:left;padding:9px 0;border-top:1px solid rgba(255,255,255,.12)}
-.sounds th{font-weight:500;font-size:12.5px;color:rgba(255,255,255,.66)}
-.sounds td.ipa{font-family:var(--mono);font-size:16px}
+.sounds th,.sounds td{text-align:left;padding:9px 0;border-top:1px solid #eee}
+.sounds th{font-weight:500;font-size:12.5px;color:#737373}
+.sounds td.ipa{font-family:var(--mono);font-size:15px}
 .sounds td.num{font-variant-numeric:tabular-nums}
-.measure{margin:120px 0 0}
-.measure .intro{margin-bottom:28px}
-#measured{margin:32px 0 0}
-.demo-note{max-width:680px;margin:56px 0 96px}
+.measure{margin:88px 0 0}
+.measure p{max-width:580px;color:#737373;margin:0 0 22px}
+#measured{margin:28px 0 0}
+#measured dd{word-break:break-word}
+.demo-note{max-width:580px;margin:48px 0 88px}
+main.demo footer{margin-top:0;padding-bottom:64px}
 @media (max-width:660px){
-  main.demo .lead{margin-bottom:40px}
-  .stage{padding:26px 20px 26px;border-radius:18px}
-  #choices{margin-top:30px}
-  .sentence{font-size:30px;line-height:37px;margin-bottom:22px}
-  .sentence:lang(zh),.sentence:lang(ja),.sentence:lang(ko){font-size:28px}
-  .stage .pill{height:46px;padding:0 20px;font-size:15px}
-  .total b{font-size:64px;line-height:64px}
-  .scores{gap:10px 26px}
-  .scores b{font-size:26px;line-height:30px}
-  #wave{height:80px}
-  .word b{font-size:18px;line-height:23px}
+  main.demo{padding-top:44px}
+  main.demo h1{font-size:38px;line-height:42px}
+  main.demo .lead{margin-bottom:32px}
+  .panel{padding:22px 18px 20px;border-radius:16px}
+  .sentence{font-size:25px;line-height:33px}
+  .sentence:lang(zh),.sentence:lang(ja),.sentence:lang(ko){font-size:23px}
+  .total b{font-size:58px;line-height:58px}
+  .scores{gap:10px 24px}
+  .scores b{font-size:24px;line-height:28px}
+  #wave{height:68px}
   .sounds{padding:4px 16px 8px}
-  .measure{margin-top:88px}
-  .demo-note{margin:44px 0 72px}
+  .measure{margin-top:64px}
 }
 """
 
 
 def demo_page() -> str:
     """The page of the browser demo (cpp/wasm/index.html). It is served from its own address, because the threaded
-    build needs response headers the site's host cannot send, but it wears the site's top bar and footer."""
-    body = """<p class="crumb">Demo · runs on this device</p>
-<h1>Read a sentence aloud and see every sound scored.</h1>
-<p class="lead">The model runs in this page. Your recording is scored on this device and is never uploaded.<span id="leadtyped" hidden> A sentence you type is sent to a server, which only looks up its sounds.</span></p>
+    build needs response headers the site's host cannot send. It has the site's top bar and footer so that it reads
+    as one of the site's pages, and a plain black-and-white body."""
+    body = """<p class="crumb">Demo · on this device</p>
+<h1>Try it in your browser</h1>
+<p class="lead">Read a sentence aloud and see how each word and each sound scored. Your recording is scored on this device and is never uploaded.<span id="leadtyped" hidden> A sentence you type is sent to a server, which only looks up its sounds.</span></p>
 
-<section class="stage">
-  <div class="chips" id="langs" role="group" aria-label="Language"></div>
-  <div class="chips" id="choices" role="group" aria-label="Sentence"></div>
+<div class="seg" id="langs" role="group" aria-label="Language"></div>
+
+<div class="panel">
+  <div class="seg" id="choices" role="group" aria-label="Sentence"></div>
   <p class="sentence" id="sentence">…</p>
   <form id="typed" hidden>
     <div class="typed">
@@ -507,36 +517,34 @@ def demo_page() -> str:
   </div>
   <div id="status" role="status">Loading…</div>
   <div class="bar" id="bar"><i></i></div>
+</div>
 
-  <div id="result" hidden>
-    <div class="res-head">
-      <div class="total"><b id="sentprob"></b><span>probability that a rater accepts the sentence</span></div>
-      <div class="scores" id="scores"></div>
-    </div>
-    <svg id="wave" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="words" id="words"></div>
-    <div class="sounds">
-      <div class="sounds-head"><b id="wordname"></b><button id="playword" type="button">Hear this word</button></div>
-      <table>
-        <thead><tr><th>Sound</th><th>Probability</th><th>From</th><th>To</th></tr></thead>
-        <tbody id="sounds"></tbody>
-      </table>
-    </div>
+<div id="result" hidden>
+  <div class="res-head">
+    <div class="total"><b id="sentprob"></b><span>sentence</span></div>
+    <div class="scores" id="scores"></div>
   </div>
-</section>
+  <svg id="wave" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="words" id="words"></div>
+  <div class="sounds">
+    <div class="sounds-head"><b id="wordname"></b><button id="playword" type="button">Hear this word</button></div>
+    <table>
+      <thead><tr><th>Sound</th><th>Probability</th><th>From</th><th>To</th></tr></thead>
+      <tbody id="sounds"></tbody>
+    </table>
+  </div>
+</div>
 
 <section class="measure">
-  <div class="intro">
-    <h2>Measure this device</h2>
-    <p>This scores one sample recording in the chosen language five times and reports the middle result, so you can see how fast it runs here.</p>
-  </div>
-  <button class="pill light" id="measure" disabled>Measure this device</button>
+  <h2>Measure this device</h2>
+  <p>This scores one sample recording in the chosen language five times and reports the middle result, so you can see how fast it runs here.</p>
+  <button class="pill ghost" id="measure" disabled>Measure this device</button>
   <dl class="facts" id="measured" hidden></dl>
 </section>
 
 <p class="note demo-note">The model (52 MB) is downloaded once and kept by the browser. Each language adds its own file of 3 to 9 MB the first time it is used. The sample recordings for the measurement come from FLEURS (CC BY 4.0).</p>"""
     tail = '\n<script src="pronunciada.js"></script>\n<script src="app.js"></script>\n<script src="pronunciada-wasm-main.js"></script>'
-    return shell(path="", title="Demo: score your pronunciation in the browser", active="demo", main_class="demo", elsewhere=DEMO,
+    return shell(path="", title="Demo: try Pronunciada in your browser", active="demo", main_class="demo", elsewhere=DEMO,
                  desc="Read a sentence aloud in one of 10 languages and see how each word and each sound scored. "
                       "Pronunciada runs in the page, so the recording never leaves the device.",
                  body=body, css=DEMO_CSS, tail=tail)
