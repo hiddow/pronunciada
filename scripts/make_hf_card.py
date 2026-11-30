@@ -3,7 +3,7 @@
     python scripts/make_hf_card.py
 
 Keeps the card's own front matter and its "What is in this repository", "Use" and "License" sections; takes the
-introduction, key figures, benchmarks, how-it-works and limitations from README.md with links made absolute.
+introduction, key figures, the results and on-device sections, how-it-works and limitations from README.md with links made absolute.
 """
 import re
 from pathlib import Path
@@ -31,7 +31,8 @@ def main() -> None:
     front = C[:C.index("---", 4) + 3]
     banner = re.search(r'<img src="(docs/assets/[^"]+)" alt="([^"]*?)\. The waveform', R)
     tagline = re.search(r'<p align="center">\n  (.*?)<br>\n  (.*?)\n</p>', R)
-    intro = R[R.index("Pronunciada scores a language learner's pronunciation sound by sound"):R.index("![Key figures:")].strip()
+    key = R.index("![Key figures:")
+    intro = R[R.rindex("</p>", 0, key) + 4:key].strip()          # the opening paragraphs, between the link row and the key figures
     fig = re.search(r"!\[Key figures:[^\]]*\]\([^)]*\)", R).group(0)
     out = f"""{front}
 
@@ -59,7 +60,11 @@ def main() -> None:
 
 ## Results
 
-{absolutise(sec(R, "Benchmarks"))}
+{absolutise(sec(R, "118 better, 45 level, 0 worse"))}
+
+## On the device
+
+{absolutise(sec(R, "52 MB, 61 ms, no server"))}
 
 ## How it works
 
@@ -67,7 +72,7 @@ def main() -> None:
 
 ## Limitations
 
-{absolutise(sec(R, "Limitations"))}
+{absolutise(sec(R, "What it does not do"))}
 
 ## License
 
