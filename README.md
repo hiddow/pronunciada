@@ -33,7 +33,7 @@
 
 Pronunciada listens to someone read a sentence and scores each sound, each word and the whole sentence. It works in 10 languages and runs on the learner's own device from a 52 MB model. It needs no GPU and no network. In 163 comparisons with Azure and four other systems on recordings of real learners, it was significantly better in 119 and significantly worse in none.
 
-![Key figures: 119 significant wins and no significant loss against five other systems, 10 languages, a 52 MB model, 61 ms per sentence on a laptop CPU.](docs/assets/key-figures-vivid.jpg)
+![Key figures: 119 significant wins and no significant loss against five other systems, 10 languages, a 52 MB model, 61 ms per sentence on a laptop CPU.](docs/assets/key-figures-119.jpg)
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
@@ -61,7 +61,7 @@ The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real
 
 A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU threads and in 126 ms with one. An 11-second recording took half a second in a phone's browser. No server is involved and the recording never leaves the device.
 
-![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](docs/assets/runs-vivid.jpg)
+![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](docs/assets/runs.jpg)
 
 Everything Pronunciada loads fits in 90 MB and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
@@ -117,7 +117,7 @@ You give it a recording and the text the speaker was reading. It returns the pro
 
 ## 10 languages
 
-![English, Chinese, Japanese, Spanish, French, German, Italian, Portuguese, Russian and Korean, each written in its own script.](docs/assets/languages-vivid.jpg)
+![English, Chinese, Japanese, Spanish, French, German, Italian, Portuguese, Russian and Korean, each written in its own script.](docs/assets/languages.jpg)
 
 | Language | Code | Install | Also scored |
 | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ Pronunciada also runs outside Python:
 
 ## How it works
 
-![How it works. Audio goes to the ZIPA speech model, which is frozen, then through Pronunciada's adapter, lattice scoring and calibration to the scores. The text goes through a lexicon into the lattice scoring, and prosody heads read from ZIPA into the calibration.](docs/assets/pipeline-vivid.jpg)
+![How it works. Audio goes to the ZIPA speech model, which is frozen, then through Pronunciada's adapter, lattice scoring and calibration to the scores. The text goes through a lexicon into the lattice scoring, and prosody heads read from ZIPA into the calibration.](docs/assets/pipeline-line.jpg)
 
 Pronunciada does not retrain a speech model. [ZIPA](https://github.com/lingjzhu/zipa), an open phone recognizer, is used exactly as released for all 10 languages. It listens to the recording and reports the sounds it hears. It never sees the text.
 

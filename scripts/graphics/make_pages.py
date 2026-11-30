@@ -141,17 +141,17 @@ main.samples h2 + p{max-width:680px;margin-bottom:40px}
 .s-notes h3{font-family:var(--sans);font-weight:500;font-size:13px;line-height:19px;letter-spacing:0;margin:0 0 8px}
 .s-notes p{margin:0;font-size:16px;line-height:26px}
 /* learners: on the gradient */
-.sample.big{padding:44px 52px 38px;color:#fff;background:#06080c url(../assets/gradient.jpg) center/cover}
-.sample.big .s-who,.sample.big .s-prob,.sample.big footer p{color:rgba(255,255,255,.9)}
+.sample.big{padding:44px 52px 38px;color:#fff;background:linear-gradient(rgba(4,6,10,.4),rgba(4,6,10,.4)),#06080c url(../assets/gradient.jpg) center/cover}
+.sample.big .s-who,.sample.big .s-prob,.sample.big footer p{color:rgba(255,255,255,.72)}
 .sample.big .s-prob b{color:#fff}
-.sample.big .s-wave .base{fill:rgba(255,255,255,.4)}
+.sample.big .s-wave .base{fill:rgba(255,255,255,.32)}
 .sample.big .s-wave .done{fill:#fff}
-.sample.big .sw i{color:rgba(255,255,255,.86)}
+.sample.big .sw i{color:rgba(255,255,255,.66)}
 .sample.big .sw.low{background:rgba(4,6,10,.6)}
 .sample.big .sw.low i{color:#7db8ff}
 .sample.big .sw.on{background:rgba(255,255,255,.16)}
 .sample.big .s-notes{border-top:1px solid rgba(255,255,255,.2)}
-.sample.big .s-notes h3{color:rgba(255,255,255,.86)}
+.sample.big .s-notes h3{color:rgba(255,255,255,.66)}
 .sample.big footer a{color:#fff;text-decoration-color:rgba(255,255,255,.4)}
 /* native speakers: plain cards, two to a row */
 .s-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
