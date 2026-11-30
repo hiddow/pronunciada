@@ -92,6 +92,30 @@ def tone_needs_embeddings() -> bool:
         return False
 
 
+# Issue 12: a one-syllable utterance (a flashcard drill) has no other syllable to set the speaker's
+# pitch register, and the per-utterance log-F0 z-score puts every isolated syllable at 0 (a level
+# tone 1 loses "high", a tone 3 loses "low"). The tone model then runs once per assumed register:
+# the normalised log-F0 shifted by each of these offsets (in utterance standard deviations).
+# Chosen on Common Voice zh-CN single-character clips of one half of the speakers, confirmed on the
+# other half (results/issue12_single_syllable_tone.md). PRONUNCIADA_TONE_ISOLATED=0 turns it off.
+ISOLATED_OFFSETS = (-1.0, -0.5, 0.0, 0.5, 1.0)
+
+
+def isolated_enabled() -> bool:
+    return os.environ.get("PRONUNCIADA_TONE_ISOLATED", "1") != "0"
+
+
+def isolated_variants(feats: np.ndarray) -> list[np.ndarray]:
+    """frame_features output with the log-F0 column shifted by each ISOLATED_OFFSETS value (deltas
+    are shift-invariant; the register features are computed from the shifted column)."""
+    out = []
+    for c in ISOLATED_OFFSETS:
+        f = feats.copy()
+        f[:, 0] = np.clip(f[:, 0] + c, -5, 5)
+        out.append(f)
+    return out
+
+
 def _platt(p, ab):
     p = np.clip(np.asarray(p, dtype=np.float64), 1e-6, 1 - 1e-6)
     x = np.log(p / (1 - p))
@@ -157,14 +181,20 @@ class ProsodyScorer:
         if self.sess is None or not ref.syllables:
             return out
         tr = track if track is not None else _track(np.asarray(wav, dtype=np.float32))
-        feats = frame_features(tr)
-        wins = syllable_windows(ref, _phone_spans(evidence), len(feats))
-        if self.inputs:
-            feats = self.extend_features(feats, wav)
+        base = frame_features(tr)
+        wins = syllable_windows(ref, _phone_spans(evidence), len(base))
+        zf = None
         if self.inputs.get("zemb"):
-            feats = np.concatenate([feats, self.zemb_frames(ref, _phone_spans(evidence), wins, embeddings,
-                                                            len(feats))], 1)
-        return self.score_features(feats, wins, ref, out)
+            zf = self.zemb_frames(ref, _phone_spans(evidence), wins, embeddings, len(base))
+
+        def full(feats):
+            if self.inputs:
+                feats = self.extend_features(feats, wav)
+            return feats if zf is None else np.concatenate([feats, zf], 1)
+
+        if self.kind == "tone" and len(ref.syllables) == 1 and isolated_enabled():
+            return self._tone(None, wins, ref, out, feats_list=[full(f) for f in isolated_variants(base)])
+        return self.score_features(full(base), wins, ref, out)
 
     def zemb_frames(self, ref, spans, wins, embeddings, T):
         """[T, 33]: per syllable, the mean ZIPA activation (layers of meta zemb_layers) over its
@@ -207,10 +237,7 @@ class ProsodyScorer:
     def _ctx(self, feats, wins, idx):
         return np.stack([context_input(feats, wins, i) for i in idx]).astype(np.float32)
 
-    def _tone(self, feats, wins, ref, out):
-        idx = [i for i, s in enumerate(ref.syllables) if s.tone is not None]
-        if not idx:
-            return out
+    def _tone_probs(self, feats, wins, ref, idx):
         if self.meta.get("sequence"):     # utterance-level model: every syllable, in order
             z = self.sess.run(None, {"x": self._ctx(feats, wins, range(len(ref.syllables)))})[0][idx]
         else:
@@ -218,7 +245,19 @@ class ProsodyScorer:
         z = z / self.meta["temperature"]
         z = z - z.max(1, keepdims=True)
         P = np.exp(z)
-        P /= P.sum(1, keepdims=True)
+        return P / P.sum(1, keepdims=True)
+
+    def _tone(self, feats, wins, ref, out, feats_list=None):
+        """feats_list (one-syllable utterances, issue 12): the same input at several assumed pitch
+        registers; each tone's probability is its largest over them (tone_probs renormalised)."""
+        idx = [i for i, s in enumerate(ref.syllables) if s.tone is not None]
+        if not idx:
+            return out
+        if feats_list is None:
+            P = Q = self._tone_probs(feats, wins, ref, idx)
+        else:
+            Q = np.max([self._tone_probs(f, wins, ref, idx) for f in feats_list], 0)
+            P = Q / Q.sum(1, keepdims=True)
         for k, i in enumerate(idx):
             s = ref.syllables[i]
             acc = {s.tone, *s.tone_alts}
@@ -226,7 +265,7 @@ class ProsodyScorer:
                 from .tone_leniency import extra_tones
 
                 acc |= extra_tones(ref, i, self.leniency)
-            p_acc = float(sum(P[k, t - 1] for t in acc if 1 <= t <= 5))
+            p_acc = min(1.0, float(sum(Q[k, t - 1] for t in acc if 1 <= t <= 5)))
             out[i].update(tone_probs=[float(v) for v in P[k]], tone_heard=int(P[k].argmax()) + 1,
                           tone_prob=float(_platt(p_acc, self.meta["platt"])))
         return out
