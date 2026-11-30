@@ -625,7 +625,7 @@ def so762_rows(S: dict, recs: list[dict], sample: set | None = None, chivox: dic
         aspects["fluency"]["lingolix"] = aspects["prosodic"]["lingolix"] = "not given"
     T = "speechocean762 test"
     if sample is not None:
-        T = f"speechocean762 test, {VENDOR_NAME[vendor]} sample ({len(sample)} recordings)"
+        T = vendor_test("speechocean762 test", vendor, len(sample), len(set(St["utt"])))
         mP = np.array([k[0] in sample for k in P["key"]])
         mW = np.array([u in sample for u in Wd["utt"]])
         mS = np.array([u in sample for u in St["utt"]])
@@ -789,6 +789,7 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
     from bench import eval_ompal as EO
 
     recs = EO.records("test")
+    n_all = len(recs)
     if sample is not None:
         recs = [r for r in recs if r["id"] in sample]
     az = EO.azure_outputs(recs, "zh-TW")
@@ -840,7 +841,7 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
     pos, neg = U0["any_wrong"].astype(bool), U0["correct"].astype(bool)
     T = "OMPAL test (Mandarin, French L1)"
     if sample is not None:
-        T = f"OMPAL test, {VENDOR_NAME[vendor]} sample ({len(recs)} recordings)"
+        T = vendor_test("OMPAL test", vendor, len(recs), n_all)
     rows.append(Row(T, "zh", "teacher marks", "AUC", "word (character): any error", U0["spk"],
                     lambda v: _AUCWrap(-v, pos, neg), word, note="all 21 speakers, natives included (as results/ompal.md)",
                     n_pos=int(pos.sum())))
@@ -873,6 +874,11 @@ def ompal_rows(S: dict, sample: set | None = None, chivox: dict | None = None, v
 VENDOR_NAME = {"chivox": "Chivox", "toneperfect": "TonePerfect"}
 
 
+def vendor_test(test: str, vendor: str, n: int, n_all: int) -> str:
+    """Name of a test restricted to the recordings a vendor answered: a sample while some are missing."""
+    return f"{test}, {VENDOR_NAME[vendor]} {'sample ' if n < n_all else ''}({n} recordings)"
+
+
 def toneperfect_answers() -> dict:
     """TonePerfect's cached answers (speechocean762 test, OMPAL test, Heroico / USMA test), read only."""
     from bench.third_party import live_core as LC
@@ -890,11 +896,12 @@ def toneperfect_answers() -> dict:
 
 
 def chivox_sample() -> dict:
-    """Chivox's cached pilot answers (299 speechocean762 + 299 OMPAL test items), read only."""
+    """Chivox's cached answers (speechocean762 test and OMPAL test: a 299-item pilot of each on 23 November 2026,
+    the rest on 30 November), read only."""
     from bench.third_party import chivox_live as CV
     from bench.third_party import live_core as LC
 
-    items = LC.select_items(CV, ["speechocean762", "ompal"], pilot=False, limit=299, seed=0)
+    items = LC.select_items(CV, ["speechocean762", "ompal"], pilot=False, limit=None, seed=0)
     A = LC.collect_answers(CV, items, LC.live_root(CV, False))
     def key(ds, k):
         return f"so762-{k}" if ds == "speechocean762" and not k.startswith("so762-") else k
