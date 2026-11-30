@@ -94,8 +94,8 @@ def chart_zipa() -> str:
 
 def chart_systems() -> str:
     return pairs("Overall score on real learner speech", systems(), "The other system",
-                 "Higher is better. How often a system puts two learner recordings in the same order as human judges, averaged over the "
-                 "languages both systems cover and computed on the same recordings; 0.5 is chance.")
+                 "Higher is better. The score is how often a system puts two learner recordings in the same order as human judges. It is averaged over the "
+                 "languages both systems cover and computed on the same recordings. A score of 0.5 is chance.")
 
 
 def chart_headtohead() -> str:
@@ -110,8 +110,8 @@ def chart_headtohead() -> str:
     key = ('<span><i class="own"></i>Pronunciada significantly better</span><span><i class="same"></i>No significant difference</span>'
            '<span><i class="behind"></i>Other system significantly better</span>')
     return (f'<figure class="chart"><div class="ch-head stack"><figcaption>Every comparison, by system</figcaption><div class="ch-key">{key}</div></div>'
-            f'<div class="tl sys">{"".join(out)}</div><p class="ch-foot">{total[0]} comparisons on recordings of real learners: {total[1]} significantly '
-            f'better, {total[2]} with no significant difference, {total[3]} significantly worse. Significance is from paired tests at p &lt; 0.05.</p></figure>')
+            f'<div class="tl sys">{"".join(out)}</div><p class="ch-foot">Of {total[0]} comparisons on recordings of real learners, Pronunciada is significantly '
+            f'better in {total[1]} and significantly worse in {total[3]}. The other {total[2]} show no significant difference. Significance is from paired tests at p &lt; 0.05.</p></figure>')
 
 
 def chart_tally() -> str:
@@ -145,8 +145,8 @@ def chart_speed() -> str:
                                     f'<span class="ch-track"><i style="width:{v / top * 100:.1f}%"></i></span><b>{v:.2f} s</b></div>')
     return (f'<figure class="chart"><div class="ch-head"><figcaption>Time to score a {clip:.0f}-second recording</figcaption></div>'
             f'{row("own", "Pronunciada", "on the laptop, one CPU thread", ours)}{row("", "Azure", "request to the cloud and back", azure)}'
-            f'<p class="ch-foot">Lower is better. Medians over English recordings of about {clip:.0f} seconds from the FLEURS test set. The two systems '
-            'were timed on different recordings of similar length. The Azure time is the whole request from the same laptop, upload included.</p></figure>')
+            f'<p class="ch-foot">Lower is better. The figures are medians over English recordings of about {clip:.0f} seconds from the FLEURS test set. The two systems '
+            'were timed on different recordings of similar length. The Azure time covers the whole request from the same laptop and includes the upload.</p></figure>')
 
 
 def figure_word() -> str:
@@ -289,7 +289,7 @@ def hero_wave() -> str:
             '<span>Hear the recording</span></button>')
     return (f'<div class="hero-card" data-src="samples/en-learner-1.mp3" data-t0="{t0:.3f}" data-t1="{t1:.3f}">'
             f'{svg(900, 170, 21, 14, 3, 3, "wide")}{svg(430, 110, 14, 10.5, 2, 2, "narrow")}'
-            f'<div class="hw-foot">{play}<p>A learner from the speechocean762 test set. Under each word: the probability that a human rater accepts it. <a href="samples/">Eight more recordings</a></p></div></div>')
+            f'<div class="hw-foot">{play}<p>A learner from the speechocean762 test set. The number under each word is the probability that a human rater accepts it. <a href="samples/">Eight more recordings</a></p></div></div>')
 
 
 def runs() -> str:
@@ -317,7 +317,7 @@ def chart_cost() -> str:
                         for _, k, fmt in cols)
         out.append(f'<div class="cost-r{own}"><span class="cost-n">{r[0]}</span>{cells}</div>')
     return ('<figure class="chart cost"><div class="ch-head"><figcaption>What each open system needs to run</figcaption></div>' + "".join(out)
-            + '<p class="ch-foot">Lower is better. The first 200 speechocean762 test sentences, 3.4 seconds on average, on an Apple M3 Pro with four CPU threads. '
+            + '<p class="ch-foot">Lower is better. Measured on the first 200 speechocean762 test sentences (3.4 seconds on average) on an Apple M3 Pro with four CPU threads. '
             'Size on disk is everything the system loads. Cloud services are not shown.</p></figure>')
 
 

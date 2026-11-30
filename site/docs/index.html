@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs: install Pronunciada and score a recording · Pronunciada</title>
-<meta name="description" content="Install Pronunciada with pip and score a recording in three lines of Python. Ten languages, a command line, a local HTTP server, an Azure-compatible mode and an MCP server.">
+<meta name="description" content="Install Pronunciada with pip and score a recording in three lines of Python. It covers ten languages and also runs from the command line, as a local HTTP server, in an Azure-compatible mode and as an MCP server.">
 <meta property="og:title" content="Docs: install Pronunciada and score a recording · Pronunciada">
-<meta property="og:description" content="Install Pronunciada with pip and score a recording in three lines of Python. Ten languages, a command line, a local HTTP server, an Azure-compatible mode and an MCP server.">
+<meta property="og:description" content="Install Pronunciada with pip and score a recording in three lines of Python. It covers ten languages and also runs from the command line, as a local HTTP server, in an Azure-compatible mode and as an MCP server.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pronunciada.dev/docs/">
 <meta property="og:image" content="https://pronunciada.dev/assets/social-52mb.jpg">
@@ -359,8 +359,8 @@ table.dt{border-collapse:collapse;width:100%;min-width:560px;font-size:15.5px;li
 
 <main class="docs">
 <p class="crumb">Docs</p>
-<h1>One install, no account, no key.</h1>
-<p class="lead">Pronunciada is a Python package. The 52 MB model is downloaded the first time you score something, and after that nothing leaves the machine.</p>
+<h1>Install it and score a recording.</h1>
+<p class="lead">Pronunciada is a Python package that needs no account and no key. The 52 MB model is downloaded the first time you score something. Scoring runs on your machine and no recording leaves it.</p>
 
 <pre>pip install pronunciada</pre>
 <pre>import pronunciada
@@ -370,7 +370,7 @@ result = pronunciada.score("clip.wav", "It was a beautiful day for a float", lan
 result.prob                <span class="c"># 0.75, the sentence</span>
 result.words[7].prob       <span class="c"># 0.09, the word "float"</span>
 result.words[7].phones     <span class="c"># f 0.84, l 0.26, oʊ 0.35, t 0.57</span></pre>
-<p>You give it a recording and the text the speaker was reading. It returns the probability, from 0 to 1, that a human rater would accept each sound, each word and the sentence. The numbers above are real: it is the first recording on the <a href="../samples/">samples page</a>.</p>
+<p>You give it a recording and the text the speaker was reading. It returns the probability, from 0 to 1, that a human rater would accept each sound, each word and the sentence. The numbers above come from the first recording on the <a href="../samples/">samples page</a>.</p>
 
 <h2>10 languages</h2>
 <div class="tw"><table class="dt"><thead><tr><th>Language</th><th>Code</th><th>Install</th><th>Also scored</th></tr></thead><tbody><tr><td>English</td><td><code>en</code></td><td><code>pronunciada</code></td><td>word stress</td></tr><tr><td>Mandarin, Simplified and Traditional</td><td><code>zh</code></td><td><code>pronunciada[zh]</code></td><td>tone of each syllable, a score for each character, aspiration</td></tr><tr><td>Japanese</td><td><code>ja</code></td><td><code>pronunciada[ja]</code></td><td>vowel and consonant length</td></tr><tr><td>Spanish</td><td><code>es</code></td><td><code>pronunciada</code></td><td>word stress</td></tr><tr><td>French</td><td><code>fr</code></td><td><code>pronunciada</code></td><td></td></tr><tr><td>German</td><td><code>de</code></td><td><code>pronunciada</code></td><td>word stress</td></tr><tr><td>Italian</td><td><code>it</code></td><td><code>pronunciada</code></td><td>word stress</td></tr><tr><td>Portuguese (Brazil)</td><td><code>pt</code></td><td><code>pronunciada</code></td><td>word stress</td></tr><tr><td>Russian</td><td><code>ru</code></td><td><code>pronunciada</code></td><td>word stress, palatalization</td></tr><tr><td>Korean</td><td><code>ko</code></td><td><code>pronunciada</code></td><td>aspirated and tense consonants</td></tr></tbody></table></div>
@@ -382,18 +382,18 @@ result.words[7].phones     <span class="c"># f 0.84, l 0.26, oʊ 0.35, t 0.57</s
 
 scorer = Scorer("zh")                    <span class="c"># precision="fp32" loads the full 260 MB model instead</span>
 result = scorer.score("clip.wav", "我家有四口人")</pre>
-<p>Besides the probabilities, a result has the timing of every sound and word, fluency and completeness scores, how native the speaker sounds, the tone of each Mandarin syllable and a score for each Mandarin character, and warnings when a recording is clipped, noisy or mostly silence. <code>result.contrast(word, sound, against="i")</code> asks a stricter question, whether the speaker said the expected sound or the named one, which is what a drill on “ship” and “sheep” needs.</p>
+<p>Besides the probabilities, a result has the timing of every sound and word, fluency and completeness scores, how native the speaker sounds, the tone of each Mandarin syllable and a score for each Mandarin character, and warnings when a recording is clipped, noisy or mostly silence. <code>result.contrast(word, sound, against="i")</code> checks whether the speaker said the expected sound or the named one. A drill on “ship” and “sheep” needs that check.</p>
 
 <h2>Outside Python</h2>
 <div class="tw"><table class="dt"><thead><tr><th>Where</th><th>How</th><th>Details</th></tr></thead><tbody><tr><td>Command line</td><td><code>pronunciada check clip.wav "Buenos días" --lang es</code></td><td><a href="https://github.com/moglearn/pronunciada/blob/main/docs/CLI.md">docs/CLI.md</a></td></tr><tr><td>Local HTTP server</td><td><code>pronunciada serve --port 8765</code></td><td><a href="https://github.com/moglearn/pronunciada/blob/main/docs/SERVER.md">docs/SERVER.md</a></td></tr><tr><td>In place of Azure</td><td><code>pronunciada serve --azure-compat</code> answers in Azure's JSON layout</td><td><a href="https://github.com/moglearn/pronunciada/blob/main/docs/AZURE_COMPAT.md">docs/AZURE_COMPAT.md</a></td></tr><tr><td>MCP server</td><td><code>pip install "pronunciada[mcp]"</code>, then <code>pronunciada mcp</code></td><td><a href="https://github.com/moglearn/pronunciada/blob/main/docs/MCP.md">docs/MCP.md</a></td></tr><tr><td>Browser, C and C++</td><td>the scoring core in C++, with a WebAssembly build; it gives the Python package's numbers in all 10 languages</td><td><a href="https://github.com/moglearn/pronunciada/tree/main/cpp/">cpp/</a>, <a href="https://github.com/moglearn/pronunciada/blob/main/results/cpp_parity_summary.md">results</a></td></tr><tr><td>NVIDIA GPU</td><td><code>Scorer(..., device="cuda")</code> or <code>--device cuda</code></td><td><a href="https://github.com/moglearn/pronunciada/blob/main/docs/GPU.md">docs/GPU.md</a></td></tr></tbody></table></div>
 
 <h2>Guides</h2>
-<div class="guides"><a href="https://github.com/moglearn/pronunciada/blob/main/docs/PRACTICE_LOOP.md"><b>Build a practice loop</b><span>Find the weakest sound, play the learner's word next to a model recording, score the retry.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/DESIGN.md"><b>How it is built</b><span>The speech model, the adapter, the scoring and the calibration.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/benchmarks_data.md"><b>Reproduce the benchmarks</b><span>Where each test set comes from and the commands that score it.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/PHONES.md"><b>The sounds of each language</b><span>Every sound Pronunciada can expect, language by language.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/CPP_PORT.md"><b>The C++ core</b><span>The same scores without Python, for phones and the browser.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/LICENSING.md"><b>Licenses</b><span>The code, the model and every data file, with where each came from.</span></a></div>
+<div class="guides"><a href="https://github.com/moglearn/pronunciada/blob/main/docs/PRACTICE_LOOP.md"><b>Build a practice loop</b><span>Find the weakest sound, play the learner's word next to a model recording and score the retry.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/DESIGN.md"><b>How it is built</b><span>How the speech model, the adapter, the scoring and the calibration fit together.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/benchmarks_data.md"><b>Reproduce the benchmarks</b><span>Where each test set comes from and the commands that score it.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/PHONES.md"><b>The sounds of each language</b><span>Every sound Pronunciada can expect in each language.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/CPP_PORT.md"><b>The C++ core</b><span>The same scores without Python for phones and the browser.</span></a><a href="https://github.com/moglearn/pronunciada/blob/main/docs/LICENSING.md"><b>Licenses</b><span>Where the code, the model and every data file came from and how each is licensed.</span></a></div>
 
 <div class="cta docs-end">
   <div>
-    <h2>Hear it first</h2>
-    <p>Nine scored recordings to listen to, or your own voice in the browser.</p>
+    <h2>Listen before you install</h2>
+    <p>You can listen to nine scored recordings or try your own voice in the browser.</p>
     <div class="pills">
       <a class="pill light" href="../samples/">Samples</a>
       <a class="pill light" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it in your browser</a>
