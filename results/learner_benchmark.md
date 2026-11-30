@@ -14,10 +14,39 @@ not an assessment system.
 
 Reproduce every table from the cached outputs:
 `python -m bench.learnerbench.report` (full sets) and the same
-with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect). Generated tables:
+with `--only chivox` (Chivox) and `--only toneperfect` (TonePerfect). Generated tables:
 `results/tables/learner_benchmark_results.json`, `learner_benchmark_tables.md` (every row, every
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
+
+## Added on 30 November 2026: Chivox on the full sets
+
+Until now Chivox had been measured on a free pilot of 299 speechocean762 and 299 OMPAL test recordings.
+On 30 November the rest was sent with paid credits (`results/prereg_2026-11-28.md`, amendment 13, written
+before any new answer was requested): 2,201 more speechocean762 and 446 more OMPAL recordings, one request
+each. Chivox answered all of them, so it is now scored on the full sets: all 2,500 speechocean762 test
+recordings and all 745 OMPAL test recordings. Nothing about Pronunciada changed. Chivox still receives
+64 kbit/s MP3, the only format its endpoint accepts, and its English sentence engine still returns no
+score for single sounds.
+
+| | pilot (299 + 299) | full sets (2,500 + 745) |
+|---|---|---|
+| comparisons with Chivox: Pronunciada significantly better / level / significantly worse | 16 / 2 / 0 | 17 / 1 / 0 |
+| overall score on English and Mandarin, Pronunciada against Chivox | 0.793 against 0.679 (+0.113) | 0.808 against 0.676 (+0.132, p < 0.001) |
+| English words, Pearson | 0.634 against 0.517 | 0.674 against 0.494 |
+| English sentence accuracy, Pearson | 0.783 against 0.529 | 0.795 against 0.488 |
+| Mandarin characters with any error, AUC | 0.880 against 0.690 | 0.862 against 0.694 |
+| Mandarin sentence fluency, Pearson (learners) | 0.563 against 0.620, p 0.34 | 0.594 against 0.636, p 0.34 |
+
+The row that moved from level to significantly better is the rank correlation of English word scores
+(0.429 against 0.380, p < 0.001 on 15,967 words; on the pilot's 1,909 words p was 0.056). Mandarin sentence
+fluency is the one row where Chivox's figure is higher, and the difference is not significant.
+
+**Across all tables:** 163 comparisons with Azure, both OpenPronounce 1.1 models, Lingolix, TonePerfect and
+Chivox. Pronunciada's default 52 MB model is significantly better in 119, level in 44 and significantly
+worse in none (118, 45 and 0 before this run). Chivox's rows are in
+`results/tables/learner_benchmark_sample.json` and `learner_benchmark_sample_tables.md`, and its own report
+is `results/chivox_live.md`. The sample table further down this page is the pilot and is kept as a record.
 
 ## Added on 29 November 2026, evening: every Pronunciada row scored again after a fix to the pitch tracker
 

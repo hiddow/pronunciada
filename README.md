@@ -25,21 +25,21 @@
   <a href="https://huggingface.co/kimitonatsu/pronunciada">Hugging Face</a>
 </p>
 
-Pronunciada listens to someone read a sentence and scores each sound, each word and the whole sentence. It works in 10 languages and runs on the learner's own device from a 52 MB model. It needs no GPU and no network. In 163 comparisons with Azure and four other systems on recordings of real learners, it was significantly better in 118 and significantly worse in none.
+Pronunciada listens to someone read a sentence and scores each sound, each word and the whole sentence. It works in 10 languages and runs on the learner's own device from a 52 MB model. It needs no GPU and no network. In 163 comparisons with Azure and four other systems on recordings of real learners, it was significantly better in 119 and significantly worse in none.
 
-![Key figures: 118 significant wins and no significant loss against five other systems, 10 languages, a 52 MB model, 61 ms per sentence on a laptop CPU.](docs/assets/key-figures-61ms.jpg)
+![Key figures: 119 significant wins and no significant loss against five other systems, 10 languages, a 52 MB model, 61 ms per sentence on a laptop CPU.](docs/assets/key-figures-119.jpg)
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
-## 118 better, 45 level, 0 worse
+## 119 better, 44 level, 0 worse
 
 Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. That gives 163 comparisons, each of one system on one measure of one test. No system is significantly better than Pronunciada in any of them.
 
-![Head-to-head with every system tested. Significantly ahead, no significant difference, significantly behind: OpenPronounce 37, 21, 0. Azure 22, 7, 0. OpenPronounce distilled 19, 8, 0. TonePerfect 14, 5, 0. Chivox 16, 2, 0. Lingolix 10, 2, 0.](docs/assets/chart-headtohead-q4.png)
+![Head-to-head with every system tested. Significantly ahead, no significant difference, significantly behind: OpenPronounce 37, 21, 0. Azure 22, 7, 0. OpenPronounce distilled 19, 8, 0. TonePerfect 14, 5, 0. Chivox 17, 1, 0. Lingolix 10, 2, 0.](docs/assets/chart-headtohead-119.png)
 
 Taken together, Pronunciada's overall score is significantly higher than every other system's.
 
-![Overall score on real learner speech, Pronunciada and each other system on the tests both ran. OpenPronounce 0.845 and 0.674, OpenPronounce distilled 0.854 and 0.828, Azure 0.788 and 0.681, Lingolix 0.801 and 0.682, TonePerfect 0.788 and 0.693, Chivox 0.793 and 0.679. Every difference is significant.](docs/assets/chart-overall-q4.png)
+![Overall score on real learner speech, Pronunciada and each other system on the tests both ran. OpenPronounce 0.845 and 0.674, OpenPronounce distilled 0.854 and 0.828, Azure 0.788 and 0.681, Lingolix 0.801 and 0.682, TonePerfect 0.788 and 0.693, Chivox 0.808 and 0.676. Every difference is significant.](docs/assets/chart-overall-119.png)
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 

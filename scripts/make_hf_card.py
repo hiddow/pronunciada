@@ -60,7 +60,7 @@ def main() -> None:
 
 ## Results
 
-{absolutise(sec(R, "118 better, 45 level, 0 worse"))}
+{absolutise(sec(R, "119 better, 44 level, 0 worse"))}
 
 ## On the device
 
