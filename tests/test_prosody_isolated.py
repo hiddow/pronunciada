@@ -1,5 +1,6 @@
-"""Issue 12: one-syllable Mandarin utterances are scored at several assumed pitch registers.
-Runs the shipped tone model directly (no ZIPA needed: without activations its ZIPA stream is off)."""
+"""Issue 12: one-syllable Mandarin utterances: the sequence model at several assumed pitch
+registers, read by the isolated-syllable head (pronunciada.prosody.isolated).
+Runs the shipped models directly (no ZIPA needed: without activations its ZIPA stream is off)."""
 import numpy as np
 import pytest
 
@@ -57,9 +58,10 @@ def test_isolated_variants_shift_only_log_f0():
 
 @pytest.mark.parametrize("seg,tone", [((260, 262, 0.5), 1), ((180, 260, 0.45), 2),
                                       ((230, 170, 0.5), 3), ((300, 160, 0.4), 4)])
-def test_one_syllable_never_scores_lower(scorer, monkeypatch, seg, tone):
+def test_register_mode_never_scores_lower(scorer, monkeypatch, seg, tone):
     wav = _wav([seg])
     ref, spans, tr = _ref([tone]), _spans(1), track(_wav([seg]))
+    monkeypatch.setenv("PRONUNCIADA_TONE_ISOLATED", "register")
     on = scorer.score(wav, ref, spans, track=tr)[0]
     monkeypatch.setenv("PRONUNCIADA_TONE_ISOLATED", "0")
     off = scorer.score(wav, ref, spans, track=tr)[0]
@@ -67,6 +69,52 @@ def test_one_syllable_never_scores_lower(scorer, monkeypatch, seg, tone):
     # the unshifted input is one of the variants and Platt scaling is increasing
     assert on["tone_prob"] >= off["tone_prob"] - 1e-9
     assert 0.0 <= on["tone_prob"] <= 1.0
+
+
+def _citation(tone):
+    """Clean synthetic citation contours: 55, 35, 214, 51."""
+    if tone != 3:
+        return _wav([{1: (220, 222, 0.5), 2: (160, 240, 0.45), 4: (320, 150, 0.3)}[tone]])
+    n = int(0.25 * SR)
+    f = np.concatenate([np.linspace(210, 150, n), np.linspace(150, 230, n)])
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(k * ph) / k for k in range(1, 8))
+    return np.concatenate([np.zeros(4800), 0.2 * x / np.abs(x).max(), np.zeros(4800)]).astype(np.float32)
+
+
+@pytest.mark.parametrize("tone", [1, 2, 3, 4])
+def test_head_reads_citation_contours(scorer, tone):
+    wav = _citation(tone)
+    o = scorer.score(wav, _ref([tone]), _spans(1), track=track(wav))[0]
+    assert o["tone_heard"] == tone and o["tone_prob"] > 0.8
+    assert len(o["tone_probs"]) == 5 and abs(sum(o["tone_probs"]) - 1) < 1e-5 and o["tone_probs"][4] == 0.0
+    # and a wrong expected tone is rejected
+    wrong = 2 if tone == 3 else 3
+    w = scorer.score(wav, _ref([wrong]), _spans(1), track=track(wav))[0]
+    assert w["tone_prob"] < 0.5
+
+
+def test_head_model_file_matches_features():
+    from pronunciada.prosody import DATA
+    from pronunciada.prosody import isolated as ISO
+
+    assert ISO.available(DATA) and (DATA / "tone_zh_isolated.npz").stat().st_size < 2_000_000
+    _, meta = ISO._model(str(DATA))
+    assert meta["n_features"] == ISO.N_FEATURES
+    x = np.zeros(ISO.N_FEATURES)
+    p, shift = ISO.predict(x, DATA)
+    assert p.shape == (4,) and abs(p.sum() - 1) < 1e-9 and np.isfinite(shift)
+    f = ISO.features(np.full((5, 5), 0.2), np.zeros(40), np.zeros(40, bool), np.zeros(40), 10, 20)
+    assert f.shape == (ISO.N_FEATURES,) and f[-1] == 1.0          # no voicing: flagged, contour zero
+
+
+def test_neutral_tone_falls_back_to_register_path(scorer, monkeypatch):
+    wav = _citation(1)
+    ref, spans, tr = _ref([5]), _spans(1), track(wav)
+    a = scorer.score(wav, ref, spans, track=tr)[0]
+    monkeypatch.setenv("PRONUNCIADA_TONE_ISOLATED", "register")
+    b = scorer.score(wav, ref, spans, track=tr)[0]
+    assert a == b
 
 
 def test_switch_off_restores_the_single_pass(scorer, monkeypatch):

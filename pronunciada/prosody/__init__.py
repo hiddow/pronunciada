@@ -105,6 +105,12 @@ def isolated_enabled() -> bool:
     return os.environ.get("PRONUNCIADA_TONE_ISOLATED", "1") != "0"
 
 
+def isolated_head_enabled() -> bool:
+    """PRONUNCIADA_TONE_ISOLATED=register keeps the register offsets but not the isolated-syllable
+    head (pronunciada.prosody.isolated)."""
+    return os.environ.get("PRONUNCIADA_TONE_ISOLATED", "1") not in ("0", "register")
+
+
 def isolated_variants(feats: np.ndarray) -> list[np.ndarray]:
     """frame_features output with the log-F0 column shifted by each ISOLATED_OFFSETS value (deltas
     are shift-invariant; the register features are computed from the shifted column)."""
@@ -158,6 +164,7 @@ class ProsodyScorer:
             return                                    # fr, ja, ko: nothing to score
         if os.sep in stem:     # a path stem outside the package (experiments, retired models)
             d, stem = Path(stem).parent, Path(stem).name
+        self.data_dir, self.stem = d, stem
         self.meta = json.load(open(d / f"{stem}.json"))
         self.sess = _session(d / f"{stem}.onnx", threads)
         self.inputs = self.meta.get("inputs", {})     # tone v3: extra frame inputs
@@ -193,7 +200,7 @@ class ProsodyScorer:
             return feats if zf is None else np.concatenate([feats, zf], 1)
 
         if self.kind == "tone" and len(ref.syllables) == 1 and isolated_enabled():
-            return self._tone(None, wins, ref, out, feats_list=[full(f) for f in isolated_variants(base)])
+            return self._tone(None, wins, ref, out, feats_list=[full(f) for f in isolated_variants(base)], track=tr)
         return self.score_features(full(base), wins, ref, out)
 
     def zemb_frames(self, ref, spans, wins, embeddings, T):
@@ -237,6 +244,24 @@ class ProsodyScorer:
     def _ctx(self, feats, wins, idx):
         return np.stack([context_input(feats, wins, i) for i in idx]).astype(np.float32)
 
+    def _isolated_head(self, Ps, wins, ref, tr, out) -> bool:
+        """Fill out[0] from the isolated-syllable head; False when it does not apply (no model
+        file, or an expected tone outside 1-4)."""
+        from . import isolated as ISO
+
+        s = ref.syllables[0]
+        acc = {t for t in (s.tone, *s.tone_alts) if t is not None}
+        # the head was trained on the default model's outputs
+        if self.stem != TONE_MODEL or not ISO.available(self.data_dir) or not acc or not acc <= {1, 2, 3, 4}:
+            return False
+        w = wins[0]
+        lo, hi = max(0, w.start - ISO.CTX_BEFORE), min(len(tr.f0), w.end + ISO.CTX_AFTER)
+        x = ISO.features(Ps[:, 0, :], tr.f0[lo:hi], tr.voiced[lo:hi], tr.voicing[lo:hi], w.start - lo, w.end - lo)
+        p, shift = ISO.predict(x, self.data_dir)
+        out[0].update(tone_probs=[float(v) for v in p] + [0.0], tone_heard=int(p.argmax()) + 1,
+                      tone_prob=ISO.calibrated(min(1.0, float(sum(p[t - 1] for t in acc))), shift))
+        return True
+
     def _tone_probs(self, feats, wins, ref, idx):
         if self.meta.get("sequence"):     # utterance-level model: every syllable, in order
             z = self.sess.run(None, {"x": self._ctx(feats, wins, range(len(ref.syllables)))})[0][idx]
@@ -247,16 +272,20 @@ class ProsodyScorer:
         P = np.exp(z)
         return P / P.sum(1, keepdims=True)
 
-    def _tone(self, feats, wins, ref, out, feats_list=None):
+    def _tone(self, feats, wins, ref, out, feats_list=None, track=None):
         """feats_list (one-syllable utterances, issue 12): the same input at several assumed pitch
-        registers; each tone's probability is its largest over them (tone_probs renormalised)."""
+        registers. The isolated-syllable head (pronunciada.prosody.isolated) reads them with the
+        pitch contour; without it, each tone's probability is its largest over the registers."""
         idx = [i for i, s in enumerate(ref.syllables) if s.tone is not None]
         if not idx:
             return out
         if feats_list is None:
             P = Q = self._tone_probs(feats, wins, ref, idx)
         else:
-            Q = np.max([self._tone_probs(f, wins, ref, idx) for f in feats_list], 0)
+            Ps = np.stack([self._tone_probs(f, wins, ref, idx) for f in feats_list])
+            if track is not None and isolated_head_enabled() and self._isolated_head(Ps, wins, ref, track, out):
+                return out
+            Q = Ps.max(0)
             P = Q / Q.sum(1, keepdims=True)
         for k, i in enumerate(idx):
             s = ref.syllables[i]

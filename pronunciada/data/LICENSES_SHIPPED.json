@@ -1721,6 +1721,22 @@
    "basis": "bench/calib/train_char_score.py",
    "notes": "",
    "share_alike_question": false
+  },
+  {
+   "path": "prosody/tone_zh_isolated.json",
+   "licence": "Apache-2.0",
+   "source": "AISHELL-3 train speakers, last syllable cut out of the sentence (Apache-2.0); Common Voice 22.0 zh-CN one-character recordings, dev-half speakers (CC0); inputs from prosody/tone_zh_v3z",
+   "basis": "bench/prosody/issue12/head.py, export_head.py; results/issue12_single_syllable_tone.md",
+   "notes": "",
+   "share_alike_question": false
+  },
+  {
+   "path": "prosody/tone_zh_isolated.npz",
+   "licence": "Apache-2.0",
+   "source": "AISHELL-3 train speakers, last syllable cut out of the sentence (Apache-2.0); Common Voice 22.0 zh-CN one-character recordings, dev-half speakers (CC0); inputs from prosody/tone_zh_v3z",
+   "basis": "bench/prosody/issue12/head.py, export_head.py; results/issue12_single_syllable_tone.md",
+   "notes": "",
+   "share_alike_question": false
   }
  ],
  "files": {
@@ -2362,6 +2378,22 @@
    "source": "FLEURS fr_fr train (Google, CC BY 4.0): the first 1.4-1.7 s of six recordings (10008051639162028459, 10017966023505387813, 10051137832541924170, 1008092883380037493, 10084366264099396147, 10111525558417401029), cut at a word end and level-normalised",
    "basis": "pronunciada/audio.py carriers (issue #10); docs/LICENSING.md section 2",
    "notes": "redistributed speech audio, not a fitted model: attribution to FLEURS (Conneau et al., 2022) required",
+   "share_alike_question": false
+  },
+  "prosody/tone_zh_isolated.json": {
+   "path": "prosody/tone_zh_isolated.json",
+   "licence": "Apache-2.0",
+   "source": "AISHELL-3 train speakers, last syllable cut out of the sentence (Apache-2.0); Common Voice 22.0 zh-CN one-character recordings, dev-half speakers (CC0); inputs from prosody/tone_zh_v3z",
+   "basis": "bench/prosody/issue12/head.py, export_head.py; results/issue12_single_syllable_tone.md",
+   "notes": "",
+   "share_alike_question": false
+  },
+  "prosody/tone_zh_isolated.npz": {
+   "path": "prosody/tone_zh_isolated.npz",
+   "licence": "Apache-2.0",
+   "source": "AISHELL-3 train speakers, last syllable cut out of the sentence (Apache-2.0); Common Voice 22.0 zh-CN one-character recordings, dev-half speakers (CC0); inputs from prosody/tone_zh_v3z",
+   "basis": "bench/prosody/issue12/head.py, export_head.py; results/issue12_single_syllable_tone.md",
+   "notes": "",
    "share_alike_question": false
   }
  }

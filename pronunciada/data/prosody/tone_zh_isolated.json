@@ -1,0 +1,14 @@
+{
+ "kind": "isolated-syllable tone head (issue 12)",
+ "tones": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "logit_shift": 0.659,
+ "n_features": 62,
+ "trained_on": "AISHELL-3 train speakers, last syllable cut out (Apache-2.0); Common Voice 22.0 zh-CN one-character clips, dev-half speakers (CC0)",
+ "model": "sklearn HistGradientBoostingClassifier, 400 iterations, 31 leaves, learning rate 0.05, l2 1.0, tones balanced",
+ "notes": "results/issue12_single_syllable_tone.md"
+}
