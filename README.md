@@ -10,10 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/pypi/v/pronunciada" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/pypi/pyversions/pronunciada" alt="Python versions"></a>
-  <a href="https://github.com/moglearn/pronunciada/actions/workflows/ci.yml"><img src="https://github.com/moglearn/pronunciada/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="https://github.com/moglearn/pronunciada/stargazers"><img src="https://img.shields.io/github/stars/moglearn/pronunciada?style=flat&label=GitHub&logo=github&logoColor=181717&labelColor=f2f3f5&color=14183a" alt="GitHub stars"></a>
+  <a href="https://github.com/moglearn/pronunciada/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/moglearn/pronunciada/ci.yml?branch=main&label=tests&logo=githubactions&logoColor=181717&labelColor=f2f3f5" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0d9488?labelColor=f2f3f5" alt="License: Apache-2.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/pypi/v/pronunciada?label=PyPI&logo=pypi&logoColor=1d4ed8&labelColor=f2f3f5&color=1d4ed8" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/badge/Python-3.10%2B-0284c7?logo=python&logoColor=0369a1&labelColor=f2f3f5" alt="Python 3.10 or newer"></a>
+  <a href="https://huggingface.co/kimitonatsu/pronunciada"><img src="https://img.shields.io/badge/Hugging%20Face-model-0f766e?logo=huggingface&logoColor=0f766e&labelColor=f2f3f5" alt="Model on Hugging Face"></a>
+  <a href="https://pronunciada-demo.cada-develop.workers.dev/"><img src="https://img.shields.io/badge/demo-in%20your%20browser-059669?labelColor=f2f3f5" alt="Demo in your browser"></a>
 </p>
 
 <p align="center">
