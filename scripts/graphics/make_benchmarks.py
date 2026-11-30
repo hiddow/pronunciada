@@ -97,78 +97,34 @@ PANELS = [
 LOCAL = (MAIN, FULL, OPD, OP, ZIPA)
 
 
-def panel(row: dict, w: int = 360, h: int = 236) -> str:
-    left, lane, top, bottom = 36, 104, 16, 30
-    x0, x1, y0, y1 = left, w - lane, top, h - bottom
-    lo, hi = math.log10(80), math.log10(3200)
-    sx = lambda m: x0 + (math.log10(m) - lo) / (hi - lo) * (x1 - x0)
-    local = [(s, sx(size_mb(s)), val(row, s)) for s in LOCAL if val(row, s) is not None]
-    cloud = [(s, val(row, s)) for s in (AZ, LX) if val(row, s) is not None]
-    values = [v for _, _, v in local] + [v for _, v in cloud]
-    step = 0.05 if max(values) - min(values) < 0.22 else 0.1
-    ylo = math.floor((min(values) - 0.02) / step) * step
-    yhi = math.ceil((max(values) + 0.02) / step) * step
-    sy = lambda v: y1 - (v - ylo) / (yhi - ylo) * (y1 - y0)
-    o = [f'<svg class="sc" viewBox="0 0 {w} {h}" role="img" xmlns="http://www.w3.org/2000/svg">']
-    t = ylo
-    while t <= yhi + 1e-9:
-        o.append(f'<line class="sc-grid" x1="{x0}" y1="{sy(t):.1f}" x2="{w - lane + 14}" y2="{sy(t):.1f}"/>')
-        o.append(f'<text class="sc-tick" x="{x0 - 8}" y="{sy(t) + 4:.1f}" text-anchor="end">{t:.2f}</text>')
-        t += step
-    for m, lab in ((100, "100 MB"), (300, "300 MB"), (1000, "1 GB"), (3000, "3 GB")):
-        o.append(f'<line class="sc-grid" x1="{sx(m):.1f}" y1="{y1}" x2="{sx(m):.1f}" y2="{y1 + 4}"/>')
-        o.append(f'<text class="sc-tick" x="{sx(m):.1f}" y="{y1 + 18}" text-anchor="middle">{lab}</text>')
-    xc = x1 + 26
-    o.append(f'<text class="sc-tick" x="{xc - 5}" y="{y1 + 18}">cloud</text>')
-    # cloud services: a marker in their own lane and a faint line across the plot
-    placed = []
-    for s, v in sorted(cloud, key=lambda c: -c[1]):
-        y = sy(v)
-        ty = y + 4
-        if placed and ty - placed[-1] < 14:
-            ty = placed[-1] + 14
-        placed.append(ty)
-        o.append(f'<line class="sc-cloud" x1="{x0}" y1="{y:.1f}" x2="{xc - 7:.1f}" y2="{y:.1f}"/>')
-        o.append(f'<rect class="sc-dia" x="{xc - 4.2:.1f}" y="{y - 4.2:.1f}" width="8.4" height="8.4" transform="rotate(45 {xc} {y:.1f})"/>')
-        o.append(f'<text class="sc-val" x="{xc + 11}" y="{ty:.1f}">{NAME[s]} {num(v)}</text>')
-    # the two builds of each local system are joined by a thin line
-    at = {s: (x, sy(v)) for s, x, v in local}
-    for a, b, cls in ((MAIN, FULL, "own"), (OPD, OP, "oth")):
-        if a in at and b in at:
-            o.append(f'<line class="sc-join {cls}" x1="{at[a][0]:.1f}" y1="{at[a][1]:.1f}" x2="{at[b][0]:.1f}" y2="{at[b][1]:.1f}"/>')
-    # value labels go above the point, or below it when a close neighbor sits higher
-    side = {s: "above" for s in at}
-    names = list(at)
-    for i, a in enumerate(names):
-        for b in names[i + 1:]:
-            if abs(at[a][0] - at[b][0]) < 36 and abs(at[a][1] - at[b][1]) < 26:
-                upper, lower = (a, b) if at[a][1] <= at[b][1] else (b, a)
-                side[upper], side[lower] = "above", "below"
-    for s, x, v in local:
-        y = sy(v)
-        cls = "own" if s in (MAIN, FULL) else "ring" if s == ZIPA else "oth"
-        o.append(f'<circle class="sc-pt {cls}" cx="{x:.1f}" cy="{y:.1f}" r="{4.6 if cls != "ring" else 4}"/>')
-        ty = y - 10 if side[s] == "above" else y + 19
-        o.append(f'<text class="sc-val {"own" if cls == "own" else ""}" x="{x:.1f}" y="{ty:.1f}" text-anchor="middle">{num(v)}</text>')
-    o.append("</svg>")
-    return "".join(o)
+SIZE_ROWS = ((MAIN, "Pronunciada", "default 52 MB model"), (FULL, "Pronunciada", "full model"), (ZIPA, "ZIPA alone", "the speech model, without Pronunciada"),
+             (OPD, "OpenPronounce", "distilled English model"), (OP, "OpenPronounce", "default mode"), (AZ, "Azure", "cloud service"),
+             (LX, "Lingolix", "cloud service"))
 
 
 def chart_size() -> str:
-    cells = []
-    for title, what, key in PANELS:
-        cells.append(f'<div class="sc-cell"><div class="ch-name">{title}<small>{what}</small></div>{panel(find(*key))}</div>')
-    key = ('<span><i class="own"></i>Pronunciada: its 52 MB model, then the full model</span>'
-           '<span><i class="oth"></i>OpenPronounce: distilled model, then default</span>'
-           '<span><i class="ring"></i>ZIPA alone</span><span><i class="dia"></i>Cloud service</span>')
+    """Size on disk next to the score on four English tests: one row per system, one thin bar per test."""
+    rows = [find(*key) for _, _, key in PANELS]
+    top = [max(v for v in (val(r, s) for s, _, _ in SIZE_ROWS) if v is not None) for r in rows]
+    head = '<div class="sz-h"><span>System</span><span>Size on disk</span>' + "".join(f"<span>{t}<small>{what}</small></span>" for t, what, _ in PANELS) + "</div>"
+    out = []
+    for s, name, sub in SIZE_ROWS:
+        own = " own" if s in (MAIN, FULL) else ""
+        size = "cloud" if s in (AZ, LX) else mb(size_mb(s))
+        cells = []
+        for r, hi in zip(rows, top):
+            v = val(r, s)
+            cells.append(f'<span class="sz-c na"><b>{gap(r, s, "not run")}</b></span>' if v is None else
+                         f'<span class="sz-c"><b>{num(v)}</b><span class="ch-track"><i style="width:{v / hi * 100:.1f}%"></i></span></span>')
+        out.append(f'<div class="sz-r{own}"><span class="sz-n">{name}<small>{sub}</small></span><span class="sz-s">{size}</span>{"".join(cells)}</div>')
     so, sa = find("speechocean762 test", "Pearson", "sentence accuracy"), find(*PANELS[3][2])
-    foot = ("Higher is better, and further left is smaller. The horizontal axis is the size on disk of every model file a system "
-            "loads to score English, on a logarithmic scale. Cloud services have no download and are drawn at the right. "
+    foot = ("Higher is better. Size on disk is every model file a system loads to score English; a cloud service has no download. "
             f"Agreement is the Pearson correlation with expert scores on the speechocean762 test set ({so['n_items']:,} recordings, "
             f"{so['n_speakers']} learners). Accent is the area under the ROC curve for scoring a native speaker's reading above a "
-            f"learner's in the Speech Accent Archive ({sa['n_speakers']} speakers, natives and learners, reading the same paragraph). ZIPA alone is the speech model Pronunciada is built on, scored without Pronunciada.")
-    return ('<figure class="chart size"><div class="ch-head stack"><figcaption>Score against size on disk</figcaption>'
-            f'<div class="ch-key">{key}</div></div><div class="sc-grid4">{"".join(cells)}</div><p class="ch-foot">{foot}</p></figure>')
+            f"learner's in the Speech Accent Archive ({sa['n_speakers']} speakers, natives and learners, reading the same paragraph). "
+            "Each bar is drawn against the best score in its column.")
+    return ('<figure class="chart size"><div class="ch-head"><figcaption>Size on disk and score, system by system</figcaption></div>'
+            f'<div class="sz-w"><div class="sz">{head}{"".join(out)}</div></div><p class="ch-foot">{foot}</p></figure>')
 
 
 def size_text() -> str:
@@ -694,25 +650,22 @@ def ahead() -> str:
 
 EXTRA_CSS = """
 h3{font-family:var(--display);font-weight:400;font-size:22px;line-height:28px;letter-spacing:-.015em;margin:56px 0 14px}
-.sc-grid4{display:grid;grid-template-columns:1fr 1fr;gap:26px 24px;border-top:1px solid var(--rule);padding-top:20px}
-.sc-cell .ch-name{margin-bottom:6px}
-svg.sc{display:block;width:100%;height:auto;overflow:visible}
-.sc-grid{stroke:var(--rule);stroke-width:1}
-.sc-tick{font:400 10.5px var(--sans);fill:var(--soft)}
-.sc-val{font:400 11px var(--sans);fill:var(--soft);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
-.sc-val.own{fill:var(--text);font-weight:600}
-.sc-cloud{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 4;opacity:.7}
-.sc-dia{fill:var(--card);stroke:var(--soft);stroke-width:1.4}
-.sc-pt.own{fill:#1763c6}
-.sc-pt.oth{fill:#8c8782}
-.sc-pt.ring{fill:var(--card);stroke:#8c8782;stroke-width:1.6}
-.sc-join{stroke-width:1.4;opacity:.45}
-.sc-join.own{stroke:#1763c6}
-.sc-join.oth{stroke:#8c8782}
-.size .ch-key i.own{background:#1763c6}
-.size .ch-key i.oth{background:#8c8782}
-.size .ch-key i.ring{background:var(--card);box-shadow:inset 0 0 0 1.6px #8c8782}
-.size .ch-key i.dia{background:var(--card);box-shadow:inset 0 0 0 1.4px var(--soft);border-radius:1px;transform:rotate(45deg) scale(.82)}
+.sz-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sz{min-width:700px}
+.sz-h,.sz-r{display:grid;grid-template-columns:186px 82px repeat(4,1fr);gap:18px;align-items:center}
+.sz-h{align-items:end;font-size:13px;line-height:18px;color:var(--text);padding:0 0 12px}
+.sz-h span:nth-child(-n+2){color:var(--soft);font-size:12.5px}
+.sz-h small{display:block;font-size:12px;line-height:16px;color:var(--soft)}
+.sz-r{padding:13px 0;border-top:1px solid var(--rule)}
+.sz-n{font-size:15px;line-height:20px}
+.sz-n small{display:block;font-size:12.5px;line-height:18px;color:var(--soft)}
+.sz-s{font:400 13px/1 var(--mono);color:var(--soft);white-space:nowrap}
+.sz-c{display:grid;gap:7px}
+.sz-c b{font-family:var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:-.02em;color:var(--faint);font-variant-numeric:tabular-nums}
+.sz-r.own .sz-c b{color:var(--text)}
+.sz-c .ch-track{height:8px}
+.sz-r.own .ch-track i{background:var(--accent)}
+.sz-c.na b{font:400 12.5px/1 var(--sans);letter-spacing:0;color:var(--faint)}
 .cost .sp-row{grid-template-columns:272px 1fr 104px}
 .cost .cg + .cg{margin-top:18px}
 .cg-h{font-size:13px;line-height:19px;color:var(--soft);padding:0 0 10px}
@@ -759,7 +712,6 @@ main.bench{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 76px;ali
   .verdict b{font-size:44px;line-height:46px}
   .verdict span{font-size:13.5px;line-height:19px}
   h3{font-size:20px;line-height:26px;margin:44px 0 12px}
-  .sc-grid4{grid-template-columns:1fr}
   .cost .sp-row{grid-template-columns:1fr 104px}
   table.bt.fit{font-size:13.5px}
   .bt.fit td,.bt.fit th{padding-left:7px}
@@ -860,7 +812,7 @@ def page() -> str:
 {ondevice_text()}
 
 <h2>Accuracy and size</h2>
-<p>The chart places each system by the size of its model files and by its score on four English tests. Cloud services have no download and are drawn at the right.</p>
+<p>What each system has to load, next to how it scores on four English tests.</p>
 {chart_size()}
 {size_text()}
 
@@ -912,9 +864,7 @@ def github_charts() -> None:
     dark = (":root{--text:#fff;--soft:rgba(255,255,255,.62);--faint:rgba(255,255,255,.5);--rule:rgba(255,255,255,.14);"
             f"--page:{INK};--card:{INK};--pale:#34343a;--accent:linear-gradient(90deg,#7db8ff,#5eead4)}}"
             f"body{{background:{INK}}}.chart{{box-shadow:none;margin:0;border-radius:0;padding:36px 40px 30px}}"
-            ".sc-pt.own{fill:#fff}.sc-join.own{stroke:#fff}.size .ch-key i.own{background:#fff}"
-            ".sc-pt.oth,.size .ch-key i.oth{fill:#77777f;background:#77777f}.sc-join.oth{stroke:#77777f}"
-            ".sc-pt.ring{stroke:#77777f}.size .ch-key i.ring{box-shadow:inset 0 0 0 1.6px #77777f}"
+            ".sz-r.own .ch-track i{background:#fff}.sz-c b{color:rgba(255,255,255,.5)}.sz-r.own .sz-c b{color:#fff}.sz-h{color:#fff}"
             ".sp-row.own .ch-track i{background:#fff}.ch-row b,.sp-row b{color:rgba(255,255,255,.5)}.ch-row.own b,.sp-row.own b{color:#fff}")
     head = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{css}{EXTRA_CSS}{dark}</style></head><body>"
     for body, name in ((chart_size(), "benchmark-accuracy-size.png"), (chart_cost(), "benchmark-cost.png")):
