@@ -35,7 +35,7 @@ a:hover{text-decoration-color:#000}
 
 /* top bar and buttons */
 .top{position:sticky;top:0;z-index:5;background:rgba(253,252,252,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule)}
-.top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:74px;display:flex;align-items:center}
+.top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:62px;display:flex;align-items:center}
 .top .name img{height:17px;display:block}
 .nav{display:flex;align-items:center;gap:28px;margin-left:44px}
 .nav .link{font-size:14.5px;line-height:20px;color:var(--soft);text-decoration:none;white-space:nowrap}
@@ -45,26 +45,18 @@ a:hover{text-decoration-color:#000}
 .gh{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px 0 13px;border-radius:9999px;background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.1);font-size:14px;line-height:1;font-weight:500;text-decoration:none;white-space:nowrap}
 .gh:hover{box-shadow:0 0 0 1px rgba(0,0,0,.26)}
 .gh svg{display:block;fill:currentColor}
-.gh-name{display:inline-flex;align-items:center;gap:8px}
-/* stars and forks in small print under the pill */
-.gh-meta{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;display:flex;gap:9px;font-size:10.5px;line-height:12px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
-.gh-n{display:inline-flex;align-items:center;gap:3px}
-.gh-n b{font-weight:400}
 .top .name,.acts{flex:none}
-/* the bar as the window narrows: first the forks go, then the links move to a row of their own, then the word GitHub goes */
+/* the bar as the window narrows: the links move to a row of their own, then the word GitHub goes */
 @media (max-width:920px){
   .nav{margin-left:32px;gap:22px}
 }
 @media (max-width:780px){
   .top .in{height:auto;flex-wrap:wrap;padding:12px 28px 0}
-  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:24px 0 13px}
+  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
 }
 @media (max-width:420px){
-  .gh-name span{display:none}
+  .gh span{display:none}
   .gh{padding:0 12px}
-}
-@media (max-width:350px){
-  .gh-forks{display:none}
 }
 .tabs{display:inline-flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:9999px;background:#f0edea;margin:0 0 64px}
 .tabs a{display:inline-flex;align-items:center;height:36px;padding:0 17px;border-radius:9999px;font-size:14.5px;line-height:1;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
@@ -204,10 +196,15 @@ h1{font-size:76px;line-height:78px;letter-spacing:-.04em;max-width:21ch;margin:0
 .nb{white-space:nowrap}
 h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 .hero .lead{max-width:640px;font-size:22px;line-height:34px}
+@media (min-width:661px){.hero h1{font-size:min(76px,calc((100vw - 40px)/13.3));line-height:1.03;max-width:none}}          /* always two lines: the second needs 12.94 em */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
 .two .chart{display:flex;flex-direction:column}
 .two .chart .ch-foot{margin-top:auto}
 .two .chart .tl,.two .chart .cost-r:last-of-type{margin-bottom:16px}
+.two .chart .tl.sys{flex:1;display:grid;grid-auto-rows:1fr;padding-top:0}
+.two .chart .tl.sys .tl-row{height:auto;min-height:38px}
+.two .chart .tl.sys .tl-row + .tl-row{border-top:1px solid var(--rule)}
+.two .chart .sp-row{flex:1}
 .two > *{margin:0;min-width:0}
 .chart{margin:0}
 .two + .note,.runs + .two{margin-top:24px}
@@ -235,7 +232,7 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 /* languages card beside its chart */
 .two .langs{margin:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:44px 44px 36px}
-.two .langs ul{font-size:40px;line-height:56px;gap:2px 30px}
+.two .langs ul{display:grid;grid-template-columns:1fr 1fr;flex:1;align-content:space-between;font-size:40px;line-height:56px;gap:0 30px;margin-bottom:40px}
 
 /* where it runs */
 .runs{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:0 40px;border-radius:28px;padding:52px 56px 48px;color:#fff;background:linear-gradient(rgba(4,6,10,.38),rgba(4,6,10,.38)),#06080c url(../assets/gradient.jpg) center/cover}
@@ -352,9 +349,8 @@ table.dt{border-collapse:collapse;width:100%;min-width:560px;font-size:15.5px;li
 <header class="top"><div class="in">
   <a class="name" href="../" aria-label="Pronunciada, home"><img src="../assets/logo-light.svg" alt="Pronunciada"></a>
   <nav class="nav" aria-label="Site"><a class="link" href="../benchmarks/">Benchmarks</a><a class="link" href="../samples/">Samples</a><a class="link" href="https://pronunciada-demo.cada-develop.workers.dev/">Demo</a><a class="link" href="../docs/" aria-current="page">Docs</a></nav>
-  <div class="acts"><a class="gh" href="https://github.com/moglearn/pronunciada" aria-label="Pronunciada on GitHub: 39 stars, 6 forks"><span class="gh-name"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></span><span class="gh-meta"><span class="gh-n" data-gh="stars"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/></svg><b>39</b></span><span class="gh-n gh-forks" data-gh="forks"><svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg><b>6</b></span></span></a><a class="pill small dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it</a></div>
+  <div class="acts"><a class="gh" href="https://github.com/moglearn/pronunciada" aria-label="Pronunciada on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a><a class="pill small dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it</a></div>
 </div></header>
-<script>(function(){var el=document.querySelector('.gh');if(!el||!window.fetch)return;function fmt(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,'')+'k':String(n);}function show(d){['stars','forks'].forEach(function(k){var n=el.querySelector('[data-gh="'+k+'"] b');if(n&&typeof d[k]==='number')n.textContent=fmt(d[k]);});el.setAttribute('aria-label','Pronunciada on GitHub: '+d.stars+' stars, '+d.forks+' forks');}var c=null;try{c=JSON.parse(localStorage.getItem('gh')||'null');}catch(e){}if(c){show(c);if(Date.now()-c.t<120000)return;}fetch('https://api.github.com/repos/moglearn/pronunciada').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j)return;var d={stars:j.stargazers_count,forks:j.forks_count,t:Date.now()};show(d);try{localStorage.setItem('gh',JSON.stringify(d));}catch(e){}}).catch(function(){});})();</script>
 
 <main class="docs">
 <h1>Docs</h1>
