@@ -1,8 +1,8 @@
 # Building a practice loop on Pronunciada
 
-Pronunciada grades. It says how likely a rater is to accept each sound, word and sentence, and
-where in the recording each one is. It does not teach. This page is a recipe for the teaching
-part, for people building a language-learning app on top of it.
+Pronunciada grades pronunciation and does not teach it. It reports how likely a rater is to
+accept each sound, word and sentence and where each one is in the recording. This page shows
+people who build language-learning apps how to add the teaching part.
 
 The loop has five steps:
 
@@ -12,9 +12,9 @@ The loop has five steps:
 4. Show how the target sound is made.
 5. Let the learner try again and score the same sound.
 
-Every step uses only what Pronunciada measures well: the score, the timing and the sound the
-text calls for. None of them needs the system to name the wrong sound the learner made. That is
-on purpose, and the last section says why.
+Every step uses only what Pronunciada measures well, which is the score, the timing and the
+sound the text calls for. No step needs the system to name the wrong sound the learner made.
+The last section explains why.
 
 The code below is the whole loop for one sentence. The example is a learner reading "It was a
 beautiful day for a float" (`site/samples/en-learner-1.mp3` in this repository). The experts who
@@ -40,12 +40,11 @@ word.text, word.prob        # "float", 0.09
 sound.ipa, sound.prob       # "l", 0.26
 ```
 
-Pick one sound per attempt. A learner can work on one thing at a time, and a list of six
-problems reads as a failing grade.
+Pick one sound per attempt, because a learner can work on one thing at a time.
 
 If the weakest word scores above 0.5, a rater would probably accept all of it. Say so and move
-to the next sentence. Words with `omitted` set were not said at all. For those the advice is to
-say the word, and there is nothing to cut.
+to the next sentence. Words with `omitted` set were not said at all. Advise the learner to say
+the word, because there is nothing to cut.
 
 Some languages have a second thing to check besides the sounds:
 
@@ -70,15 +69,15 @@ def cut(path, start, end, pad=0.15):
 sf.write("you.wav", cut("attempt.wav", word.start, word.end), 16000)
 ```
 
-Cut the word, not the sound. A sound's `start` and `end` mark where it was found, usually a
-span of only 20 to 40 ms, and nobody can recognise a sound that short out of context. The padding keeps
-the first and last sounds of the word from being clipped.
+Cut out the whole word and not the single sound. A sound's `start` and `end` mark where it was
+found, and that span is usually only 20 to 40 ms long. Nobody can recognise a sound that short
+out of context. The padding keeps the first and last sounds of the word from being clipped.
 
 ## 3. Cut the same word out of a model recording
 
-The model recording is yours to supply: a native speaker reading the sentence, or the voice your
-app already uses to read it aloud. Score it against the same text and the word has the same
-index.
+You supply the model recording. It can be a native speaker reading the sentence or the voice
+your app already uses to read it aloud. Score it against the same text and the word has the
+same index.
 
 ```python
 model = scorer.score("model.wav", text)
@@ -87,18 +86,17 @@ target = model.words[wi]
 sf.write("model_word.wav", cut("model.wav", target.start, target.end), 16000)
 ```
 
-Check `target.prob` before using the clip. If the model recording scores low on the word you
-are about to hold up as the example, something is wrong with it (a different sentence, a
-mispronounced name, a bad synthetic voice), and it should not be played to a learner.
+Check `target.prob` before using the clip. A model recording that scores low on the word you
+are about to hold up as the example has something wrong with it, such as a different sentence,
+a mispronounced name or a bad synthetic voice. Do not play it to a learner.
 
-Now play `model_word.wav`, then `you.wav`, then `model_word.wav` again. This is the step that
-teaches. The learner hears the difference with their own ears, on the exact word, a second
-after saying it.
+Now play `model_word.wav`, then `you.wav`, then `model_word.wav` again. This step does the
+teaching, because the learner hears the difference on the exact word right after saying it.
 
 ## 4. Show how the target sound is made
 
-The target sound is known for certain, because it comes from the text. So the advice can be
-written once per sound, by a person, and looked up:
+The target sound is known for certain because it comes from the text. A person can therefore
+write the advice once per sound and the app can look it up:
 
 ```python
 HOW_TO = {
@@ -109,15 +107,15 @@ HOW_TO = {
 advice = HOW_TO[("en", sound.ipa)]
 ```
 
-English has 40 sounds as Pronunciada counts them and the other languages between 27 and 69, so
-the table is short enough to write by hand, and it is the part of your app a teacher should
-review. `pronunciada.articulatory.describe(sound.ipa)` gives
-the phonetic name of any sound ("voiced alveolar lateral approximant" for /l/) as a starting
-point, and [docs/PHONES.md](PHONES.md) lists every sound of every language.
+English has 40 sounds as Pronunciada counts them and the other languages have between 27 and
+69, so the table is short enough to write by hand. It is the part of your app a teacher should
+review. `pronunciada.articulatory.describe(sound.ipa)` gives the phonetic name of any sound
+("voiced alveolar lateral approximant" for /l/) as a starting point, and
+[docs/PHONES.md](PHONES.md) lists every sound of every language.
 
-Advice aimed at speakers of one first language is better still, since a Spanish speaker and a
-Japanese speaker miss the English /l/ for different reasons. Key the table on the learner's
-first language too if you know it.
+Advice written for speakers of one first language works better still, because a Spanish speaker
+and a Japanese speaker miss the English /l/ for different reasons. If you know the learner's
+first language, key the table on it too.
 
 ## 5. Try again and score the same sound
 
@@ -127,14 +125,15 @@ again.words[wi].phones[pi].prob
 ```
 
 The text is the same, so `wi` and `pi` point at the same word and sound. Compare the new score
-with a fixed bar, 0.5 for "a rater would probably accept it", not with the previous attempt.
-How much a score moves between two readings by the same person has not been measured yet, so a
-rise from 0.26 to 0.34 should not be shown as progress. A move across the bar can.
+with a fixed bar and not with the previous attempt. A bar of 0.5 means a rater would probably
+accept the sound. How much a score moves between two readings by the same person has not been
+measured yet, so a rise from 0.26 to 0.34 should not be shown as progress. A move across the
+bar can be.
 
 ## Minimal-pair drills
 
-When the lesson is about two sounds a learner confuses, such as "ship" and "sheep" or "light"
-and "right", there is a sharper question to ask than "was it acceptable?":
+Some lessons are about two sounds a learner confuses, such as "ship" and "sheep" or "light" and
+"right". For those there is a sharper question than "was it acceptable?":
 
 ```python
 res = scorer.score("clip.wav", "Look at the ship")
@@ -143,18 +142,18 @@ res.contrast(3, 1, against="i")      # word 3 = "ship", sound 1 = /ɪ/
 ```
 
 `prob` is the probability that the speaker said the expected sound and not the one named. The
-drill supplies both sounds, so nothing is guessed.
+drill supplies both sounds, so the system does not have to guess the second one.
 
 It was checked on native recordings scored against a text that asks for the other sound of the
-pair. For the hardest English case, a tense vowel said for a lax one ("sheep" where the text
-says "ship"), it caught 96 % at 5 % false alarms, where the main score caught 50 %. Across ten languages it caught 96 % on
-average, against 83 % for the main score
+pair. The hardest English case is a tense vowel said for a lax one, as in "sheep" where the
+text says "ship". It caught 96 % of those at 5 % false alarms, where the main score caught 50
+%. Across ten languages it caught 96 % on average, against 83 % for the main score
 ([results/sound_feedback_2026-12.md](../results/sound_feedback_2026-12.md)).
 
-Two limits. It is a drill tool, not a phonetician: of the substitutions that phoneticians
-marked in real learner speech it flags 79 % in one English test set and 20 to 25 % in two
-others that are annotated more finely. And it says nothing useful about a sound that was
-dropped. The main score covers that case.
+It has two limits. First, it is built for drills and does not replace a phonetician. Of the
+substitutions that phoneticians marked in real learner speech, it flags 79 % in one English
+test set and 20 to 25 % in two others that are annotated more finely. Second, it says nothing
+useful about a sound that was dropped. The main score covers that case.
 
 ## Why the loop never says "you said X"
 
@@ -163,12 +162,11 @@ attempt it (`result.coaching()` and `result.sound_feedback()`, described in
 [docs/COACHING.md](COACHING.md)). Measured against phoneticians' transcriptions of real
 learners, the best guess is right about half the time (52 % of 6,498 substitutions), and only
 one substitution in twenty-five gets a guess sure enough to show as fact. That is too little to
-build a lesson on. A wrong diagnosis is worse than none: the learner changes something that was
-fine.
+build a lesson on, because a wrong diagnosis makes the learner change something that was fine.
 
-The loop gets the same result another way. The score says where. The two clips let the learner
-hear what. The lookup says how. Each of those is either measured or written by a person, and
-none of it is a guess.
+The loop reaches the same goal another way. The score locates the problem, the two clips let
+the learner hear it and the lookup explains how to fix it. Each part is either measured or
+written by a person.
 
 ## What is and is not measured
 

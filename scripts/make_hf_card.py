@@ -60,11 +60,11 @@ def main() -> None:
 
 ## Results
 
-{absolutise(sec(R, "118 better, 45 level, 0 worse"))}
+{absolutise(sec(R, "Better in 118 of 163 comparisons and worse in none"))}
 
 ## On the device
 
-{absolutise(sec(R, "52 MB, 61 ms, no server"))}
+{absolutise(sec(R, "A 52 MB model scores a sentence in 61 ms on a laptop"))}
 
 ## How it works
 
