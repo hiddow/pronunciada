@@ -36,12 +36,21 @@ a:hover{text-decoration-color:#000}
 /* top bar and buttons */
 .top{position:sticky;top:0;z-index:5;background:rgba(253,252,252,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule)}
 .top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:62px;display:flex;align-items:center}
-.top .name img{height:17px;display:block}
+.top .name img{height:20px;display:block}
 .nav{display:flex;align-items:center;gap:28px;margin-left:44px}
 .nav .link{font-size:14.5px;line-height:20px;color:var(--soft);text-decoration:none;white-space:nowrap}
 .nav .link:hover,.nav .link[aria-current]{color:#000}
 .nav .link[aria-current]{font-weight:500}
 .acts{display:flex;gap:8px;margin-left:auto}
+.gh{display:inline-flex;align-items:stretch;height:36px;border-radius:9999px;background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);font-size:14px;line-height:1;font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden}
+.gh:hover{box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.06)}
+.gh svg{display:block;fill:currentColor}
+.gh-name,.gh-n{display:inline-flex;align-items:center}
+.gh-name{gap:8px;padding:0 13px 0 14px}
+.gh-n{gap:5px;padding:0 11px;border-left:1px solid var(--rule);color:var(--soft);font-variant-numeric:tabular-nums}
+.gh-n b{font-weight:500}
+.gh-n svg{opacity:.75}
+.gh-n:last-child{padding-right:14px}
 .tabs{display:inline-flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:9999px;background:#f0edea;margin:0 0 64px}
 .tabs a{display:inline-flex;align-items:center;height:36px;padding:0 17px;border-radius:9999px;font-size:14.5px;line-height:1;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
 .tabs a:hover{color:#000}
@@ -140,7 +149,7 @@ pre + .note{margin-top:20px}
 .facts dd{margin:0;font-size:16px;line-height:26px}
 footer{margin-top:56px;font-size:13px;line-height:20px;color:var(--soft)}
 footer .f-top{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:22px}
-footer img{display:block;height:17px;width:auto}
+footer img{display:block;height:19px;width:auto}
 footer nav{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:14px}
 footer nav a{text-decoration:none;color:var(--soft)}
 footer nav a:hover{color:#000}
@@ -151,6 +160,8 @@ footer p{margin:0}
   main{padding:56px 20px 80px}
   .top .in{height:auto;flex-wrap:wrap;padding:12px 20px 0}
   .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
+  .gh-forks,.gh-name span{display:none}
+  .gh-name{padding:0 10px 0 12px}
   .tabs{margin-bottom:44px}
   h1{font-size:40px;line-height:44px;margin-bottom:24px}
   h2{font-size:28px;line-height:33px;margin:80px 0 22px}
@@ -315,8 +326,9 @@ table.dt{border-collapse:collapse;width:100%;min-width:560px;font-size:15.5px;li
 <header class="top"><div class="in">
   <a class="name" href="../" aria-label="Pronunciada, home"><img src="../assets/logo-light.svg" alt="Pronunciada"></a>
   <nav class="nav" aria-label="Site"><a class="link" href="../benchmarks/">Benchmarks</a><a class="link" href="../samples/">Samples</a><a class="link" href="../docs/" aria-current="page">Docs</a></nav>
-  <div class="acts"><a class="pill small light" href="https://github.com/moglearn/pronunciada">GitHub</a><a class="pill small dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it</a></div>
+  <div class="acts"><a class="gh" href="https://github.com/moglearn/pronunciada" aria-label="Pronunciada on GitHub: 34 stars, 6 forks"><span class="gh-name"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></span><span class="gh-n" data-gh="stars"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><b>34</b></span><span class="gh-n gh-forks" data-gh="forks"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg><b>6</b></span></a><a class="pill small dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it</a></div>
 </div></header>
+<script>(function(){var el=document.querySelector('.gh');if(!el||!window.fetch)return;function fmt(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,'')+'k':String(n);}function show(d){['stars','forks'].forEach(function(k){var n=el.querySelector('[data-gh="'+k+'"] b');if(n&&typeof d[k]==='number')n.textContent=fmt(d[k]);});}try{var c=JSON.parse(sessionStorage.getItem('gh')||'null');if(c){show(c);return;}}catch(e){}fetch('https://api.github.com/repos/moglearn/pronunciada').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j)return;var d={stars:j.stargazers_count,forks:j.forks_count};show(d);try{sessionStorage.setItem('gh',JSON.stringify(d));}catch(e){}}).catch(function(){});})();</script>
 
 <main class="docs">
 <p class="crumb">Docs</p>
@@ -365,7 +377,7 @@ result = scorer.score("clip.wav", "我家有四口人")</pre>
 </div>
 <footer>
   <div class="f-top">
-    <img src="../assets/logo-light.svg" alt="Pronunciada" height="17">
+    <img src="../assets/logo-light.svg" alt="Pronunciada" height="19">
     <nav aria-label="Footer">
       <a href="../benchmarks/">Benchmarks</a>
       <a href="../samples/">Samples</a>

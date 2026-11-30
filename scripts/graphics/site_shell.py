@@ -20,6 +20,55 @@ esc = html.escape
 CURRENT = ' aria-current="page"'
 
 
+REPO_API = "https://api.github.com/repos/moglearn/pronunciada"
+COUNTS = {"stars": 34, "forks": 6}         # shown if GitHub cannot be asked when the pages are built (30 November 2026)
+ICON = {
+    "mark": "M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z",
+    "stars": "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z",
+    "forks": "M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z",
+}
+# The page asks GitHub for the current counts once per visit and keeps the built-in ones if that fails.
+GH_JS = ("(function(){var el=document.querySelector('.gh');if(!el||!window.fetch)return;"
+         "function fmt(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\\.0$/,'')+'k':String(n);}"
+         "function show(d){['stars','forks'].forEach(function(k){var n=el.querySelector('[data-gh=\"'+k+'\"] b');"
+         "if(n&&typeof d[k]==='number')n.textContent=fmt(d[k]);});}"
+         "try{var c=JSON.parse(sessionStorage.getItem('gh')||'null');if(c){show(c);return;}}catch(e){}"
+         f"fetch('{REPO_API}').then(function(r){{return r.ok?r.json():null;}}).then(function(j){{if(!j)return;"
+         "var d={stars:j.stargazers_count,forks:j.forks_count};show(d);"
+         "try{sessionStorage.setItem('gh',JSON.stringify(d));}catch(e){}}).catch(function(){});})();")
+_counts: dict | None = None
+
+
+def counts() -> dict:
+    """Stars and forks as of the build, asked of GitHub once; the constants above if it cannot be reached."""
+    global _counts
+    if _counts is None:
+        _counts = dict(COUNTS)
+        try:
+            import json
+            import urllib.request
+            with urllib.request.urlopen(urllib.request.Request(REPO_API, headers={"User-Agent": "site-build"}), timeout=5) as r:
+                j = json.load(r)
+            _counts = {"stars": int(j["stargazers_count"]), "forks": int(j["forks_count"])}
+        except Exception:
+            pass
+    return _counts
+
+
+def short(n: int) -> str:
+    return f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "k" if n >= 1000 else str(n)
+
+
+def github_button() -> str:
+    """The GitHub link with the repository's stars and forks, as other open-source sites show them."""
+    c = counts()
+    icon = lambda k, px: f'<svg viewBox="0 0 16 16" width="{px}" height="{px}" aria-hidden="true"><path d="{ICON[k]}"/></svg>'
+    return (f'<a class="gh" href="{GITHUB}" aria-label="Pronunciada on GitHub: {c["stars"]} stars, {c["forks"]} forks">'
+            f'<span class="gh-name">{icon("mark", 16)}<span>GitHub</span></span>'
+            f'<span class="gh-n" data-gh="stars">{icon("stars", 13)}<b>{short(c["stars"])}</b></span>'
+            f'<span class="gh-n gh-forks" data-gh="forks">{icon("forks", 13)}<b>{short(c["forks"])}</b></span></a>')
+
+
 def top(prefix: str = "", active: str = "") -> str:
     """The top bar. prefix: the way back to the site root ("" on the home page, "../" one level down)."""
     links = "".join(f'<a class="link" href="{prefix}{href}"{CURRENT if key == active else ""}>{name}</a>'
@@ -27,15 +76,14 @@ def top(prefix: str = "", active: str = "") -> str:
     return (f'<header class="top"><div class="in">\n'
             f'  <a class="name" href="{prefix or "./"}" aria-label="Pronunciada, home"><img src="{prefix}assets/logo-light.svg" alt="Pronunciada"></a>\n'
             f'  <nav class="nav" aria-label="Site">{links}</nav>\n'
-            f'  <div class="acts"><a class="pill small light" href="{GITHUB}">GitHub</a>'
-            f'<a class="pill small dark" href="{DEMO}">Try it</a></div>\n'
-            f'</div></header>')
+            f'  <div class="acts">{github_button()}<a class="pill small dark" href="{DEMO}">Try it</a></div>\n'
+            f'</div></header>\n<script>{GH_JS}</script>')
 
 
 def footer(prefix: str = "") -> str:
     return f"""<footer>
   <div class="f-top">
-    <img src="{prefix}assets/logo-light.svg" alt="Pronunciada" height="17">
+    <img src="{prefix}assets/logo-light.svg" alt="Pronunciada" height="19">
     <nav aria-label="Footer">
       <a href="{prefix}benchmarks/">Benchmarks</a>
       <a href="{prefix}samples/">Samples</a>
