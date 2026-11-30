@@ -3,6 +3,7 @@ license: other
 license_name: apache-2.0-and-cc-by-sa-4.0
 license_link: https://github.com/moglearn/pronunciada/blob/main/docs/LICENSING.md
 library_name: pronunciada
+pipeline_tag: audio-classification
 base_model: anyspeech/zipa-small-crctc-500k
 base_model_relation: adapter
 language:
