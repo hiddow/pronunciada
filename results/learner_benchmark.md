@@ -19,6 +19,21 @@ with `--only chivox` (the Chivox sample) and `--only toneperfect` (TonePerfect).
 system, intervals and paired differences), `learner_benchmark_sample.json` / `_sample_tables.md`,
 `learner_benchmark_systems.json`, `learner_benchmark_cost/`.
 
+## Added on 29 November 2026, evening: every Pronunciada row scored again after a fix to the pitch tracker
+
+The pitch tracker let rounding noise decide the pitch in digital silence, so a recording with stretches of
+exact zeros could change its tone and stress scores when made one part in a million louder
+([f0_silence_2026-11.md](f0_silence_2026-11.md)). The fix was adopted before any test was re-scored
+([prereg_2026-11-28.md](prereg_2026-11-28.md), amendment 12), and every Pronunciada row of every generated
+table was then computed again for both models at commit `775e90c`: all 22,870 recordings, from scratch.
+
+Nothing in the comparison moved: 118 comparisons significantly better, 45 with no significant difference and
+none significantly worse, of 163, before and after, and the same per system; the overall score is 0.831
+before and after. Of all the numbers in the generated tables, 28 differ at all and four by 0.0005 or more;
+those four are p-values of the 52 MB model against the full model on OMPAL. A sentence takes about 4 to 5 ms
+longer: 61 ms where it was 57 ms (4 threads), 126 ms where it was 121 ms (1 thread); the figures in
+section 5 below are the ones measured on 23 November and are not updated here.
+
 ## Added on 29 November 2026, midday: the 52 MB model is Pronunciada's main system
 
 From Pronunciada 1.1.5 the default model is a 52 MB copy of the backbone

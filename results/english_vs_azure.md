@@ -127,12 +127,12 @@ First 100 speechocean762 test clips (mean 3.53 s of audio), one process, end-to-
 
 | precision | threads | median ms | p95 ms | real-time factor | load | g2p | fbank | model | adapter | align | features | calibrate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| q4 | 4 | 58.6 | 83.3 | 0.0171 | 1.7 | 0.2 | 3.4 | 36.6 | 0.1 | 2.6 | 0.9 | 4.3 |
-| q4 | 1 | 124.1 | 179.1 | 0.0363 | 0.7 | 0.1 | 3.2 | 103.3 | 0.1 | 2.5 | 0.8 | 4.3 |
-| fp32 | 4 | 53.0 | 78.3 | 0.0156 | 0.7 | 0.1 | 3.3 | 32.1 | 0.1 | 2.6 | 0.9 | 4.3 |
-| fp32 | 1 | 102.1 | 162.6 | 0.0302 | 0.6 | 0.1 | 3.2 | 81.8 | 0.1 | 2.4 | 0.8 | 4.2 |
+| q4 | 4 | 63.9 | 94.5 | 0.0187 | 1.8 | 0.2 | 3.4 | 36.6 | 0.1 | 2.7 | 0.9 | 4.3 |
+| q4 | 1 | 129.7 | 192.8 | 0.0380 | 0.6 | 0.1 | 3.2 | 103.8 | 0.1 | 2.6 | 0.9 | 4.4 |
+| fp32 | 4 | 58.3 | 86.6 | 0.0171 | 0.6 | 0.1 | 3.3 | 32.2 | 0.1 | 2.6 | 0.9 | 4.4 |
+| fp32 | 1 | 109.4 | 174.4 | 0.0323 | 0.6 | 0.1 | 3.2 | 83.0 | 0.1 | 2.6 | 0.9 | 4.4 |
 
-Calibrators alone (sound, word, sentence; English = shipped B + universal U): 15.69 ms for a 126-phone utterance. Model files: {'model.q4.onnx': 52.3, 'model.onnx': 260.3}; calibrator files (KB): {'char_zh.npz': 21.4, 'config.json': 9.4, 'contrast_caps.json': 3.3, 'contrast_word': 0.1, 'de_identity_word.json': 1.3, 'identity': 0.2, 'ko_identity_word.json': 4.8, 'nativeness.npz': 26.4, 'omission.json': 8.1, 'phone_dist.npz': 13.0, 'prosody': 0.5, 'sentence.npz': 152.2, 'sentence_r19.npz': 192.7, 'sentence_r20.npz': 192.8, 'sentence_r4.npz': 128.7, 'sentence_zh_recal.json': 2.1, 'seqhead_en.npz': 25.2, 'seqhead_en.onnx': 2450.5, 'sound_B.npz': 314.4, 'sound_E.npz': 317.0, 'sound_E2.npz': 315.8, 'sound_E2_ctx.npz': 39.8, 'sound_E2_rank.npz': 254.7, 'sound_E_emb.npz': 94.7, 'sound_U.npz': 284.3, 'stress_rel': 0.2, 'word.npz': 115.8, 'word_lang': 0.1, 'word_reg.npz': 21.4, 'word_reg_r6.npz': 31.9, 'word_reg_r7.npz': 32.6, 'word_step': 0.1}.
+Calibrators alone (sound, word, sentence; English = shipped B + universal U): 15.85 ms for a 126-phone utterance. Model files: {'model.q4.onnx': 52.3, 'model.onnx': 260.3}; calibrator files (KB): {'char_zh.npz': 21.4, 'config.json': 9.4, 'contrast_caps.json': 3.3, 'contrast_word': 0.1, 'de_identity_word.json': 1.3, 'identity': 0.2, 'ko_identity_word.json': 4.8, 'nativeness.npz': 26.4, 'omission.json': 8.1, 'phone_dist.npz': 13.0, 'prosody': 0.5, 'sentence.npz': 152.2, 'sentence_r19.npz': 192.7, 'sentence_r20.npz': 192.8, 'sentence_r4.npz': 128.7, 'sentence_zh_recal.json': 2.1, 'seqhead_en.npz': 25.2, 'seqhead_en.onnx': 2450.5, 'sound_B.npz': 314.4, 'sound_E.npz': 317.0, 'sound_E2.npz': 315.8, 'sound_E2_ctx.npz': 39.8, 'sound_E2_rank.npz': 254.7, 'sound_E_emb.npz': 94.7, 'sound_U.npz': 284.3, 'stress_rel': 0.2, 'word.npz': 115.8, 'word_lang': 0.1, 'word_reg.npz': 21.4, 'word_reg_r6.npz': 31.9, 'word_reg_r7.npz': 32.6, 'word_step': 0.1}.
 
 ## 5. Does the full 260 MB model score differently? (speechocean762 TEST, same protocol)
 

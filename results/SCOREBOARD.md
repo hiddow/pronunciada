@@ -83,9 +83,9 @@ Pronunciada vs gop over 60 rows: significantly ahead 50, not different 10, signi
 | test | n | Pronunciada [95 % CI] | ZIPA gop [95 % CI] | ZIPA match [95 % CI] | Δ vs gop [95 % CI] | p | verdict |
 |---|---|---|---|---|---|---|---|
 | word: any error | 8156 | 0.862 [0.830, 0.895] | 0.602 [0.560, 0.644] | 0.590 [0.556, 0.630] | +0.260 [+0.227, +0.302] | < 0.001 | **ahead** |
-| word: tone-only error | 8156 | 0.855 [0.821, 0.890] | 0.552 [0.506, 0.592] | 0.541 [0.509, 0.569] | +0.303 [+0.274, +0.354] | < 0.001 | **ahead** |
+| word: tone-only error | 8156 | 0.856 [0.821, 0.890] | 0.552 [0.506, 0.592] | 0.541 [0.509, 0.569] | +0.303 [+0.274, +0.354] | < 0.001 | **ahead** |
 | word: consonant / vowel error | 8156 | 0.895 [0.859, 0.925] | 0.839 [0.787, 0.882] | 0.823 [0.770, 0.863] | +0.056 [+0.030, +0.091] | < 0.001 | **ahead** |
-| sentence accuracy | 663 | 0.634 [0.464, 0.743] | 0.302 [0.086, 0.426] | 0.270 [0.091, 0.356] | +0.333 [+0.213, +0.460] | < 0.001 | **ahead** |
+| sentence accuracy | 663 | 0.634 [0.464, 0.743] | 0.302 [0.086, 0.426] | 0.270 [0.091, 0.356] | +0.333 [+0.213, +0.461] | < 0.001 | **ahead** |
 
 **Tone swaps (zh, FLEURS test), ROC AUC; utterance bootstrap.**
 
@@ -107,7 +107,7 @@ Pronunciada vs gop over 60 rows: significantly ahead 50, not different 10, signi
 | de | 0.997 / 0.989 / 0.979, +0.009 **ahead** (0.002) | 0.980 / 0.852 / 0.724, +0.128 **ahead** (0.002) | 0.913 / 0.240 / 0.187, +0.673 **ahead** (0.002) |
 | it | 0.999 / 0.997 / 0.976, +0.001 ahead, n.s. (0.10) | 0.983 / 0.949 / 0.834, +0.034 **ahead** (0.002) | 0.913 / 0.700 / 0.065, +0.213 **ahead** (0.002) |
 | pt | 0.999 / 0.996 / 0.967, +0.003 **ahead** (0.002) | 0.970 / 0.919 / 0.781, +0.050 **ahead** (0.002) | 0.887 / 0.547 / 0.187, +0.340 **ahead** (0.002) |
-| ru | 0.993 / 0.988 / 0.957, +0.005 **ahead** (0.002) | 0.915 / 0.848 / 0.710, +0.067 **ahead** (0.002) | 0.700 / 0.347 / 0.092, +0.353 **ahead** (0.002) |
+| ru | 0.993 / 0.988 / 0.957, +0.005 **ahead** (0.002) | 0.914 / 0.848 / 0.710, +0.066 **ahead** (0.002) | 0.700 / 0.347 / 0.092, +0.353 **ahead** (0.002) |
 | ko | 0.996 / 0.993 / 0.972, +0.003 **ahead** (0.002) | 0.973 / 0.838 / 0.695, +0.136 **ahead** (0.002) | 0.853 / 0.300 / 0.142, +0.553 **ahead** (0.002) |
 
 **cv-real test A, AUC of the sentence score (speaker bootstrap).**
@@ -193,7 +193,7 @@ Word level: AUC of Pronunciada's score per character (since 28 November 2026 `Sy
 | measure | first contact | current [95 % CI] | Azure [95 % CI] | Δ current − Azure | p | verdict |
 |---|---|---|---|---|---|---|
 | word: any error | 0.797 | 0.862 [0.830, 0.895] | 0.704 [0.655, 0.749] | +0.158 | < 0.001 | **ahead** |
-| word: tone-only error | 0.792 | 0.855 [0.821, 0.890] | 0.679 [0.616, 0.737] | +0.176 | < 0.001 | **ahead** |
+| word: tone-only error | 0.792 | 0.856 [0.821, 0.890] | 0.679 [0.616, 0.737] | +0.176 | < 0.001 | **ahead** |
 | word: consonant / vowel error | 0.820 | 0.895 [0.859, 0.925] | 0.822 [0.737, 0.874] | +0.073 | < 0.001 | **ahead** |
 | sentence accuracy | 0.388 | 0.634 [0.464, 0.743] | 0.363 [0.175, 0.484] | +0.272 | < 0.001 | **ahead** |
 | sentence fluency | 0.594 | 0.594 [0.491, 0.682] | 0.343 [0.201, 0.462] | +0.251 | < 0.001 | **ahead** |
@@ -221,9 +221,9 @@ Word level: AUC of Pronunciada's score per character (since 28 November 2026 `Sy
 | es | 0.999 / 0.993 **ahead** (0.002) | 0.995 / 0.942 **ahead** (0.002) | 0.993 / 0.679 **ahead** (0.002) | 0.980 / 0.910 **ahead** (0.002) | 0.013 / 0.018 ahead, n.s. (0.08) |
 | fr | 0.998 / 0.986 **ahead** (0.002) | 0.989 / 0.937 **ahead** (0.002) | 0.947 / 0.647 **ahead** (0.002) | 0.947 / 0.823 **ahead** (0.002) | 0.019 / 0.020 ahead, n.s. (0.64) |
 | de | 0.997 / 0.982 **ahead** (0.002) | 0.980 / 0.887 **ahead** (0.002) | 0.913 / 0.517 **ahead** (0.002) | 0.940 / 0.921 ahead, n.s. (0.48) | 0.033 / 0.049 **ahead** (0.004) |
-| it | 0.999 / 0.990 **ahead** (0.002) | 0.983 / 0.970 **ahead** (0.05) | 0.913 / 0.913 ahead, n.s. (0.97) | 0.987 / 0.929 **ahead** (0.002) | 0.021 / 0.037 **ahead** (0.002) |
+| it | 0.999 / 0.990 **ahead** (0.004) | 0.983 / 0.970 **ahead** (0.05) | 0.913 / 0.913 ahead, n.s. (0.97) | 0.987 / 0.929 **ahead** (0.002) | 0.021 / 0.037 **ahead** (0.002) |
 | pt | 0.999 / 0.991 **ahead** (0.002) | 0.970 / 0.938 **ahead** (0.006) | 0.887 / 0.724 **ahead** (0.002) | 0.960 / 0.906 **ahead** (0.03) | 0.020 / 0.020 ahead, n.s. (0.84) |
-| ru | 0.993 / 0.982 **ahead** (0.002) | 0.915 / 0.909 ahead, n.s. (0.64) | 0.700 / 0.342 **ahead** (0.002) | 0.933 / 0.761 **ahead** (0.002) | 0.039 / 0.054 **ahead** (0.004) |
+| ru | 0.993 / 0.982 **ahead** (0.002) | 0.914 / 0.909 ahead, n.s. (0.65) | 0.700 / 0.342 **ahead** (0.002) | 0.933 / 0.761 **ahead** (0.002) | 0.039 / 0.054 **ahead** (0.004) |
 | ko | 0.996 / 0.995 ahead, n.s. (0.22) | 0.973 / 0.937 **ahead** (0.002) | 0.853 / 0.708 **ahead** (0.01) | 0.980 / 0.973 ahead, n.s. (0.56) | 0.019 / 0.045 **ahead** (0.002) |
 
 ### cv-real: real Common Voice recordings judged by volunteers (test half)
@@ -429,8 +429,8 @@ End-to-end `Scorer.score` on 100 speechocean762 clips (mean 3.5 s of audio), lap
 
 | model | 4 threads, median (p95) | 1 thread, median (p95) |
 |---|---|---|
-| 52 MB model (default) | 59 ms (83) | 124 ms (179) |
-| full 260 MB model | 53 ms (78) | 102 ms (163) |
+| 52 MB model (default) | 64 ms (94) | 130 ms (193) |
+| full 260 MB model | 58 ms (87) | 109 ms (174) |
 
 Acoustic model download on first use: 52.3 MB (the default) or 260.3 MB (the full model, `Scorer(lang, precision="fp32")`); MB = 10^6 bytes. The model cache keeps one file per precision (the download with the extra encoder outputs declared, the same size), so that is also the size on disk.
 
@@ -438,16 +438,16 @@ Longer clips next to Azure (not a controlled comparison: different clip sets of 
 
 | lang | Pronunciada median (median audio) | Azure median (mean audio) |
 |---|---|---|
-| en | 346 ms (9.4 s) | 2.34 s (9.4 s) |
-| zh | 366 ms (10.7 s) | 1.82 s (10.6 s) |
-| ja | 425 ms (12.4 s) | 2.22 s (12.0 s) |
-| es | 406 ms (11.6 s) | 1.94 s (11.6 s) |
-| fr | 330 ms (10.2 s) | 2.18 s (10.4 s) |
-| de | 416 ms (11.4 s) | 2.49 s (12.0 s) |
-| it | 487 ms (13.9 s) | 2.95 s (13.3 s) |
-| pt | 432 ms (12.1 s) | 2.17 s (12.2 s) |
-| ru | 402 ms (11.1 s) | 2.25 s (10.9 s) |
-| ko | 405 ms (12.3 s) | 1.82 s (11.7 s) |
+| en | 364 ms (9.4 s) | 2.34 s (9.4 s) |
+| zh | 383 ms (10.7 s) | 1.82 s (10.6 s) |
+| ja | 422 ms (12.4 s) | 2.22 s (12.0 s) |
+| es | 419 ms (11.6 s) | 1.94 s (11.6 s) |
+| fr | 321 ms (10.2 s) | 2.18 s (10.4 s) |
+| de | 422 ms (11.4 s) | 2.49 s (12.0 s) |
+| it | 503 ms (13.9 s) | 2.95 s (13.3 s) |
+| pt | 449 ms (12.1 s) | 2.17 s (12.2 s) |
+| ru | 417 ms (11.1 s) | 2.25 s (10.9 s) |
+| ko | 395 ms (12.3 s) | 1.82 s (11.7 s) |
 
 What runs where: everything runs on the device (numpy + ONNX Runtime, no network after the first model download, no audio leaves the device). Shipped package data ≈ 36 MB (coaching models ≈ 13 MB; pronunciation dictionaries ≈ 10 MB; adapters, calibrators, tone / stress models ≈ 11 MB; the rest ≈ 2 MB). No phone build exists yet; nothing has been timed on a phone.
 

@@ -10,8 +10,8 @@ precision (`_correlation`), which gives the same values as the C++ core and as t
 the C++ parity check (identical on every frame of the clips compared). The FFT route is still in
 the file behind `PRONUNCIADA_F0_FFT=1`, only so that before and after can be measured.
 
-Measured with `scripts/f0_silence_check.py`; no benchmark test recording was scored and no table
-was regenerated. Package 1.1.6, `Scorer(lang)` (the default product), FLEURS train clips.
+Sections 1 to 3 were measured with `scripts/f0_silence_check.py` before any benchmark test recording
+was scored with the change; section 4 has every benchmark scored again. Package 1.1.6, `Scorer(lang)` (the default product), FLEURS train clips.
 
 ## 1. Time per sentence
 
@@ -122,3 +122,73 @@ scoreboard's. OMPAL, the main Mandarin tone set, has no digital silence.
 
 Tests: the full suite on this branch, with the service key variables unset, 1,273 passed and 2
 skipped (136 s).
+
+## 4. Every benchmark scored again (29 November 2026, evening)
+
+Sections 1 to 3 were written before any benchmark recording was scored with the change. The rules
+for this step were written down first
+([prereg_2026-11-28.md](prereg_2026-11-28.md), amendment 12): every Pronunciada row of every table
+is computed again, the change is adopted whatever the direction, and the values before and after
+are stated. Scored at commit `775e90c` (package 1.1.6 plus this change), the 52 MB model and the
+full model, every recording from scratch: 22,870 learner-benchmark recordings per model (the 5,823
+L3HK ones on three rented machines, the rest on the laptop), the comparison with Azure on its
+cached responses, the ZIPA-alone comparison. The scoreboard tables were computed twice, once by the
+scripts in the checkout and once by the isolated suite (`bench.opt.suite`); the two agree on every
+value.
+
+### Headline figures
+
+| | before | after |
+|---|---|---|
+| learner benchmark: significantly better / no significant difference / significantly worse, of 163 | 118 / 45 / 0 | 118 / 45 / 0 |
+| the same per system (OpenPronounce, Azure, OpenPronounce distilled, Chivox, TonePerfect, Lingolix) | | identical |
+| overall score | 0.831 | 0.831 |
+| comparison with Azure, the scoreboard's five classes, of 84 | 55 / 18 / 0 / 11 / 0 | 55 / 18 / 0 / 11 / 0 |
+| rows of that comparison that changed class | | none |
+| against ZIPA alone: significantly ahead, of 60 | 50 | 50 |
+
+### How much moved underneath
+
+Stored outputs of the 52 MB model (any stored score of a recording differing by more than 0.0001):
+
+| test set | recordings | changed | largest change |
+|---|---|---|---|
+| L2FOC Italian | 505 | 43 | 0.047 (a word probability) |
+| OMPAL | 745 | 8 | 0.063 (a syllable's tone probability) |
+| L2-ARCTIC, Speech Accent Archive, speechocean762, L3HK German, L3HK Spanish | 7,914 | 1 each | 0.001 |
+| EpaDB, Heroico, L2FOC French, LeaP (both languages, both readings), L3HK French, SPLLOC2 (both forms) | 13,706 | 0 | |
+
+Tables (numbers that differ at all / by 0.001 or more, timings aside):
+
+| table | numbers | differ | by 0.001 or more |
+|---|---|---|---|
+| learner benchmark results | every row, every system | 28 | 4, all p-values of the 52 MB model against the full model on OMPAL |
+| English against Azure | 2,541 | 117 | 0 |
+| swap benchmark against Azure, ten languages | 3,380 | 228 | 5 (p-values and one interval bound; Russian near-swap AUC 0.915 to 0.914) |
+| OMPAL against Azure | 1,261 | 376 | 3 (tone-only AUC 0.855 to 0.856) |
+| Common Voice | 833 | 39 | 0 |
+| ZIPA alone | 1,172 | 147 | 0 |
+| contrast audit | 4,480 | 19 | 0 |
+| coaching tables (three), Japanese length | 481 | 0 | 0 |
+
+The share of benchmark audio with digital silence (section 3) is large, but the frames it changes
+rarely decide a score: the tone and stress models read the pitch of voiced speech, and the changed
+frames are the silent ones around it.
+
+One thing the re-scoring cleared up on the side: the full model's stored outputs for several sets
+dated from an earlier commit than the 52 MB model's. Both models' rows now come from one commit.
+No table value of the full model changed by 0.001 or more because of it.
+
+### Speed
+
+`bench.ondevice`, 200 speechocean762 recordings (3.4 s on average), the 52 MB model, the earlier
+method (`PRONUNCIADA_F0_FFT=1`) and the new one run back to back, twice, on a laptop that had just
+finished the re-scoring (load average 2.4 to 4.5):
+
+| threads | before (two runs) | after (two runs) | recorded figure |
+|---|---|---|---|
+| 4 | 57.0 ms, 56.0 ms | 60.8 ms, 62.1 ms | 60.8 ms |
+| 1 | 117.9 ms, 121.5 ms | 122.2 ms, 124.8 ms | 126.1 ms |
+
+About 4 to 5 ms more per sentence. Peak memory is unchanged (about 0.33 GB). The full model:
+56.4 ms (4 threads) and 105.4 ms (1 thread).
