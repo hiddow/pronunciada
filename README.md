@@ -160,6 +160,19 @@ Pronunciada does not retrain a speech model. [ZIPA](https://github.com/lingjzhu/
 
 Everything Pronunciada adds sits around ZIPA and comes to 36 MB. A dictionary and the sound rules of each language turn the text into the sounds a speaker should produce. A small adapter corrects ZIPA's habits in each language. For every expected sound, the scorer weighs three explanations: it was said, it was replaced by another sound, or it was dropped. Calibration models fitted on expert-scored speech turn that evidence into the probabilities you get back, and separate small models read tone, stress and length from ZIPA's inner layers.
 
+<details>
+<summary><b>Our breakthroughs</b></summary>
+<br>
+
+1. **The speech model is never retrained.** ZIPA runs exactly as its authors released it, with the same weights for all 10 languages. On the overall test of real learner speech it scores 0.621 on its own and 0.831 with Pronunciada around it.
+2. **The text side is rules, not a neural network.** A dictionary and the sound rules of each language say which sounds a sentence calls for and which alternatives a native speaker may use. Every expected sound can be traced to a dictionary entry or a rule.
+3. **Three explanations for every sound.** The standard method asks one question: how well does the expected sound fit? Pronunciada also asks whether another sound fits better and whether the sound is missing. The 0.621 above is ZIPA with the standard method.
+4. **Mistakes made on purpose.** Recordings of learners marked by experts exist for only a few languages. For the others, a native recording is scored against a text with one word changed, which gives a known mistake at a known place. That made it possible to fit and test all 10 languages.
+5. **Tone and stress from a model with no symbols for them.** ZIPA writes down sounds and nothing else. Small models read tone, stress and length from its inner layers and from the pitch of the voice.
+6. **A fifth of the size, the same scores.** The 260 MB speech model is stored in 52 MB by keeping its weights in 4 and 8 bits. The overall score is 0.831 for the small model and 0.830 for the full one.
+
+</details>
+
 The design is described in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## What it does not do
