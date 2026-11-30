@@ -35,11 +35,17 @@ a:hover{text-decoration-color:#000}
 
 /* top bar and buttons */
 .top{position:sticky;top:0;z-index:5;background:rgba(253,252,252,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule)}
-.top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:62px;display:flex;align-items:center;justify-content:space-between}
+.top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:62px;display:flex;align-items:center}
 .top .name img{height:17px;display:block}
-.nav{display:flex;align-items:center;gap:26px}
-.nav .link{font-size:14px;line-height:20px;color:var(--soft);text-decoration:none}
-.nav .link:hover{color:#000}
+.nav{display:flex;align-items:center;gap:28px;margin-left:44px}
+.nav .link{font-size:14.5px;line-height:20px;color:var(--soft);text-decoration:none;white-space:nowrap}
+.nav .link:hover,.nav .link[aria-current]{color:#000}
+.nav .link[aria-current]{font-weight:500}
+.acts{display:flex;gap:8px;margin-left:auto}
+.tabs{display:inline-flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:9999px;background:#f0edea;margin:0 0 64px}
+.tabs a{display:inline-flex;align-items:center;height:36px;padding:0 17px;border-radius:9999px;font-size:14.5px;line-height:1;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
+.tabs a:hover{color:#000}
+.tabs a[aria-current]{background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.08)}
 .pills{display:flex;gap:8px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:9999px;font-size:15px;line-height:1;font-weight:500;text-decoration:none;white-space:nowrap}
 .pill.small{height:36px;padding:0 15px;font-size:14px}
@@ -143,14 +149,15 @@ footer p{margin:0}
 @media (max-width:660px){
   body{font-size:16px;line-height:28px}
   main{padding:56px 20px 80px}
-  .top .in{padding:0 20px}
+  .top .in{height:auto;flex-wrap:wrap;padding:12px 20px 0}
+  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
+  .tabs{margin-bottom:44px}
   h1{font-size:40px;line-height:44px;margin-bottom:24px}
   h2{font-size:28px;line-height:33px;margin:80px 0 22px}
   p,ul,ol{margin-bottom:24px}
   .lead{font-size:18px;line-height:29px;margin-bottom:28px}
   .stats{grid-template-columns:1fr;gap:26px;margin-top:48px}
   .stats b{font-size:44px;line-height:48px}
-  .nav .link{display:none}
   .langs{padding:30px 24px 26px;border-radius:14px;margin:36px 0}
   .langs ul{font-size:26px;line-height:38px;gap:4px 22px}
   .langs li:lang(zh),.langs li:lang(ja),.langs li:lang(ko){font-size:24px}
@@ -277,15 +284,13 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 </style>
 </head>
 <body>
+<!-- gen:top -->
 <header class="top"><div class="in">
-  <a class="name" href="./" aria-label="Pronunciada"><img src="assets/logo-light.svg" alt="Pronunciada"></a>
-  <nav class="nav">
-    <a class="link" href="benchmarks/">Benchmarks</a>
-    <a class="link" href="#how">How it works</a>
-    <a class="link" href="#start">Get started</a>
-    <a class="pill small dark" href="https://github.com/moglearn/pronunciada">GitHub</a>
-  </nav>
+  <a class="name" href="./" aria-label="Pronunciada, home"><img src="assets/logo-light.svg" alt="Pronunciada"></a>
+  <nav class="nav" aria-label="Site"><a class="link" href="benchmarks/">Benchmarks</a><a class="link" href="samples/">Samples</a><a class="link" href="docs/">Docs</a></nav>
+  <div class="acts"><a class="pill small light" href="https://github.com/moglearn/pronunciada">GitHub</a><a class="pill small dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it</a></div>
 </div></header>
+<!-- /gen:top -->
 
 <main>
 <section class="hero">
@@ -422,21 +427,24 @@ result.coaching()          <span class="c"># what to fix, most important first</
   <div><dt>Contributing</dt><dd>Issues and pull requests are welcome on <a href="https://github.com/moglearn/pronunciada">GitHub</a>. See <a href="https://github.com/moglearn/pronunciada/blob/main/.github/CONTRIBUTING.md">CONTRIBUTING.md</a>.</dd></div>
 </dl>
 
+<!-- gen:footer -->
 <footer>
   <div class="f-top">
     <img src="assets/logo-light.svg" alt="Pronunciada" height="17">
-    <nav>
+    <nav aria-label="Footer">
+      <a href="benchmarks/">Benchmarks</a>
+      <a href="samples/">Samples</a>
+      <a href="docs/">Docs</a>
+      <a href="https://pronunciada-demo.cada-develop.workers.dev/">Browser demo</a>
       <a href="https://github.com/moglearn/pronunciada">GitHub</a>
       <a href="https://pypi.org/project/pronunciada/">PyPI</a>
-      <a href="https://huggingface.co/spaces/kimitonatsu/pronunciada">Hugging Face</a>
-      <a href="benchmarks/">Benchmarks</a>
-      <a href="https://github.com/moglearn/pronunciada/blob/main/results/SCOREBOARD.md">Scoreboard</a>
-      <a href="https://github.com/moglearn/pronunciada/blob/main/docs/DESIGN.md">Design</a>
+      <a href="https://huggingface.co/kimitonatsu/pronunciada">Hugging Face</a>
       <a href="https://github.com/moglearn/pronunciada/blob/main/LICENSE">License</a>
     </nav>
   </div>
-  <p>Code under Apache-2.0. ZIPA and the sample recordings (speechocean762, OMPAL, FLEURS) are licensed under CC BY 4.0. Azure is a trademark of Microsoft. This project is not affiliated with or endorsed by Microsoft.</p>
+  <p>Code under Apache-2.0. ZIPA and the sample recordings (speechocean762, OMPAL, FLEURS) are licensed under CC BY 4.0. Azure is a trademark of Microsoft. OpenPronounce, Lingolix, TonePerfect and Chivox are the names of their owners' products. This project is not affiliated with or endorsed by any of them.</p>
 </footer>
+<!-- /gen:footer -->
 </main>
 <script>
 (function(){
