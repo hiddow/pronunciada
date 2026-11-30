@@ -27,15 +27,17 @@ ICON = {
     "stars": "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z",
     "forks": "M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z",
 }
-# The page asks GitHub for the current counts once per visit and keeps the built-in ones if that fails.
+# Every page load asks GitHub for the current counts (at most once in two minutes per visitor) and keeps the last ones if that fails.
 GH_JS = ("(function(){var el=document.querySelector('.gh');if(!el||!window.fetch)return;"
          "function fmt(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\\.0$/,'')+'k':String(n);}"
          "function show(d){['stars','forks'].forEach(function(k){var n=el.querySelector('[data-gh=\"'+k+'\"] b');"
-         "if(n&&typeof d[k]==='number')n.textContent=fmt(d[k]);});}"
-         "try{var c=JSON.parse(sessionStorage.getItem('gh')||'null');if(c){show(c);return;}}catch(e){}"
+         "if(n&&typeof d[k]==='number')n.textContent=fmt(d[k]);});"
+         "el.setAttribute('aria-label','Pronunciada on GitHub: '+d.stars+' stars, '+d.forks+' forks');}"
+         "var c=null;try{c=JSON.parse(localStorage.getItem('gh')||'null');}catch(e){}"
+         "if(c){show(c);if(Date.now()-c.t<120000)return;}"
          f"fetch('{REPO_API}').then(function(r){{return r.ok?r.json():null;}}).then(function(j){{if(!j)return;"
-         "var d={stars:j.stargazers_count,forks:j.forks_count};show(d);"
-         "try{sessionStorage.setItem('gh',JSON.stringify(d));}catch(e){}}).catch(function(){});})();")
+         "var d={stars:j.stargazers_count,forks:j.forks_count,t:Date.now()};show(d);"
+         "try{localStorage.setItem('gh',JSON.stringify(d));}catch(e){}}).catch(function(){});})();")
 _counts: dict | None = None
 
 
@@ -83,7 +85,7 @@ def top(prefix: str = "", active: str = "") -> str:
 def footer(prefix: str = "") -> str:
     return f"""<footer>
   <div class="f-top">
-    <img src="{prefix}assets/logo-light.svg" alt="Pronunciada" height="19">
+    <img src="{prefix}assets/logo-light.svg" alt="Pronunciada" height="17">
     <nav aria-label="Footer">
       <a href="{prefix}benchmarks/">Benchmarks</a>
       <a href="{prefix}samples/">Samples</a>
