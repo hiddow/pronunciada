@@ -207,6 +207,7 @@ h1{font-size:76px;line-height:78px;letter-spacing:-.04em;max-width:21ch;margin:0
 .nb{white-space:nowrap}
 h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 .hero .lead{max-width:640px;font-size:22px;line-height:34px}
+@media (min-width:661px){.hero h1{font-size:min(76px,calc((100vw - 40px)/13.3));line-height:1.03;max-width:none}}          /* always two lines: the second needs 12.94 em */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
 .two .chart{display:flex;flex-direction:column}
 .two .chart .ch-foot{margin-top:auto}
@@ -340,12 +341,10 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 <main>
 <section class="hero">
-<p class="crumb">Open source · Apache-2.0</p>
-<h1><span class="nb">State-of-the-art</span> pronunciation assessment in a <span class="nb">52 MB</span> model.</h1>
-<p class="lead">Pronunciada scores each sound, each word and the whole sentence a language learner says. It works in 10 languages and runs on the learner's own device. On recordings of real learners it was <a href="benchmarks/">significantly better than Azure and four other systems in 119 comparisons and worse in none</a>.</p>
+<h1><span class="nb">State-of-the-art</span> pronunciation assessment <span class="nb">in a 52 MB model.</span></h1>
+<p class="lead">Pronunciada scores each sound, each word and the whole sentence a language learner says, on the learner's own device.</p>
 <div class="pills">
   <a class="pill dark" href="https://pronunciada-demo.cada-develop.workers.dev/">Try it in your browser</a>
-  <a class="pill light" href="https://github.com/moglearn/pronunciada">Source on GitHub</a>
   <button class="pill light copy" type="button" data-copy="pip install pronunciada" aria-label="Copy the install command: pip install pronunciada"><code>pip install pronunciada</code><svg class="i-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.2"/></svg><svg class="i-done" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg><span class="sr" aria-live="polite"></span></button>
 </div>
 <!-- gen:hero-wave -->
