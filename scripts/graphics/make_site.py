@@ -235,6 +235,92 @@ def figure_runs() -> str:
             + "".join(f"<div><b>{n}</b><span>{label}</span></div>" for n, label in cells) + "</div>")
 
 
+def hero_wave() -> str:
+    """The opener: the learner recording as a waveform cut at its word boundaries, each word with its probability.
+    Real output (site/samples/en-learner-1). Two sizes are drawn, for wide and for narrow screens; the page's script
+    plays the recording and moves the clip rectangle of each."""
+    import numpy as np
+    import soundfile as sf
+
+    sample = ROOT / "site/samples/en-learner-1"
+    words = json.loads(sample.with_suffix(".json").read_text(encoding="utf-8"))["result"]["words"]
+    audio, sr = sf.read(str(sample.with_suffix(".mp3")), dtype="float32", always_2d=True)
+    mono = audio.mean(axis=1)
+    t0, t1 = words[0]["start"] - 0.10, words[-1]["end"] + 0.10
+
+    def svg(width: int, height: int, fw: float, fp: float, bar: float, gap: float, cls: str) -> str:
+        n = int(width // (bar + gap))
+        edges = np.linspace(t0, t1, n + 1)
+        level = np.array([np.abs(mono[int(a * sr):max(int(b * sr), int(a * sr) + 1)]).max() for a, b in zip(edges, edges[1:])])
+        level = (level / level.max()) ** 0.7
+        px = lambda t: (t - t0) / (t1 - t0) * n * (bar + gap)
+        top, bot = fw + 22, fp + 20
+        H = top + height + bot
+        bounds = [px(t0)] + [px((a["end"] + b["start"]) / 2) for a, b in zip(words, words[1:])] + [px(t1)]
+        centre = [(x0 + x1) / 2 for x0, x1 in zip(bounds, bounds[1:])]
+        gapmin = fp * 3.3
+        num = list(centre)
+        for i in range(1, len(num)):
+            num[i] = max(num[i], num[i - 1] + gapmin)
+        for i in range(len(num) - 2, -1, -1):
+            if words[i + 1]["prob"] < 0.5 <= words[i]["prob"]:
+                num[i] = min(num[i], bounds[i + 1] - fp * 1.4 - 6)
+            num[i] = min(num[i], num[i + 1] - gapmin)
+        o = [f'<svg class="{cls}" viewBox="0 0 {width} {H:.0f}" role="img" aria-label="The waveform of a learner saying: It was a beautiful day for a float. '
+             f'Each word has the probability that a rater accepts it; float gets {words[-1]["prob"]:.2f}.">']
+        for w, x0, x1 in zip(words, bounds, bounds[1:]):
+            if w["prob"] < 0.5:
+                o.append(f'<rect x="{x0 + 2:.1f}" y="0" width="{x1 - x0 - 4:.1f}" height="{H:.0f}" rx="8" fill="rgba(4,6,10,.62)"/>')
+        for w, cx, nx in zip(words, centre, num):
+            low = w["prob"] < 0.5
+            o.append(f'<text x="{cx:.1f}" y="{fw + 2:.1f}" text-anchor="middle" font-size="{fw}" class="hw-w" data-s="{w["start"]:.2f}" data-e="{w["end"]:.2f}">{w["text"]}</text>')
+            o.append(f'<text x="{nx:.1f}" y="{top + height + fp + 10:.1f}" text-anchor="middle" font-size="{fp}" class="hw-p{" low" if low else ""}">{w["prob"]:.2f}</text>')
+        for x in bounds[1:-1]:
+            o.append(f'<line x1="{x:.1f}" y1="{top - 2:.1f}" x2="{x:.1f}" y2="{top + height + 2:.1f}" stroke="rgba(255,255,255,.2)" stroke-width="1"/>')
+        mid = top + height / 2
+        bars = "".join(f'<rect x="{i * (bar + gap):.1f}" y="{mid - max(2.0, v * (height - 8)) / 2:.1f}" width="{bar}" height="{max(2.0, v * (height - 8)):.1f}" rx="{bar / 2}"/>'
+                       for i, v in enumerate(level))
+        cid = f"hw-{cls}"
+        o.append(f'<g fill="#fff" opacity=".34">{bars}</g><clipPath id="{cid}"><rect class="hw-clip" x="0" y="0" width="{width}" height="{H:.0f}" data-w="{width}"/></clipPath>'
+                 f'<g fill="#fff" clip-path="url(#{cid})">{bars}</g></svg>')
+        return "".join(o)
+
+    play = ('<button class="pill light hw-play" type="button"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 1.2v9.6L10.6 6z"/></svg>'
+            '<span>Hear the recording</span></button>')
+    return (f'<div class="hero-card" data-src="samples/en-learner-1.mp3" data-t0="{t0:.3f}" data-t1="{t1:.3f}">'
+            f'{svg(900, 170, 21, 14, 3, 3, "wide")}{svg(430, 110, 14, 10.5, 2, 2, "narrow")}'
+            f'<div class="hw-foot">{play}<p>A learner from the speechocean762 test set. Under each word: the probability that a human rater accepts it.</p></div></div>')
+
+
+def runs() -> str:
+    """Where it runs: the same three figures as the README's card, as page text on the gradient."""
+    quiet = json.loads((COST / "quiet/pronunciada-q4__t4.json").read_text(encoding="utf-8"))
+    cells = [(f"{round(quiet['p50_s'] * 1000)}<small> ms</small>", "per sentence on a laptop CPU"),
+             (f"{IPHONE_TIMES_REAL_TIME}<small> ×</small>", "faster than real time on an iPhone, in the browser"),
+             ("0<small> bytes</small>", "of audio leave the device")]
+    return '<div class="runs">' + "".join(f"<div><b>{n}</b><span>{label}</span></div>" for n, label in cells) + "</div>"
+
+
+def chart_cost() -> str:
+    """What each open system needs to run: size on disk, memory, time per sentence (bench.ondevice, 4 threads)."""
+    files = [("Pronunciada", "quiet/pronunciada-q4__t4.json"), ("OpenPronounce distilled", "quiet/openpronounce-student__t4.json"),
+             ("OpenPronounce", "rerun/openpronounce-default__t4.json")]
+    rows = []
+    for name, f in files:
+        j = json.loads((COST / f).read_text(encoding="utf-8"))
+        rows.append((name, j["weights_mb"], j["peak_rss_mb"], j["p50_s"] * 1000))
+    cols = (("Size on disk", 1, lambda v: f"{v:,.0f} MB"), ("Memory", 2, lambda v: f"{v / 1000:.2f} GB"), ("Time per sentence", 3, lambda v: f"{v:,.0f} ms"))
+    out = ['<div class="cost-h"><span></span>' + "".join(f"<span>{c[0]}</span>" for c in cols) + "</div>"]
+    for r in rows:
+        own = " own" if r[0] == "Pronunciada" else ""
+        cells = "".join(f'<span class="cost-c"><span class="ch-track"><i style="width:{max(3.0, r[k] / max(x[k] for x in rows) * 100):.1f}%"></i></span><b>{fmt(r[k])}</b></span>'
+                        for _, k, fmt in cols)
+        out.append(f'<div class="cost-r{own}"><span class="cost-n">{r[0]}</span>{cells}</div>')
+    return ('<figure class="chart cost"><div class="ch-head"><figcaption>What each open system needs to run</figcaption></div>' + "".join(out)
+            + '<p class="ch-foot">Lower is better. The first 200 speechocean762 test sentences, 3.4 seconds on average, on an Apple M3 Pro with four CPU threads. '
+            'Size on disk is everything the system loads. Cloud services are not shown.</p></figure>')
+
+
 def figure_stats() -> str:
     """The key figures as one strip."""
     rows = tally()
@@ -267,7 +353,7 @@ def readme_images() -> None:
     render(card_html, ROOT / "docs/assets/languages.jpg", 920, height_of(card_html, 920))
 
 
-BLOCKS = {"stats": stats, "figure-word": figure_word, "chart-systems": chart_systems, "chart-headtohead": chart_headtohead, "chart-tally": chart_tally, "chart-azure": chart_azure, "chart-speed": chart_speed, "chart-zipa": chart_zipa}
+BLOCKS = {"stats": stats, "hero-wave": hero_wave, "chart-systems": chart_systems, "chart-headtohead": chart_headtohead, "chart-tally": chart_tally, "runs": runs, "chart-cost": chart_cost, "chart-speed": chart_speed}
 
 
 if __name__ == "__main__":
