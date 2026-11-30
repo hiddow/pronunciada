@@ -5,7 +5,6 @@
 <h1 align="center">Pronunciada</h1>
 
 <p align="center">
-  State-of-the-art pronunciation assessment in a 52 MB model.<br>
   Open source · 10 languages · runs on the device
 </p>
 
@@ -49,7 +48,7 @@ Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, 
 Taken together, Pronunciada's overall score is significantly higher than every other system's. Each row compares the two on the tests both of them ran.
 
 | Compared with | Pronunciada | Other system |
-| --- | --- | --- |
+| --- | ---: | ---: |
 | OpenPronounce | **0.845** | 0.674 |
 | OpenPronounce distilled | **0.854** | 0.828 |
 | Azure | **0.788** | 0.681 |
@@ -76,7 +75,7 @@ A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU thread
 OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
 | | Size on disk | Memory | Time per sentence |
-| --- | --- | --- | --- |
+| --- | ---: | ---: | ---: |
 | **Pronunciada** | **90 MB** | **0.33 GB** | **61 ms** |
 | OpenPronounce distilled | 396 MB | 1.43 GB | 131 ms |
 | OpenPronounce | 2,603 MB | 3.88 GB | 707 ms |
@@ -165,11 +164,25 @@ scorer = Scorer("zh")                    # precision="fp32" loads the full 260 M
 result = scorer.score("clip.wav", "我家有四口人")
 ```
 
-Besides the probabilities, a result has the timing of every sound and word, fluency and completeness scores, how native the speaker sounds (`result.nativeness`), the tone heard on each Mandarin syllable and a score for each Mandarin character, and warnings when a recording is clipped, noisy or mostly silence. `result.coaching()` lists the detected errors, and `pronunciada.tips.tips()` turns them into short advice for the learner ([docs/COACHING.md](docs/COACHING.md)). `result.contrast(word, sound, against="i")` checks whether the speaker said the expected sound or the named one. A minimal-pair drill such as "ship" and "sheep" needs that check ([results](results/sound_feedback_2026-12.md)). [docs/PRACTICE_LOOP.md](docs/PRACTICE_LOOP.md) shows how to build practice on top of the scores. It finds the weakest sound, plays the learner's word next to a model recording and scores the retry. The `strictness` setting, from 0 to 1, makes every score more lenient or more strict.
+A result also has:
+
+- the timing of every sound and word
+- fluency and completeness scores
+- how native the speaker sounds (`result.nativeness`)
+- for Mandarin, the tone heard on each syllable and a score for each character
+- warnings when a recording is clipped, noisy or mostly silence
+
+More calls build on the same result:
+
+- `result.coaching()` lists the detected errors, and `pronunciada.tips.tips()` turns them into short advice for the learner ([docs/COACHING.md](docs/COACHING.md)).
+- `result.contrast(word, sound, against="i")` checks whether the speaker said the expected sound or the named one. A minimal-pair drill such as "ship" and "sheep" needs that check ([results](results/sound_feedback_2026-12.md)).
+- [docs/PRACTICE_LOOP.md](docs/PRACTICE_LOOP.md) shows how to build practice on top of the scores. It finds the weakest sound, plays the learner's word next to a model recording and scores the retry.
+
+The `strictness` setting, from 0 to 1, makes every score more lenient or more strict.
 
 Pronunciada also runs outside Python:
 
-| | | |
+| Where | How | Docs |
 | --- | --- | --- |
 | Command line | `pronunciada check clip.wav "Buenos días" --lang es` | [docs/CLI.md](docs/CLI.md) |
 | Local HTTP server | `pronunciada serve --port 8765` | [docs/SERVER.md](docs/SERVER.md) |
