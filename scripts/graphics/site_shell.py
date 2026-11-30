@@ -15,7 +15,7 @@ HOME = ROOT / "site/index.html"
 GITHUB = "https://github.com/moglearn/pronunciada"
 DEMO = "https://pronunciada-demo.cada-develop.workers.dev/"
 SITE = "https://pronunciada.dev/"
-PAGES = (("benchmarks", "Benchmarks", "benchmarks/"), ("samples", "Samples", "samples/"), ("docs", "Docs", "docs/"))
+PAGES = (("benchmarks", "Benchmarks", "benchmarks/"), ("samples", "Samples", "samples/"), ("demo", "Demo", DEMO), ("docs", "Docs", "docs/"))
 esc = html.escape
 CURRENT = ' aria-current="page"'
 
@@ -71,21 +71,25 @@ def github_button() -> str:
             f'<span class="gh-n gh-forks" data-gh="forks">{icon("forks", 9)}<b>{short(c["forks"])}</b></span></span></a>')
 
 
-def top(prefix: str = "", active: str = "") -> str:
-    """The top bar. prefix: the way back to the site root ("" on the home page, "../" one level down)."""
-    links = "".join(f'<a class="link" href="{prefix}{href}"{CURRENT if key == active else ""}>{name}</a>'
+def top(prefix: str = "", active: str = "", art: str | None = None) -> str:
+    """The top bar. prefix: the way back to the site root ("" on the home page, "../" one level down, or the
+    site's full address on a page that lives elsewhere). art: where that page keeps the logo, if not on the site."""
+    art = f"{prefix}assets/" if art is None else art
+    links = "".join(f'<a class="link" href="{href if href.startswith("http") else prefix + href}"{CURRENT if key == active else ""}>{name}</a>'
                     for key, name, href in PAGES)
+    cta = "" if active == "demo" else f'<a class="pill small dark" href="{DEMO}">Try it</a>'
     return (f'<header class="top"><div class="in">\n'
-            f'  <a class="name" href="{prefix or "./"}" aria-label="Pronunciada, home"><img src="{prefix}assets/logo-light.svg" alt="Pronunciada"></a>\n'
+            f'  <a class="name" href="{prefix or "./"}" aria-label="Pronunciada, home"><img src="{art}logo-light.svg" alt="Pronunciada"></a>\n'
             f'  <nav class="nav" aria-label="Site">{links}</nav>\n'
-            f'  <div class="acts">{github_button()}<a class="pill small dark" href="{DEMO}">Try it</a></div>\n'
+            f'  <div class="acts">{github_button()}{cta}</div>\n'
             f'</div></header>\n<script>{GH_JS}</script>')
 
 
-def footer(prefix: str = "") -> str:
+def footer(prefix: str = "", art: str | None = None) -> str:
+    art = f"{prefix}assets/" if art is None else art
     return f"""<footer>
   <div class="f-top">
-    <img src="{prefix}assets/logo-light.svg" alt="Pronunciada" height="17">
+    <img src="{art}logo-light.svg" alt="Pronunciada" height="17">
     <nav aria-label="Footer">
       <a href="{prefix}benchmarks/">Benchmarks</a>
       <a href="{prefix}samples/">Samples</a>
@@ -102,13 +106,23 @@ def footer(prefix: str = "") -> str:
 
 
 def shell(*, path: str, title: str, desc: str, body: str, active: str = "", css: str = "", script: str = "",
-          main_class: str = "", kind: str = "article") -> str:
-    """A whole page. path: its address under the site root, ending in "/" ("benchmarks/", "benchmarks/method/")."""
-    depth = path.count("/")
-    prefix = "../" * depth
+          main_class: str = "", kind: str = "article", elsewhere: str | None = None, tail: str = "") -> str:
+    """A whole page. path: its address under the site root, ending in "/" ("benchmarks/", "benchmarks/method/").
+    elsewhere: the full address of a page that is not served from the site (the demo); its links to the site are
+    then absolute and its logo and gradient come from its own art/ folder. tail: markup placed before </body>."""
+    if elsewhere:
+        prefix, art, url = SITE, "art/", elsewhere
+    else:
+        prefix = "../" * path.count("/")
+        art, url = f"{prefix}assets/", f"{SITE}{path}"
     home = HOME.read_text(encoding="utf-8")
-    base = re.search(r"<style>(.*?)</style>", home, re.S).group(1).replace("url(assets/", f"url({prefix}assets/")
+    base = re.search(r"<style>(.*?)</style>", home, re.S).group(1).replace("url(assets/", f"url({art}")
     fonts = "\n".join(re.findall(r'<link[^>]+fonts\.g[^>]+>', home))
+    icons = (f'<link rel="icon" href="{art}favicon.svg" type="image/svg+xml">' if elsewhere else
+             f'<link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">\n'
+             f'<link rel="icon" href="{prefix}assets/icon-192.png" type="image/png" sizes="192x192">\n'
+             f'<link rel="icon" href="/favicon.ico" sizes="48x48">\n'
+             f'<link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png">')
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -119,25 +133,22 @@ def shell(*, path: str, title: str, desc: str, body: str, active: str = "", css:
 <meta property="og:title" content="{esc(title)} · Pronunciada">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:type" content="{kind}">
-<meta property="og:url" content="{SITE}{path}">
+<meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}assets/social-52mb.jpg">
-<link rel="canonical" href="{SITE}{path}">
+<link rel="canonical" href="{url}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="{prefix}assets/icon-192.png" type="image/png" sizes="192x192">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="apple-touch-icon" href="{prefix}assets/apple-touch-icon.png">
+{icons}
 {fonts}
 <style>{base}{css}</style>
 </head>
 <body>
-{top(prefix, active)}
+{top(prefix, active, art if elsewhere else None)}
 
 <main{f' class="{main_class}"' if main_class else ""}>
 {body}
-{footer(prefix)}
+{footer(prefix, art if elsewhere else None)}
 </main>
-{f"<script>{script}</script>" if script else ""}
+{f"<script>{script}</script>" if script else ""}{tail}
 </body>
 </html>
 """

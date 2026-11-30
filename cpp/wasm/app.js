@@ -28,6 +28,8 @@ const state = {
   session: null,      // its session of the speech model (shared by all languages)
   triedThreads: false,
   threads: 1,
+  wave: null,         // {t0, t1, N} of the drawn waveform
+  shown: null,        // {r, k}: the result and the word whose sounds are listed
 };
 
 // The threaded build needs SharedArrayBuffer, which browsers give only to a
@@ -109,7 +111,6 @@ async function start() {
   const langs = el('langs');
   for (const L of state.data.languages) {
     const b = document.createElement('button');
-    b.className = 'pill light';
     b.textContent = L.name;
     b.lang = L.lang;
     b.setAttribute('aria-pressed', 'false');
@@ -220,7 +221,6 @@ function renderChoices() {
   };
   L.sentences.forEach((s, k) => {
     const b = document.createElement('button');
-    b.className = 'pill light';
     b.textContent = String(k + 1);
     b.setAttribute('aria-label', 'Sentence ' + (k + 1));
     b.setAttribute('aria-pressed', String(k === state.sentence));
@@ -229,7 +229,6 @@ function renderChoices() {
   });
   if (state.typed) {
     const b = document.createElement('button');
-    b.className = 'pill light';
     b.textContent = 'Yours';
     b.setAttribute('aria-pressed', String(state.sentence === -1));
     b.onclick = () => choose(-1);
@@ -379,6 +378,7 @@ async function score() {
       sc.appendChild(d);
     }
   }
+  drawWave(r);
   const words = el('words');
   words.textContent = '';
   let weakest = 0;
@@ -398,8 +398,76 @@ async function score() {
   showWord(r, weakest);
 }
 
+// The recording as bars, from just before the first sound to just after the last one.
+function drawWave(r) {
+  const svg = el('wave');
+  svg.textContent = '';
+  state.wave = null;
+  const phones = r.words.flatMap((w) => w.phones);
+  if (!phones.length) return;
+  const N = 150, H = 110, sr = 16000;
+  const t0 = Math.max(0, phones[0].start - 0.1);
+  const t1 = Math.min(state.samples.length / sr, phones[phones.length - 1].end + 0.1);
+  const level = [];
+  let peak = 1e-6;
+  for (let i = 0; i < N; i++) {
+    const a = Math.floor((t0 + (t1 - t0) * i / N) * sr);
+    const b = Math.max(a + 1, Math.floor((t0 + (t1 - t0) * (i + 1) / N) * sr));
+    let m = 0;
+    for (let k = a; k < b && k < state.samples.length; k++) m = Math.max(m, Math.abs(state.samples[k]));
+    level.push(m);
+    peak = Math.max(peak, m);
+  }
+  svg.setAttribute('viewBox', `0 0 ${N * 6} ${H}`);
+  for (let i = 0; i < N; i++) {
+    const h = Math.max(3, Math.pow(level[i] / peak, 0.7) * H);
+    const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bar.setAttribute('x', i * 6);
+    bar.setAttribute('y', (H - h) / 2);
+    bar.setAttribute('width', 3);
+    bar.setAttribute('height', h);
+    bar.setAttribute('rx', 1.5);
+    svg.appendChild(bar);
+  }
+  state.wave = {t0, t1, N};
+}
+
+// when a word was said: from its first sound to its last
+function span(w) {
+  return w.phones.length ? [w.phones[0].start, w.phones[w.phones.length - 1].end] : null;
+}
+
+let player = null;
+el('playword').onclick = () => {
+  const shown = state.shown;
+  const at = shown && span(shown.r.words[shown.k]);
+  if (!at || !state.samples) return;
+  const a = Math.max(0, Math.floor((at[0] - 0.12) * 16000));
+  const b = Math.min(state.samples.length, Math.ceil((at[1] + 0.12) * 16000));
+  if (b <= a) return;
+  player = player || new (window.AudioContext || window.webkitAudioContext)();
+  const buffer = player.createBuffer(1, b - a, 16000);
+  buffer.copyToChannel(state.samples.subarray(a, b), 0);
+  const source = player.createBufferSource();
+  source.buffer = buffer;
+  source.connect(player.destination);
+  source.start();
+};
+
 function showWord(r, k) {
   [...el('words').children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
+  state.shown = {r, k};
+  el('wordname').textContent = r.words[k].text;
+  el('wordname').lang = state.lang;
+  const at = span(r.words[k]);
+  el('playword').hidden = !at;
+  if (state.wave) {
+    const {t0, t1, N} = state.wave;
+    [...el('wave').children].forEach((bar, i) => {
+      const t = t0 + (t1 - t0) * (i + 0.5) / N;
+      bar.classList.toggle('on', !!at && t >= at[0] && t <= at[1]);
+    });
+  }
   const body = el('sounds');
   body.textContent = '';
   for (const p of r.words[k].phones) {
@@ -472,16 +540,18 @@ el('measure').onclick = async () => {
       ['Processor threads', navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : 'not reported'],
       ['Browser', navigator.userAgent],
     ];
-    const dl = el('facts');
+    const dl = el('measured');
     dl.textContent = '';
     for (const [k, v] of facts) {
+      const row = document.createElement('div');
       const dt = document.createElement('dt');
       dt.textContent = k;
       const dd = document.createElement('dd');
       dd.textContent = v;
-      dl.append(dt, dd);
+      row.append(dt, dd);
+      dl.appendChild(row);
     }
-    el('measured').hidden = false;
+    dl.hidden = false;
     status('Measured.');
   } catch (e) {
     status('The measurement failed: ' + e.message);
