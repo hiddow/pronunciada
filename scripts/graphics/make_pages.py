@@ -218,8 +218,7 @@ def samples_page() -> str:
     below = sum(w["prob"] < 0.5 for r in natives for w in r["words"])
     total = sum(len(r["words"]) for r in natives)
     assert below == 0, "a native word is below 0.5: rewrite the heading"
-    body = f"""<p class="crumb">Samples</p>
-<h1>Nine recordings and the scores they got.</h1>
+    body = f"""<h1>Samples</h1>
 <p class="lead">Each recording comes from the test part of a public corpus. The number under each word is the probability Pronunciada returned for it. Press play and the words light up as they are said.</p>
 
 <h2>What Pronunciada returned and what the experts marked</h2>
@@ -329,8 +328,7 @@ def docs_page() -> str:
     for _, _, path in GUIDES:
         assert (ROOT / path).exists(), path
     guides = "".join(f'<a href="{GITHUB}/blob/main/{path}"><b>{name}</b><span>{what}</span></a>' for name, what, path in GUIDES)
-    body = f"""<p class="crumb">Docs</p>
-<h1>Install it and score a recording.</h1>
+    body = f"""<h1>Docs</h1>
 <p class="lead">Pronunciada is a Python package that needs no account and no key. The 52 MB model is downloaded the first time you score something. Scoring runs on your machine and no recording leaves it.</p>
 
 <pre>pip install pronunciada</pre>
