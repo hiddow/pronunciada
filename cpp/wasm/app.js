@@ -110,13 +110,13 @@ async function start() {
   state.data = await (await fetch('sentences.json')).json();
   const langs = el('langs');
   for (const L of state.data.languages) {
-    const b = document.createElement('button');
-    b.textContent = L.name;
-    b.lang = L.lang;
-    b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => chooseLanguage(L.lang);
-    langs.appendChild(b);
+    const o = document.createElement('option');
+    o.value = L.lang;
+    o.textContent = L.name;
+    o.lang = L.lang;
+    langs.appendChild(o);
   }
+  langs.onchange = () => chooseLanguage(langs.value);
   const guess = (navigator.language || 'en').slice(0, 2);
   const first = state.data.languages.find((L) => L.lang === guess) ? guess : 'en';
   // the first visit downloads the model only after a click (phones on mobile data)
@@ -157,7 +157,7 @@ async function chooseLanguage(lang) {
   state.typed = null;
   el('typedtext').value = '';
   el('typedtext').lang = lang;
-  for (const b of el('langs').children) b.setAttribute('aria-pressed', String(b.lang === lang));
+  el('langs').value = lang;
   renderChoices();
   el('result').hidden = true;
   if (!state.consented) {
@@ -372,9 +372,14 @@ async function score() {
   if (r.scores) {
     for (const [k, name] of [['accuracy', 'Accuracy'], ['fluency', 'Fluency'], ['prosodic', 'Prosody'], ['total', 'Total']]) {
       const d = document.createElement('div');
+      d.className = 'kpi';
+      const label = document.createElement('span');
+      label.textContent = name;
       const b = document.createElement('b');
       b.textContent = (r.scores[k] * 10).toFixed(1);
-      d.append(b, name + ' (0 to 10)');
+      const unit = document.createElement('small');
+      unit.textContent = 'out of 10';
+      d.append(label, b, unit);
       sc.appendChild(d);
     }
   }
@@ -473,11 +478,23 @@ function showWord(r, k) {
   for (const p of r.words[k].phones) {
     const tr = document.createElement('tr');
     // the exact sound heard is not shown (only the two-sound check may be, once it is ported)
-    const cells = [[p.ipa, 'ipa'], [pct(p.prob), 'num'], [p.start.toFixed(2) + ' s', 'num'], [p.end.toFixed(2) + ' s', 'num']];
+    const cells = [[p.ipa, 'ipa'], [pct(p.prob), 'prob'], [p.start.toFixed(2) + ' s', 'num'], [p.end.toFixed(2) + ' s', 'num']];
     for (const [text, cls] of cells) {
       const td = document.createElement('td');
-      td.textContent = text;
       td.className = cls;
+      if (cls === 'prob') {
+        // the probability as a short bar and a figure
+        const track = document.createElement('span');
+        track.className = 'pbar';
+        const fill = document.createElement('i');
+        fill.style.width = Math.round(p.prob * 100) + '%';
+        track.appendChild(fill);
+        const figure = document.createElement('span');
+        figure.textContent = text;
+        td.append(track, figure);
+      } else {
+        td.textContent = text;
+      }
       tr.appendChild(td);
     }
     body.appendChild(tr);
