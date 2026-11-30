@@ -99,8 +99,10 @@ rejected vs accepted clips): `ours:accuracy` 0.714 → 0.707, `ours:word_mean` 0
 `ours:word_min` 0.735 → 0.734. The primary score (0.766) and zh-TW do not move. 42 of the 193
 rejected zh-CN test clips are one-character prompts (Common Voice's single-word recordings) against
 1 of the 193 accepted ones, so raising the tone probability of one-character prompts raises the
-rejected side. Neither the README nor the site quotes these three numbers. The `cv_real.md` on this
-branch is left at the published values; the re-run would change those three cells.
+rejected side. Neither the README nor the site quotes these three numbers. The maintainer accepted
+the dip on 30 November 2026; `results/cv_real.md` and `results/tables/cv_real.json` on this branch
+carry the three new cells (only the zh-CN Test A results were replaced, from the branch run; the
+file's code fingerprint still names the last full run).
 
 Scripts and data for this note: `~/.cache/pronunciada/issue12/` (tools/, cv/manifest.jsonl,
 notes/prereg.md).
