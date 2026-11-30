@@ -97,34 +97,39 @@ PANELS = [
 LOCAL = (MAIN, FULL, OPD, OP, ZIPA)
 
 
-SIZE_ROWS = ((MAIN, "Pronunciada", "default 52 MB model"), (FULL, "Pronunciada", "full model"), (ZIPA, "ZIPA alone", "the speech model, without Pronunciada"),
-             (OPD, "OpenPronounce", "distilled English model"), (OP, "OpenPronounce", "default mode"), (AZ, "Azure", "cloud service"),
-             (LX, "Lingolix", "cloud service"))
+RANKED = (MAIN, FULL, ZIPA, OPD, OP, AZ, LX, TP)
 
 
 def chart_size() -> str:
-    """Size on disk next to the score on four English tests: one row per system, one thin bar per test."""
-    rows = [find(*key) for _, _, key in PANELS]
-    top = [max(v for v in (val(r, s) for s, _, _ in SIZE_ROWS) if v is not None) for r in rows]
-    head = '<div class="sz-h"><span>System</span><span>Size on disk</span>' + "".join(f"<span>{t}<small>{what}</small></span>" for t, what, _ in PANELS) + "</div>"
-    out = []
-    for s, name, sub in SIZE_ROWS:
-        own = " own" if s in (MAIN, FULL) else ""
-        size = "cloud" if s in (AZ, LX) else mb(size_mb(s))
-        cells = []
-        for r, hi in zip(rows, top):
-            v = val(r, s)
-            cells.append(f'<span class="sz-c na"><b>{gap(r, s, "not run")}</b></span>' if v is None else
-                         f'<span class="sz-c"><b>{num(v)}</b><span class="ch-track"><i style="width:{v / hi * 100:.1f}%"></i></span></span>')
-        out.append(f'<div class="sz-r{own}"><span class="sz-n">{name}<small>{sub}</small></span><span class="sz-s">{size}</span>{"".join(cells)}</div>')
+    """Four English tests, each as bars sorted from the best system down; under each name, what the system has to load."""
+    panels, notes = [], []
+    for title, what, key in PANELS:
+        row = find(*key)
+        got = []
+        for s in RANKED:
+            r = tp_row(row) if s == TP else row
+            v = None if r is None else val(r, s)
+            if v is not None:
+                got.append((v, s))
+        got.sort(key=lambda t: -t[0])
+        hi = got[0][0]
+        lines = []
+        for v, s in got:
+            size = "cloud" if s in (AZ, LX, TP) else mb(size_mb(s))
+            mark = "<sup>†</sup>" if s == TP else ""
+            lines.append(f'<div class="rk-r{" own" if s in (MAIN, FULL) else ""}"><span class="rk-n">{NAME[s]}{mark}<small>{size}</small></span>'
+                         f'<span class="ch-track"><i style="width:{v / hi * 100:.1f}%"></i></span><b>{num(v)}</b></div>')
+        panels.append(f'<div class="rk"><div class="ch-name">{title}<small>{what}</small></div>{"".join(lines)}</div>')
     so, sa = find("speechocean762 test", "Pearson", "sentence accuracy"), find(*PANELS[3][2])
-    foot = ("Higher is better. Size on disk is every model file a system loads to score English; a cloud service has no download. "
-            f"Agreement is the Pearson correlation with expert scores on the speechocean762 test set ({so['n_items']:,} recordings, "
-            f"{so['n_speakers']} learners). Accent is the area under the ROC curve for scoring a native speaker's reading above a "
-            f"learner's in the Speech Accent Archive ({sa['n_speakers']} speakers, natives and learners, reading the same paragraph). "
-            "Each bar is drawn against the best score in its column.")
-    return ('<figure class="chart size"><div class="ch-head"><figcaption>Size on disk and score, system by system</figcaption></div>'
-            f'<div class="sz-w"><div class="sz">{head}{"".join(out)}</div></div><p class="ch-foot">{foot}</p></figure>')
+    foot = ("Higher is better; each panel is sorted from the best system down, and under each name is what the system has to load to score "
+            "English. Agreement is the Pearson correlation with expert scores on the speechocean762 test set "
+            f"({so['n_items']:,} recordings, {so['n_speakers']} learners). Accent is the area under the ROC curve for scoring a native speaker's "
+            f"reading above a learner's in the Speech Accent Archive ({sa['n_speakers']} speakers reading the same paragraph). "
+            f"<sup>†</sup> TonePerfect answered {TP_EN:,} of the {so['n_items']:,} recordings and is scored on those. A system missing from a panel "
+            "gives no such score or was not sent that set (Lingolix has no sound score; the Speech Accent Archive allows non-commercial use only). "
+            "Chivox was run on a sample of 299 recordings and has its own table below.")
+    return ('<figure class="chart size"><div class="ch-head"><figcaption>Four English tests, system by system</figcaption></div>'
+            f'<div class="rk-grid">{"".join(panels)}</div><p class="ch-foot">{foot}</p></figure>')
 
 
 def size_text() -> str:
@@ -650,22 +655,17 @@ def ahead() -> str:
 
 EXTRA_CSS = """
 h3{font-family:var(--display);font-weight:400;font-size:22px;line-height:28px;letter-spacing:-.015em;margin:56px 0 14px}
-.sz-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.sz{min-width:700px}
-.sz-h,.sz-r{display:grid;grid-template-columns:186px 82px repeat(4,1fr);gap:18px;align-items:center}
-.sz-h{align-items:end;font-size:13px;line-height:18px;color:var(--text);padding:0 0 12px}
-.sz-h span:nth-child(-n+2){color:var(--soft);font-size:12.5px}
-.sz-h small{display:block;font-size:12px;line-height:16px;color:var(--soft)}
-.sz-r{padding:13px 0;border-top:1px solid var(--rule)}
-.sz-n{font-size:15px;line-height:20px}
-.sz-n small{display:block;font-size:12.5px;line-height:18px;color:var(--soft)}
-.sz-s{font:400 13px/1 var(--mono);color:var(--soft);white-space:nowrap}
-.sz-c{display:grid;gap:7px}
-.sz-c b{font-family:var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:-.02em;color:var(--faint);font-variant-numeric:tabular-nums}
-.sz-r.own .sz-c b{color:var(--text)}
-.sz-c .ch-track{height:8px}
-.sz-r.own .ch-track i{background:var(--accent)}
-.sz-c.na b{font:400 12.5px/1 var(--sans);letter-spacing:0;color:var(--faint)}
+.rk-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px 44px;border-top:1px solid var(--rule);padding-top:22px}
+.rk .ch-name{margin-bottom:10px}
+.rk-r{display:grid;grid-template-columns:150px 1fr 46px;gap:12px;align-items:center;padding:6px 0}
+.rk-n{font-size:13.5px;line-height:17px;color:var(--soft)}
+.rk-n small{display:block;font-size:11.5px;line-height:15px;color:var(--faint)}
+.rk-n sup{font-size:9px;margin-left:1px}
+.rk-r .ch-track{height:9px}
+.rk-r b{font-family:var(--display);font-weight:400;font-size:16px;line-height:1;letter-spacing:-.02em;text-align:right;color:var(--faint);font-variant-numeric:tabular-nums}
+.rk-r.own .rk-n{color:var(--text)}
+.rk-r.own b{color:var(--text)}
+.rk-r.own .ch-track i{background:var(--accent)}
 .cost .sp-row{grid-template-columns:272px 1fr 104px}
 .cost .cg + .cg{margin-top:18px}
 .cg-h{font-size:13px;line-height:19px;color:var(--soft);padding:0 0 10px}
@@ -712,6 +712,8 @@ main.bench{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 76px;ali
   .verdict b{font-size:44px;line-height:46px}
   .verdict span{font-size:13.5px;line-height:19px}
   h3{font-size:20px;line-height:26px;margin:44px 0 12px}
+  .rk-grid{grid-template-columns:1fr;gap:28px}
+  .rk-r{grid-template-columns:128px 1fr 44px;gap:10px}
   .cost .sp-row{grid-template-columns:1fr 104px}
   table.bt.fit{font-size:13.5px}
   .bt.fit td,.bt.fit th{padding-left:7px}
@@ -812,7 +814,7 @@ def page() -> str:
 {ondevice_text()}
 
 <h2>Accuracy and size</h2>
-<p>What each system has to load, next to how it scores on four English tests.</p>
+<p>Four English tests, each sorted from the best system down, with what each system has to load.</p>
 {chart_size()}
 {size_text()}
 
@@ -864,7 +866,7 @@ def github_charts() -> None:
     dark = (":root{--text:#fff;--soft:rgba(255,255,255,.62);--faint:rgba(255,255,255,.5);--rule:rgba(255,255,255,.14);"
             f"--page:{INK};--card:{INK};--pale:#34343a;--accent:linear-gradient(90deg,#7db8ff,#5eead4)}}"
             f"body{{background:{INK}}}.chart{{box-shadow:none;margin:0;border-radius:0;padding:36px 40px 30px}}"
-            ".sz-r.own .ch-track i{background:#fff}.sz-c b{color:rgba(255,255,255,.5)}.sz-r.own .sz-c b{color:#fff}.sz-h{color:#fff}"
+            ".rk-r.own .ch-track i{background:#fff}.rk-r b{color:rgba(255,255,255,.5)}.rk-r.own b{color:#fff}"
             ".sp-row.own .ch-track i{background:#fff}.ch-row b,.sp-row b{color:rgba(255,255,255,.5)}.ch-row.own b,.sp-row.own b{color:#fff}")
     head = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{css}{EXTRA_CSS}{dark}</style></head><body>"
     for body, name in ((chart_size(), "benchmark-accuracy-size.png"), (chart_cost(), "benchmark-cost.png")):
