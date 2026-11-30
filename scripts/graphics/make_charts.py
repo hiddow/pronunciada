@@ -2,7 +2,7 @@
 
     python scripts/graphics/make_charts.py
 
-Outputs docs/assets/chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-q4.png, chart-speed-q4.png and chart-azure-q4.png (920 px wide,
+Outputs docs/assets/chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png and chart-azure-q4.png (920 px wide,
 2x, so the lettering stays readable at README width). Every number is read from the scoreboard tables, which `python -m bench.scoreboard`
 generates from results/tables/*.json, so the charts cannot drift from the published results.
 """
@@ -276,7 +276,7 @@ if __name__ == "__main__":
     render(page("10 languages: changed-word detection", dumbbell(l),
                 "Native FLEURS test recordings, 150 per language, scored against a reference with one word replaced by a "
                 f"word one phoneme away. Area under the ROC curve for the replaced word, higher is better. Not a test on learner speech. {star}"),
-           out / "chart-detection-q4.png", W, height(len(l), 38, 40 + 112))
+           out / "chart-detection-1-1-7.png", W, height(len(l), 38, 40 + 112))
     s = systems()
     render(page("Overall score on real learner speech", bars(s, ticks=(0, .25, .75, 1.0), chance=0.5, label_w=336),
                 "How often a system puts two learner recordings in the same order as human judges, averaged over the languages "
@@ -296,7 +296,7 @@ if __name__ == "__main__":
                 f"Lower is better. Medians over English FLEURS test recordings of about {clip:.0f} seconds. Pronunciada ran on the laptop with "
                 "one CPU thread. The Azure time is the whole request from the same laptop, upload included. The two systems were timed on "
                 "different recordings of similar length.", legend=()),
-           out / "chart-speed-q4.png", W, 36 + 26 + 26 + 2 * 54 + 34 + 106)
+           out / "chart-speed-1-1-7.png", W, 36 + 26 + 26 + 2 * 54 + 34 + 106)
     t = tally()
     total = [sum(r[k] for r in t) for k in (1, 2, 3, 4)]
     render(page("Head-to-head with Azure, by language", stacked(t),
@@ -305,4 +305,4 @@ if __name__ == "__main__":
                 "Learner speech with expert marks exists for English and Mandarin only; the other languages use native speech with altered prompts and Common Voice.",
                 legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Azure significantly ahead"))),
            out / "chart-azure-q4.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
-    print("wrote chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-q4.png, chart-speed-q4.png, chart-azure-q4.png")
+    print("wrote chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png, chart-azure-q4.png")

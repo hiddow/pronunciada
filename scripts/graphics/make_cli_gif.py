@@ -1,4 +1,4 @@
-"""Record the command-line tool scoring a recording as an animation (docs/assets/terminal.webp).
+"""Record the command-line tool scoring a recording as an animation (docs/assets/terminal-1-1-7.webp).
 
     pip install playwright          # drives the installed Google Chrome
     python scripts/graphics/make_cli_gif.py
@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 from common import ROOT, font_css
 
-OUT = ROOT / "docs/assets/terminal.webp"
+OUT = ROOT / "docs/assets/terminal-1-1-7.webp"
 PLAYER = "https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player"
 SIZE = {"width": 920, "height": 380}
 FPS = 12

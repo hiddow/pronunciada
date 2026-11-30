@@ -4,7 +4,7 @@
 
 The diagram is real output: the waveform of site/samples/en-learner-1.mp3 cut at the word
 boundaries in site/samples/en-learner-1.json, with each word's acceptance probability. Words
-below 0.5 are boxed. Outputs docs/assets/banner-sota.jpg (1200x400) and docs/assets/social.jpg
+below 0.5 are boxed. Outputs docs/assets/banner-52mb.jpg (1200x400) and docs/assets/social.jpg
 (1280x640) at 2x, and the plain gradient site/assets/gradient.jpg.
 """
 from __future__ import annotations
@@ -109,7 +109,7 @@ def banner() -> str:
     return page(f"""
 <div class="mark" style="left:44px;top:38px">{wordmark('#ffffff')}</div>
 <div style="position:absolute;left:44px;bottom:42px;width:500px">
-  <h1 style="font-size:34px">State-of-the-art pronunciation assessment<span>that runs on your device</span></h1>
+  <h1 style="font-size:34px">State-of-the-art pronunciation assessment<span>in a 52 MB model</span></h1>
 </div>
 <div style="position:absolute;right:44px;top:112px">{diagram(588, 150)}</div>
 <div class="note" style="position:absolute;right:44px;bottom:26px;font-size:11.5px">learner recording, speechocean762 · probability each word is accepted</div>
@@ -121,7 +121,7 @@ def social() -> str:
     return page(f"""
 <div class="mark" style="left:50%;top:60px;transform:translateX(-50%)">{wordmark('#ffffff')}</div>
 <div style="position:absolute;left:0;right:0;top:132px;text-align:center">
-  <h1 style="font-size:56px">State-of-the-art pronunciation assessment<span>that runs on your device</span></h1>
+  <h1 style="font-size:56px">State-of-the-art pronunciation assessment<span>in a 52 MB model</span></h1>
 </div>
 <div style="position:absolute;left:50%;transform:translateX(-50%);top:352px">{diagram(900, 170)}</div>
 """)
@@ -135,6 +135,6 @@ def backdrop() -> str:
 if __name__ == "__main__":
     render(backdrop(), ROOT / "site/assets/gradient.jpg", 1536, 520, scale=1)
 
-    render(banner(), ROOT / "docs/assets/banner-sota.jpg", 1200, 400)
+    render(banner(), ROOT / "docs/assets/banner-52mb.jpg", 1200, 400)
     render(social(), ROOT / "docs/assets/social.jpg", 1280, 640)
-    print("wrote docs/assets/banner-sota.jpg and docs/assets/social.jpg")
+    print("wrote docs/assets/banner-52mb.jpg and docs/assets/social.jpg")
