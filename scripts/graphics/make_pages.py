@@ -399,9 +399,44 @@ def fill(name: str, block: str) -> None:
     (ROOT / "site/index.html").write_text(pattern.sub(lambda m: f"{m.group(1)}\n{block}\n{m.group(2)}", page), encoding="utf-8")
 
 
+SITE = "https://pronunciada.dev/"
+PATHS = ("", "benchmarks/", "benchmarks/languages/", "benchmarks/device/", "benchmarks/method/", "samples/", "docs/")
+
+
+def jsonld() -> str:
+    """What the project is, in the form search engines read (schema.org)."""
+    version = re.search(r'__version__ = "([^"]+)"', (ROOT / "pronunciada/__init__.py").read_text(encoding="utf-8")).group(1)
+    data = {
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Pronunciada",
+        "description": "Open-source pronunciation assessment for 10 languages that runs on the device. It scores each sound, "
+                       "each word and the sentence of a language learner's recording.",
+        "url": SITE, "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Linux",
+        "softwareVersion": version, "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "downloadUrl": "https://pypi.org/project/pronunciada/",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "author": {"@type": "Organization", "name": "Moglearn", "url": "https://moglearn.com"},
+        "sameAs": [GITHUB, "https://pypi.org/project/pronunciada/", "https://huggingface.co/kimitonatsu/pronunciada"],
+    }
+    return f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>'
+
+
+def crawl_files() -> None:
+    """robots.txt and sitemap.xml: every page of the site, with the day its file last changed in git."""
+    import subprocess
+    urls = []
+    for path in PATHS:
+        day = subprocess.run(["git", "log", "-1", "--format=%cs", "--", f"site/{path}index.html"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        urls.append(f"  <url><loc>{SITE}{path}</loc>" + (f"<lastmod>{day}</lastmod>" if day else "") + "</url>")
+    (ROOT / "site/sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                           + "\n".join(urls) + "\n</urlset>\n", encoding="utf-8")
+    (ROOT / "site/robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     fill_home()
     fill("breakthroughs", breakthroughs())
+    fill("jsonld", jsonld())
+    crawl_files()
     (SAMPLES / "index.html").write_text(samples_page(), encoding="utf-8")
     out = ROOT / "site/docs/index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
