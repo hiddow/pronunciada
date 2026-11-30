@@ -62,13 +62,13 @@ def short(n: int) -> str:
 
 
 def github_button() -> str:
-    """The GitHub link with the repository's stars and forks, as other open-source sites show them."""
+    """The GitHub link as a pill, with the repository's stars and forks in small print under it."""
     c = counts()
     icon = lambda k, px: f'<svg viewBox="0 0 16 16" width="{px}" height="{px}" aria-hidden="true"><path d="{ICON[k]}"/></svg>'
     return (f'<a class="gh" href="{GITHUB}" aria-label="Pronunciada on GitHub: {c["stars"]} stars, {c["forks"]} forks">'
             f'<span class="gh-name">{icon("mark", 16)}<span>GitHub</span></span>'
-            f'<span class="gh-n" data-gh="stars">{icon("stars", 13)}<b>{short(c["stars"])}</b></span>'
-            f'<span class="gh-n gh-forks" data-gh="forks">{icon("forks", 13)}<b>{short(c["forks"])}</b></span></a>')
+            f'<span class="gh-meta"><span class="gh-n" data-gh="stars">{icon("stars", 9)}<b>{short(c["stars"])}</b></span>'
+            f'<span class="gh-n gh-forks" data-gh="forks">{icon("forks", 9)}<b>{short(c["forks"])}</b></span></span></a>')
 
 
 def top(prefix: str = "", active: str = "") -> str:
