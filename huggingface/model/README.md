@@ -74,7 +74,7 @@ for word in result.words:
 
 ## Results
 
-The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. A comparison is one system on one measure of one test.
+The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. A comparison is one system on one measure of one test. Of the 163 comparisons, Pronunciada is significantly better in 119, level in 44 and worse in none.
 
 <br>
 
@@ -95,6 +95,9 @@ Taken together, Pronunciada's overall score is significantly higher than every o
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 
+<details>
+<summary>The 84 tests against Azure, language by language</summary>
+
 <br>
 
 ![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 14, 5, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 4, 2, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](https://raw.githubusercontent.com/moglearn/pronunciada/main/docs/assets/chart-azure-q4.png)
@@ -103,13 +106,13 @@ Recordings of learners graded by experts are public for only a few languages. To
 
 One of those tests runs the same way in all 10 languages. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch. Pronunciada notices it more often than Azure in every language, from 0.914 against 0.909 in Russian to 0.995 against 0.942 in Spanish.
 
+</details>
+
 The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real learner speech with its confidence interval. It also says what the tests do not show. The [scoreboard](https://github.com/moglearn/pronunciada/blob/main/results/SCOREBOARD.md) has the 84 tests against Azure, which was called through its REST API (region `westus`) in November 2026 and was not tuned on any of this data.
 
 ## On the device
 
-A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU threads and in 126 ms with one. An 11-second recording took half a second in a phone's browser. No server is involved and the recording never leaves the device.
-
-OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
+Pronunciada runs on the device. No server is involved and the recording never leaves it. The table compares it with OpenPronounce, the other open system tested, on the same laptop.
 
 | | Size on disk | Memory | Time per sentence |
 | --- | ---: | ---: | ---: |
@@ -117,9 +120,12 @@ OpenPronounce, the other open system tested, needs 4 to 29 times the disk space 
 | OpenPronounce distilled | 396 MB | 1.43 GB | 131 ms |
 | OpenPronounce | 2,603 MB | 3.88 GB | 707 ms |
 
-Size on disk is everything a system loads. The figures are for the first 200 speechocean762 test sentences on the same laptop with four CPU threads.
+Size on disk is everything a system loads. For Pronunciada that is the 52 MB speech model and what Pronunciada adds around it. Times are for the first 200 speechocean762 test sentences, 3.4 seconds long on average, on an Apple M3 Pro with four CPU threads.
 
-The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same. Its overall score is 0.831 and the full model's is 0.830 ([how it was made and tested](https://github.com/moglearn/pronunciada/blob/main/results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took 2.34 seconds. Pronunciada scored a sentence of that length in 0.36 seconds on one CPU thread.
+- With one CPU thread the same sentences take 126 ms.
+- An 11-second recording took half a second in a phone's browser.
+- A request to Azure for a nine-second sentence took 2.34 seconds. Pronunciada scored a sentence of that length in 0.36 seconds on one CPU thread.
+- The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same, 0.831 against 0.830 ([how it was made and tested](https://github.com/moglearn/pronunciada/blob/main/results/small_model_2026-11-29.md)).
 
 ## How it works
 

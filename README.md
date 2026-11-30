@@ -32,9 +32,11 @@ Pronunciada listens to someone read a sentence and scores each sound, each word 
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
-## 119 better, 44 level, 0 worse
+<br>
 
-The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. A comparison is one system on one measure of one test.
+## Accuracy
+
+The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. A comparison is one system on one measure of one test. Of the 163 comparisons, Pronunciada is significantly better in 119, level in 44 and worse in none.
 
 <br>
 
@@ -55,6 +57,9 @@ Taken together, Pronunciada's overall score is significantly higher than every o
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 
+<details>
+<summary>The 84 tests against Azure, language by language</summary>
+
 <br>
 
 ![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 14, 5, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 4, 2, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](docs/assets/chart-azure-q4.png)
@@ -63,13 +68,15 @@ Recordings of learners graded by experts are public for only a few languages. To
 
 One of those tests runs the same way in all 10 languages. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch. Pronunciada notices it more often than Azure in every language, from 0.914 against 0.909 in Russian to 0.995 against 0.942 in Spanish.
 
+</details>
+
 The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real learner speech with its confidence interval. It also says what the tests do not show. The [scoreboard](results/SCOREBOARD.md) has the 84 tests against Azure, which was called through its REST API (region `westus`) in November 2026 and was not tuned on any of this data.
 
-## 52 MB, 61 ms, no server
+<br>
 
-A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU threads and in 126 ms with one. An 11-second recording took half a second in a phone's browser. No server is involved and the recording never leaves the device.
+## Size and speed
 
-OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
+Pronunciada runs on the device. No server is involved and the recording never leaves it. The table compares it with OpenPronounce, the other open system tested, on the same laptop.
 
 | | Size on disk | Memory | Time per sentence |
 | --- | ---: | ---: | ---: |
@@ -77,11 +84,16 @@ OpenPronounce, the other open system tested, needs 4 to 29 times the disk space 
 | OpenPronounce distilled | 396 MB | 1.43 GB | 131 ms |
 | OpenPronounce | 2,603 MB | 3.88 GB | 707 ms |
 
-Size on disk is everything a system loads. The figures are for the first 200 speechocean762 test sentences on the same laptop with four CPU threads.
+Size on disk is everything a system loads. For Pronunciada that is the 52 MB speech model and what Pronunciada adds around it. Times are for the first 200 speechocean762 test sentences, 3.4 seconds long on average, on an Apple M3 Pro with four CPU threads.
 
-The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same. Its overall score is 0.831 and the full model's is 0.830 ([how it was made and tested](results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took 2.34 seconds. Pronunciada scored a sentence of that length in 0.36 seconds on one CPU thread.
+- With one CPU thread the same sentences take 126 ms.
+- An 11-second recording took half a second in a phone's browser.
+- A request to Azure for a nine-second sentence took 2.34 seconds. Pronunciada scored a sentence of that length in 0.36 seconds on one CPU thread.
+- The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same, 0.831 against 0.830 ([how it was made and tested](results/small_model_2026-11-29.md)).
 
-## What you get back
+<br>
+
+## Quick start
 
 ```bash
 pip install pronunciada
@@ -129,7 +141,9 @@ result.coaching()          # what to fix, most important first
 
 You give it a recording and the text the speaker was reading. It returns the probability, from 0 to 1, that a human rater would accept each sound, each word and the sentence. The model is downloaded on first use.
 
-## 10 languages
+<br>
+
+## Languages
 
 ![English, Chinese, Japanese, Spanish, French, German, Italian, Portuguese, Russian and Korean, each written in its own script.](docs/assets/languages.jpg)
 
@@ -150,7 +164,9 @@ You give it a recording and the text the speaker was reading. It returns the pro
 
 `pip install "pronunciada[all]"` installs every language. The Japanese extra adds about 300 MB of dictionaries.
 
-## Use it
+<br>
+
+## Usage
 
 To score more than one recording, create a `Scorer` once:
 
@@ -177,7 +193,9 @@ More calls build on the same result:
 
 The `strictness` setting, from 0 to 1, makes every score more lenient or more strict.
 
-Pronunciada also runs outside Python:
+<br>
+
+## Outside Python
 
 | Where | How | Docs |
 | --- | --- | --- |
@@ -187,6 +205,8 @@ Pronunciada also runs outside Python:
 | MCP server | `pip install "pronunciada[mcp]"`, then `pronunciada mcp` | [docs/MCP.md](docs/MCP.md) |
 | Browser, C and C++ | the scoring core in C++, with a WebAssembly build; it gives the Python package's numbers in all 10 languages | [cpp/](cpp/), [results](results/cpp_parity_summary.md) |
 | NVIDIA GPU | `Scorer(..., device="cuda")` or `--device cuda` | [docs/GPU.md](docs/GPU.md) |
+
+<br>
 
 ## How it works
 
@@ -213,7 +233,9 @@ Everything Pronunciada adds sits around ZIPA and comes to 36 MB. A dictionary an
 
 The design is described in [docs/DESIGN.md](docs/DESIGN.md).
 
-## What it does not do
+<br>
+
+## Limits
 
 - The text being read is required. For free speech, transcribe first and pass the transcript.
 - The tests on recordings of real learners cover 6 of the 10 languages: English, Mandarin, Spanish, German, French and Italian. For Japanese, Korean, Portuguese and Russian the evidence is native speech with altered text and Common Voice recordings judged by volunteers.
@@ -224,15 +246,21 @@ The design is described in [docs/DESIGN.md](docs/DESIGN.md).
 - There are no packaged iOS or Android libraries yet. The C++ core has been run on macOS and in desktop and phone browsers.
 - The default model needs ONNX Runtime 1.23 or newer and has been tested on the CPU only. On a GPU, Pronunciada loads the full 260 MB model.
 
+<br>
+
 ## About
 
 Pronunciada was written at [Moglearn](https://moglearn.com), a language-learning app that wanted to score pronunciation on the learner's device instead of sending recordings to a cloud service. Every development round is written up in [results/](results/) and the write-ups include the approaches that were tried and dropped. The steps to reproduce the benchmarks are in [docs/benchmarks_data.md](docs/benchmarks_data.md). The comparison needs an Azure Speech resource because Azure's responses are not redistributed.
+
+<br>
 
 ## License
 
 The code is licensed under Apache-2.0. ZIPA is licensed under CC BY 4.0 and is downloaded at first use. The Italian, Portuguese and Russian pronunciation dictionaries are derived from Wiktionary and remain under CC BY-SA. [docs/LICENSING.md](docs/LICENSING.md) and [NOTICE](NOTICE) list every data file with the corpus it was fitted on and its license.
 
 Azure is a trademark of Microsoft. This project is not affiliated with or endorsed by Microsoft.
+
+<br>
 
 ## Citation
 

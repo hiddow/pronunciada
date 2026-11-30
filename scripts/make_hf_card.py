@@ -16,7 +16,7 @@ BLOB = "https://github.com/moglearn/pronunciada/blob/main/"
 def sec(text: str, title: str) -> str:
     m = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     assert m, title
-    return m.group(1).strip()
+    return m.group(1).strip().removesuffix("<br>").strip()          # the README leaves a blank line above each heading
 
 
 def absolutise(md: str) -> str:
@@ -62,11 +62,11 @@ def main() -> None:
 
 ## Results
 
-{absolutise(sec(R, "119 better, 44 level, 0 worse"))}
+{absolutise(sec(R, "Accuracy"))}
 
 ## On the device
 
-{absolutise(sec(R, "52 MB, 61 ms, no server"))}
+{absolutise(sec(R, "Size and speed"))}
 
 ## How it works
 
@@ -74,7 +74,7 @@ def main() -> None:
 
 ## Limitations
 
-{absolutise(sec(R, "What it does not do"))}
+{absolutise(sec(R, "Limits"))}
 
 ## License
 
