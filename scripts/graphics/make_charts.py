@@ -2,7 +2,7 @@
 
     python scripts/graphics/make_charts.py
 
-Outputs docs/assets/chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png and chart-azure-q4.png (920 px wide,
+Outputs docs/assets/chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png, chart-cost.png and chart-azure-q4.png (920 px wide,
 2x, so the lettering stays readable at README width). Every number is read from the scoreboard tables, which `python -m bench.scoreboard`
 generates from results/tables/*.json, so the charts cannot drift from the published results.
 """
@@ -265,6 +265,42 @@ def speed_bars(ours: float, azure: float, label_w: int = 150):
     return "".join(o)
 
 
+def cost_rows() -> list[tuple[str, float, float, float]]:
+    """(system, megabytes it loads, peak memory in MB, median milliseconds per sentence at 4 threads) from the bench.ondevice runs."""
+    import json
+    cost = ROOT / "results/tables/learner_benchmark_cost"
+    out = []
+    for name, f in (("Pronunciada", "quiet/pronunciada-q4__t4.json"), ("OpenPronounce distilled", "quiet/openpronounce-student__t4.json"),
+                    ("OpenPronounce", "rerun/openpronounce-default__t4.json")):
+        j = json.loads((cost / f).read_text(encoding="utf-8"))
+        out.append((name, j["weights_mb"], j["peak_rss_mb"], j["p50_s"] * 1000))
+    return out
+
+
+def cost_bars(rows, label_w: int = 236):
+    """Three small bar charts side by side, one per measure, each on its own scale; ours in white."""
+    pw = W - 80
+    cols = (("Size on disk", 1, lambda v: f"{v:,.0f} MB"), ("Memory", 2, lambda v: f"{v / 1000:.2f} GB"), ("Time per sentence", 3, lambda v: f"{v:,.0f} ms"))
+    cw = (pw - label_w) / len(cols)
+    bar, pitch, bh, top = cw - 96, 38, 20, 30
+    h = top + len(rows) * pitch
+    o = [f'<svg class="plot" xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{h}">']
+    for c, (title, k, fmt) in enumerate(cols):
+        x0 = label_w + c * cw
+        hi = max(r[k] for r in rows)
+        o.append(f'<text class="tick" x="{x0:.1f}" y="12">{title}</text>')
+        for i, r in enumerate(rows):
+            y = top + i * pitch
+            own = r[0] == "Pronunciada"
+            w = max(3.0, bar * r[k] / hi)
+            if c == 0:
+                o.append(f'<text class="lab" x="0" y="{y + bh - 4}">{r[0]}</text>')
+            o.append(f'<rect x="{x0:.1f}" y="{y}" width="{w:.1f}" height="{bh}" rx="2" fill="{OURS if own else THEIRS}"/>')
+            o.append(f'<text class="val" x="{x0 + w + 8:.1f}" y="{y + bh - 5.5}" fill="{"#fff" if own else "#b4b4bb"}">{fmt(r[k])}</text>')
+    o.append("</svg>")
+    return "".join(o)
+
+
 def height(n_rows: int, pitch: int, extra: int) -> int:
     return 36 + 26 + 26 + n_rows * pitch + extra
 
@@ -297,6 +333,11 @@ if __name__ == "__main__":
                 "one CPU thread. The Azure time is the whole request from the same laptop, upload included. The two systems were timed on "
                 "different recordings of similar length.", legend=()),
            out / "chart-speed-1-1-7.png", W, 36 + 26 + 26 + 2 * 54 + 34 + 106)
+    c = cost_rows()
+    render(page("What each open system needs to run", cost_bars(c),
+                "Lower is better. The first 200 speechocean762 test sentences, 3.4 seconds on average, on an Apple M3 Pro with four CPU threads. "
+                "Size on disk is everything the system loads. Cloud services are not shown.", legend=()),
+           out / "chart-cost.png", W, 36 + 26 + 26 + 30 + len(c) * 38 + 96)
     t = tally()
     total = [sum(r[k] for r in t) for k in (1, 2, 3, 4)]
     render(page("Head-to-head with Azure, by language", stacked(t),
@@ -305,4 +346,4 @@ if __name__ == "__main__":
                 "Learner speech with expert marks exists for English and Mandarin only; the other languages use native speech with altered prompts and Common Voice.",
                 legend=((OURS, "Pronunciada significantly ahead"), (THEIRS, "No significant difference"), (BEHIND, "Azure significantly ahead"))),
            out / "chart-azure-q4.png", W, 36 + 26 + 34 + 26 + len(t) * 38 + 8 + 112)
-    print("wrote chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png, chart-azure-q4.png")
+    print("wrote chart-overall-q4.png, chart-headtohead-q4.png, chart-detection-1-1-7.png, chart-speed-1-1-7.png, chart-cost.png, chart-azure-q4.png")

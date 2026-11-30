@@ -57,9 +57,9 @@ A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU thread
 
 ![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](docs/assets/runs.jpg)
 
-Everything Pronunciada loads fits in 90 MB, and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, loads 396 MB in its small form and 2.6 GB in its default form.
+Everything Pronunciada loads fits in 90 MB, and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
-![Size on disk, drawn to scale: Pronunciada 90 MB, OpenPronounce distilled 396 MB, OpenPronounce 2,603 MB.](docs/assets/size.jpg)
+![What each open system needs to run. Pronunciada: 90 MB on disk, 0.33 GB of memory, 61 ms per sentence. OpenPronounce distilled: 396 MB, 1.43 GB, 131 ms. OpenPronounce: 2,603 MB, 3.88 GB, 707 ms.](docs/assets/chart-cost.png)
 
 The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same: 0.831 overall where the full model scores 0.830 ([how it was made and tested](results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took about two seconds; Pronunciada scored it in 0.36 s on one CPU thread.
 
@@ -154,7 +154,7 @@ Pronunciada also runs outside Python:
 
 ## How it works
 
-![The architecture. Audio goes through the ZIPA speech model, which is frozen, then through Pronunciada's adapter, lattice scoring and calibration to the scores. The text goes through a lexicon and sound rules into the lattice scoring, and prosody heads read ZIPA's inner layers.](docs/assets/pipeline-v2.jpg)
+![How it works. Audio goes to the ZIPA speech model, which is frozen, then through Pronunciada's adapter, lattice scoring and calibration to the scores. The text goes through a lexicon into the lattice scoring, and prosody heads read from ZIPA into the calibration.](docs/assets/pipeline-line.jpg)
 
 Pronunciada does not retrain a speech model. [ZIPA](https://github.com/lingjzhu/zipa), an open phone recognizer, is used exactly as released for all 10 languages. It listens to the recording and reports the sounds it hears, without seeing the text.
 
