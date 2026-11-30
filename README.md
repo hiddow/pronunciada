@@ -31,7 +31,7 @@ Pronunciada listens to someone read a sentence and scores each sound, each word 
 
 https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
-## Better in 118 of 163 comparisons and worse in none
+## 118 better, 45 level, 0 worse
 
 Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. That gives 163 comparisons, each of one system on one measure of one test. No system is significantly better than Pronunciada in any of them.
 
@@ -51,7 +51,7 @@ One of those tests runs the same way in all 10 languages. A native recording is 
 
 The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real learner speech with its confidence interval. It also says what the tests do not show. The [scoreboard](results/SCOREBOARD.md) has the 84 tests against Azure, which was called through its REST API (region `westus`) in November 2026 and was not tuned on any of this data.
 
-## A 52 MB model scores a sentence in 61 ms on a laptop
+## 52 MB, 61 ms, no server
 
 A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU threads and in 126 ms with one. An 11-second recording took half a second in a phone's browser. No server is involved and the recording never leaves the device.
 
