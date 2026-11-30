@@ -293,9 +293,9 @@ def hero_wave() -> str:
 
 
 def runs() -> str:
-    """Where it runs: the same three figures as the README's card, as page text on the gradient."""
+    """Where it runs: three figures as page text on the gradient. The time per sentence is in the key figures and in the chart below."""
     quiet = json.loads((COST / "quiet/pronunciada-q4__t4.json").read_text(encoding="utf-8"))
-    cells = [(f"{round(quiet['p50_s'] * 1000)}<small> ms</small>", "per sentence on a laptop CPU"),
+    cells = [(f"{quiet['peak_rss_mb'] / 1000:.2f}<small> GB</small>", "of memory while it scores"),
              (f"{IPHONE_TIMES_REAL_TIME}<small> ×</small>", "faster than real time on an iPhone, in the browser"),
              ("0<small> bytes</small>", "of audio leave the device")]
     return '<div class="runs">' + "".join(f"<div><b>{n}</b><span>{label}</span></div>" for n, label in cells) + "</div>"

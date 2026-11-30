@@ -211,6 +211,10 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 .two .chart{display:flex;flex-direction:column}
 .two .chart .ch-foot{margin-top:auto}
 .two .chart .tl,.two .chart .cost-r:last-of-type{margin-bottom:16px}
+.two .chart .tl.sys{flex:1;display:grid;grid-auto-rows:1fr;padding-top:0}
+.two .chart .tl.sys .tl-row{height:auto;min-height:38px}
+.two .chart .tl.sys .tl-row + .tl-row{border-top:1px solid var(--rule)}
+.two .chart .sp-row{flex:1}
 .two > *{margin:0;min-width:0}
 .chart{margin:0}
 .two + .note,.runs + .two{margin-top:24px}
@@ -238,7 +242,7 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 /* languages card beside its chart */
 .two .langs{margin:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:44px 44px 36px}
-.two .langs ul{font-size:40px;line-height:56px;gap:2px 30px}
+.two .langs ul{display:grid;grid-template-columns:1fr 1fr;flex:1;align-content:space-between;font-size:40px;line-height:56px;gap:0 30px;margin-bottom:40px}
 
 /* where it runs */
 .runs{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:0 40px;border-radius:28px;padding:52px 56px 48px;color:#fff;background:linear-gradient(rgba(4,6,10,.38),rgba(4,6,10,.38)),#06080c url(assets/gradient.jpg) center/cover}
@@ -354,8 +358,8 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 <section id="benchmarks">
 <div class="intro">
-<h2>119 better, 44 level, 0 worse</h2>
-<p>Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. No system is significantly better than Pronunciada in any of the 163 comparisons.</p>
+<h2>Accuracy</h2>
+<p>The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. Of the 163 comparisons, Pronunciada is significantly better in 119, level in 44 and worse in none.</p>
 <p class="more"><a href="benchmarks/">See every test and what the tests do not show →</a></p>
 </div>
 <div class="two">
@@ -390,11 +394,11 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 <section>
 <div class="intro">
-<h2>52 MB, 61 ms, no server</h2>
+<h2>On the device</h2>
 <p>Scoring needs no network connection and no GPU, so the recording never leaves the device. The model is a 52 MB file. It is a compressed copy of the 260 MB speech model it is built on and scores the same as the full one.</p>
 </div>
 <!-- gen:runs -->
-<div class="runs"><div><b>61<small> ms</small></b><span>per sentence on a laptop CPU</span></div><div><b>22<small> ×</small></b><span>faster than real time on an iPhone, in the browser</span></div><div><b>0<small> bytes</small></b><span>of audio leave the device</span></div></div>
+<div class="runs"><div><b>0.33<small> GB</small></b><span>of memory while it scores</span></div><div><b>22<small> ×</small></b><span>faster than real time on an iPhone, in the browser</span></div><div><b>0<small> bytes</small></b><span>of audio leave the device</span></div></div>
 <!-- /gen:runs -->
 <div class="two">
 <!-- gen:chart-cost -->
@@ -424,7 +428,7 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 
 <section>
 <div class="intro">
-<h2>What it does not do</h2>
+<h2>Limits</h2>
 </div>
 <ul class="limits">
 <li>The text being read is required. For free speech, transcribe first.</li>
