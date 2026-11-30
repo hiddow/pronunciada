@@ -25,7 +25,7 @@ SAMPLE = json.loads((TABLES / "learner_benchmark_sample.json").read_text(encodin
 TPS = json.loads((TABLES / "learner_benchmark_sample_toneperfect.json").read_text(encoding="utf-8"))
 COST_DIRS = ("quiet", "rerun")            # newest quiet pass first
 GITHUB = "https://github.com/moglearn/pronunciada"
-FULL = f"{GITHUB}/blob/main/results/learner_benchmark.md"
+FULL_TABLES = f"{GITHUB}/blob/main/results/learner_benchmark.md"
 RUN_DATE = "November 29, 2026"
 
 # MAIN = the default model since 1.1.5 (52 MB, precision "q4"); FULL = the 260 MB model that was the default before
@@ -661,7 +661,7 @@ def ahead() -> str:
                f'<div class="tw"><table class="bt"><thead>{head}</thead><tbody>{body}</tbody></table></div>' if sig else
                '<p>No system scores significantly higher than Pronunciada in any row.</p>')
             + f"<p>In {more} further rows another system's figure is higher without a significant difference. "
-            f'They are listed in the <a href="{FULL}">full tables</a>.</p>')
+            f'They are listed in the <a href="{FULL_TABLES}">full tables</a>.</p>')
 
 
 # ---- page -----------------------------------------------------------------------------------
@@ -758,7 +758,7 @@ def bench_page(sub: str, name: str, title: str, desc: str, h1: str, lead: str, b
         href, n = TABS[at + 1]
         onward = f'<p class="next"><a href="{up}{href}">Next: {n[0].lower() + n[1:]} <span aria-hidden="true">→</span></a></p>'
     else:
-        onward = f'<p class="next"><a href="{FULL}">Every row with its interval, on GitHub <span aria-hidden="true">→</span></a></p>'
+        onward = f'<p class="next"><a href="{FULL_TABLES}">Every row with its interval, on GitHub <span aria-hidden="true">→</span></a></p>'
     html_ = shell(path=f"benchmarks/{sub}", title=title, desc=desc, active="benchmarks", css=EXTRA_CSS, main_class="bench",
                   body=f'<p class="crumb">Benchmarks · {RUN_DATE}</p>\n<h1>{h1}</h1>\n{lead}\n{row}\n{body}\n{onward}')
     out = OUT.parent / sub / "index.html"
@@ -813,10 +813,10 @@ def pages() -> None:
 {LIMITS}
 
 <h2>Method</h2>
-<p>Versions: Pronunciada 1.1.7 with its default 52 MB model; the column "Pronunciada full model" is the 260 MB model it was compressed from (<a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">how the small model was made and checked</a>). Every Pronunciada figure on this page was computed on 29 November 2026 at commit <a href=\"{GITHUB}/commit/775e90c\">775e90c</a>, both models, every recording from scratch. That run followed a fix to the pitch tracker, which had let rounding noise decide tone and stress scores where a recording is digital silence. The fix was adopted before any test was scored again, and no comparison on this page changed class (<a href=\"{GITHUB}/blob/main/results/f0_silence_2026-11.md\">before and after</a>). OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
+<p>Versions: Pronunciada 1.1.7 with its default 52 MB model; the column "Pronunciada full model" is the 260 MB model it was compressed from (<a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">how the small model was made and checked</a>). Every Pronunciada figure on this page was computed on 29 November 2026 at commit <a href=\"{GITHUB}/commit/775e90c\">775e90c</a>, both models, every recording from scratch. That run followed a fix to the pitch tracker, which had let rounding noise decide tone and stress scores where a recording is digital silence. The fix was adopted before any test was scored again, and no comparison on this page changed class (<a href=\"{GITHUB}/blob/main/results/f0_silence_2026-11.md\">before and after</a>). OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL_TABLES}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
 <p>Changes since the page of November 25. Two Spanish tests and one test each for German and French were added (SPLLOC2 and L3HK), and later the same day a French and an Italian test in which natives and learners read the same dialogue (L2FOC). Their design, and the Pronunciada version to be scored, were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> before any system was run on them, and every test was then run once. Pronunciada has new English sound, word and sentence scores. In German, Spanish, French and Italian its sentence total now loses up to one point when a recording sounds clearly non-native; the model behind that was trained on Common Voice speakers who state a native or a non-native accent, none of whom is in a test on this page. For German it also adds silence around a recording with short margins. On L2-ARCTIC and EpaDB, Pronunciada's sounds are now ranked by its sound score, as for every other system. They used to be ranked by its acceptance probability, which gives {num(val(l2, prob))} and {num(val(ep, prob))} on this run. Late on November 28 Pronunciada gained a score for each Mandarin character, fitted on OMPAL learners outside the test. The change and the rule for the one run on the test speakers were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> first, with the earlier result already known: it was the reason for the work. On November 29 the same was done for English sounds: four sounds in five are scored exactly 2 by the experts, so their rank order turns on whether a sound is below 2, and Pronunciada's reported sound score now reads a model for that question (amendment 9 of the same file; the English recordings were scored once after it). Before, the rank-order row for sounds stood at {num(RANK_BEFORE)}, significantly behind OpenPronounce's distilled model.</p>
 <p>Every interval and every difference comes from {RES['n_boot']:,} resamples of speakers, with the systems compared on the same resamples. A difference is called significant at p &lt; 0.05, without correction for the number of comparisons. Disk, memory and time were measured on an {one['machine']} with no GPU.</p>
-<p>The <a href="{FULL}">full tables</a> on GitHub have every row with its interval, the rank-correlation versions of the tests, the construction of the German set and the commands to reproduce the page.</p>""")
+<p>The <a href="{FULL_TABLES}">full tables</a> on GitHub have every row with its interval, the rank-correlation versions of the tests, the construction of the German set and the commands to reproduce the page.</p>""")
 
 
 def github_charts() -> None:

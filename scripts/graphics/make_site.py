@@ -289,7 +289,7 @@ def hero_wave() -> str:
             '<span>Hear the recording</span></button>')
     return (f'<div class="hero-card" data-src="samples/en-learner-1.mp3" data-t0="{t0:.3f}" data-t1="{t1:.3f}">'
             f'{svg(900, 170, 21, 14, 3, 3, "wide")}{svg(430, 110, 14, 10.5, 2, 2, "narrow")}'
-            f'<div class="hw-foot">{play}<p>A learner from the speechocean762 test set. Under each word: the probability that a human rater accepts it.</p></div></div>')
+            f'<div class="hw-foot">{play}<p>A learner from the speechocean762 test set. Under each word: the probability that a human rater accepts it. <a href="samples/">Eight more recordings</a></p></div></div>')
 
 
 def runs() -> str:
