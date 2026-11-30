@@ -51,6 +51,25 @@ a:hover{text-decoration-color:#000}
 .gh-n b{font-weight:500}
 .gh-n svg{opacity:.75}
 .gh-n:last-child{padding-right:14px}
+.top .name,.acts{flex:none}
+/* the bar as the window narrows: first the forks go, then the links move to a row of their own, then the word GitHub goes */
+@media (max-width:920px){
+  .nav{margin-left:32px;gap:22px}
+  .gh-forks{display:none}
+  .gh-n{padding-right:14px}
+}
+@media (max-width:780px){
+  .top .in{height:auto;flex-wrap:wrap;padding:12px 28px 0}
+  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
+}
+@media (max-width:420px){
+  .gh-name span{display:none}
+  .gh-name{padding:0 10px 0 12px}
+}
+@media (max-width:350px){
+  .gh-n{display:none}
+  .gh-name{padding:0 11px}
+}
 .tabs{display:inline-flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border-radius:9999px;background:#f0edea;margin:0 0 64px}
 .tabs a{display:inline-flex;align-items:center;height:36px;padding:0 17px;border-radius:9999px;font-size:14.5px;line-height:1;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
 .tabs a:hover{color:#000}
@@ -158,10 +177,7 @@ footer p{margin:0}
 @media (max-width:660px){
   body{font-size:16px;line-height:28px}
   main{padding:56px 20px 80px}
-  .top .in{height:auto;flex-wrap:wrap;padding:12px 20px 0}
-  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
-  .gh-forks,.gh-name span{display:none}
-  .gh-name{padding:0 10px 0 12px}
+  .top .in{padding:12px 20px 0}
   .tabs{margin-bottom:44px}
   h1{font-size:40px;line-height:44px;margin-bottom:24px}
   h2{font-size:28px;line-height:33px;margin:80px 0 22px}
