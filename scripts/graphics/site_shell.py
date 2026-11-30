@@ -129,6 +129,27 @@ def fill_home() -> None:
     HOME.write_text(page, encoding="utf-8")
 
 
+DEMO_PAGE = ROOT / "cpp/wasm/index.html"
+
+
+def fill_demo() -> None:
+    """Give the browser demo (its own page on another address) the site's top bar, with the bar's styles copied
+    from the home page. The logo sits next to the demo page, because the demo's headers block images from
+    other addresses."""
+    home = HOME.read_text(encoding="utf-8")
+    css = re.search(r"/\* top bar and buttons \*/\n(.*?)\n\.tabs\{", home, re.S).group(1)
+    css += "\n" + re.search(r"^\.pill\.small\{.*$", home, re.M).group(0)
+    (DEMO_PAGE.parent / "logo-light.svg").write_bytes((ROOT / "site/assets/logo-light.svg").read_bytes())
+    page = DEMO_PAGE.read_text(encoding="utf-8")
+    for start, end, block in (("<!-- gen:top -->", "<!-- /gen:top -->", top(SITE, "demo", art="")),
+                              ("/* gen:top */", "/* /gen:top */", css)):
+        pattern = re.compile(rf"({re.escape(start)}).*?({re.escape(end)})", re.S)
+        assert pattern.search(page), f"marker {start} is missing from cpp/wasm/index.html"
+        page = pattern.sub(lambda m: f"{m.group(1)}\n{block}\n{m.group(2)}", page)
+    DEMO_PAGE.write_text(page, encoding="utf-8")
+
+
 if __name__ == "__main__":
     fill_home()
-    print("filled the top bar and footer of site/index.html")
+    fill_demo()
+    print("filled the top bar and footer of site/index.html and the top bar of the demo page")

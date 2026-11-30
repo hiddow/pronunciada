@@ -70,6 +70,33 @@ td.num{font-variant-numeric:tabular-nums}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin:0;font-size:14px;line-height:22px}
 dt{color:var(--soft)}
 dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
+/* gen:top */
+.top{position:sticky;top:0;z-index:5;background:rgba(253,252,252,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--rule)}
+.top .in{max-width:1200px;margin:0 auto;padding:0 28px;height:62px;display:flex;align-items:center}
+.top .name img{height:17px;display:block}
+.nav{display:flex;align-items:center;gap:28px;margin-left:44px}
+.nav .link{font-size:14.5px;line-height:20px;color:var(--soft);text-decoration:none;white-space:nowrap}
+.nav .link:hover,.nav .link[aria-current]{color:#000}
+.nav .link[aria-current]{font-weight:500}
+.acts{display:flex;gap:8px;margin-left:auto}
+.gh{position:relative;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px 0 13px;border-radius:9999px;background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.1);font-size:14px;line-height:1;font-weight:500;text-decoration:none;white-space:nowrap}
+.gh:hover{box-shadow:0 0 0 1px rgba(0,0,0,.26)}
+.gh svg{display:block;fill:currentColor}
+.top .name,.acts{flex:none}
+/* the bar as the window narrows: the links move to a row of their own, then the word GitHub goes */
+@media (max-width:920px){
+  .nav{margin-left:32px;gap:22px}
+}
+@media (max-width:780px){
+  .top .in{height:auto;flex-wrap:wrap;padding:12px 28px 0}
+  .nav{order:3;width:100%;margin:0;gap:26px;overflow-x:auto;padding:13px 0 13px}
+}
+@media (max-width:420px){
+  .gh span{display:none}
+  .gh{padding:0 12px}
+}
+.pill.small{height:36px;padding:0 15px;font-size:14px}
+/* /gen:top */
 @media (max-width:600px){
   main{padding:40px 16px 72px}
   h1{font-size:36px;line-height:40px}
@@ -79,10 +106,16 @@ dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
 </style>
 </head>
 <body>
+<!-- gen:top -->
+<header class="top"><div class="in">
+  <a class="name" href="https://pronunciada.dev/" aria-label="Pronunciada, home"><img src="logo-light.svg" alt="Pronunciada"></a>
+  <nav class="nav" aria-label="Site"><a class="link" href="https://pronunciada.dev/benchmarks/">Benchmarks</a><a class="link" href="https://pronunciada.dev/samples/">Samples</a><a class="link" href="https://pronunciada-demo.cada-develop.workers.dev/" aria-current="page">Demo</a><a class="link" href="https://pronunciada.dev/docs/">Docs</a></nav>
+  <div class="acts"><a class="gh" href="https://github.com/moglearn/pronunciada" aria-label="Pronunciada on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a></div>
+</div></header>
+<!-- /gen:top -->
 <main>
-  <p class="crumb"><a href="https://pronunciada.dev">Pronunciada</a> · on this device</p>
   <h1>Demo</h1>
-  <p class="lead">Read a sentence aloud and see how each word and each sound scored. Your recording is scored on this device and is never uploaded.<span id="leadtyped" hidden> A sentence you type is sent to a server, which only looks up its sounds.</span></p>
+  <p class="lead">Read a sentence aloud to see how each word and each sound scored. The recording never leaves your device.</p>
 
   <div class="row langs" id="langs" role="group" aria-label="Language"></div>
 
@@ -94,7 +127,7 @@ dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
         <input id="typedtext" type="text" autocomplete="off" placeholder="or type your own sentence" aria-label="Your own sentence">
         <button class="pill light" id="typedgo" type="submit">Use it</button>
       </div>
-      <p class="note">Only the text you type is sent to the server; your recording stays on this device.</p>
+      <p class="note">Only this text is sent to a server, to look up its sounds.</p>
       <div id="typedmsg" role="status"></div>
     </form>
     <div class="row">

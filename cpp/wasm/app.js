@@ -248,7 +248,6 @@ function typedMessage(text, bad) {
 }
 
 el('typed').hidden = !TARGETS_URL;
-el('leadtyped').hidden = !TARGETS_URL;
 el('typedtext').maxLength = MAX_TYPED;
 el('typed').onsubmit = async (e) => {
   e.preventDefault();
