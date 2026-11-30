@@ -10,16 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moglearn/pronunciada/stargazers"><img src="https://img.shields.io/github/stars/moglearn/pronunciada?style=flat&label=GitHub&logo=github&logoColor=181717&labelColor=f2f3f5&color=14183a" alt="GitHub stars"></a>
+  <a href="https://github.com/moglearn/pronunciada/stargazers"><img src="https://img.shields.io/github/stars/moglearn/pronunciada?style=flat&label=GitHub&logo=github&logoColor=181717&labelColor=f2f3f5&color=2a2b3d" alt="GitHub stars"></a>
   <a href="https://github.com/moglearn/pronunciada/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/moglearn/pronunciada/ci.yml?branch=main&label=tests&logo=githubactions&logoColor=181717&labelColor=f2f3f5" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0d9488?labelColor=f2f3f5" alt="License: Apache-2.0"></a>
-</p>
-
-<p align="center">
-  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/pypi/v/pronunciada?label=PyPI&logo=pypi&logoColor=1d4ed8&labelColor=f2f3f5&color=1d4ed8" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/badge/Python-3.10%2B-0284c7?logo=python&logoColor=0369a1&labelColor=f2f3f5" alt="Python 3.10 or newer"></a>
-  <a href="https://huggingface.co/kimitonatsu/pronunciada"><img src="https://img.shields.io/badge/Hugging%20Face-model-0f766e?logo=huggingface&logoColor=0f766e&labelColor=f2f3f5" alt="Model on Hugging Face"></a>
-  <a href="https://pronunciada-demo.cada-develop.workers.dev/"><img src="https://img.shields.io/badge/demo-in%20your%20browser-059669?labelColor=f2f3f5" alt="Demo in your browser"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-6fdba1?labelColor=f2f3f5" alt="License: Apache-2.0"></a>
 </p>
 
 <p align="center">
@@ -63,6 +56,11 @@ A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU thread
 
 ![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](docs/assets/runs.jpg)
 
+<p align="center">
+  <a href="https://huggingface.co/kimitonatsu/pronunciada"><img src="https://img.shields.io/badge/Hugging%20Face-model-ff5a21?logo=huggingface&labelColor=f2f3f5" alt="Model on Hugging Face"></a>
+  <a href="https://pronunciada-demo.cada-develop.workers.dev/"><img src="https://img.shields.io/badge/demo-in%20your%20browser-6fdba1?labelColor=f2f3f5" alt="Demo in your browser"></a>
+</p>
+
 Everything Pronunciada loads fits in 90 MB and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
 ![What each open system needs to run. Pronunciada: 90 MB on disk, 0.33 GB of memory, 61 ms per sentence. OpenPronounce distilled: 396 MB, 1.43 GB, 131 ms. OpenPronounce: 2,603 MB, 3.88 GB, 707 ms.](docs/assets/chart-cost.png)
@@ -72,6 +70,11 @@ The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the sam
 ![Time to score a 9-second recording: Pronunciada 0.36 s on the laptop with one CPU thread, Azure 2.34 s for the request to the cloud and back.](docs/assets/chart-speed-1-1-7.png)
 
 ## What you get back
+
+<p align="center">
+  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/pypi/v/pronunciada?label=PyPI&logo=pypi&logoColor=2a2b3d&labelColor=f2f3f5&color=3ab2da" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/pronunciada/"><img src="https://img.shields.io/badge/Python-3.10%2B-3ab2da?logo=python&logoColor=2a2b3d&labelColor=f2f3f5" alt="Python 3.10 or newer"></a>
+</p>
 
 ```bash
 pip install pronunciada
