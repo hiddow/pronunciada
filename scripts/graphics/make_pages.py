@@ -401,6 +401,7 @@ def fill(name: str, block: str) -> None:
 
 # The demo is a tool, not a brochure: black and white, small type, squared controls, a stat strip and a table.
 DEMO_CSS = """
+[hidden]{display:none!important}
 body{background:#fff}
 .top{background:rgba(255,255,255,.9)}
 main.demo{max-width:920px;padding:64px 20px 0;font-size:15px;line-height:24px}
