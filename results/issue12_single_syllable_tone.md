@@ -193,6 +193,8 @@ and compared with the tables on `main` after part 1:
 | `ours:word_mean` | 0.748 | 0.747 | 0.748 |
 | `ours:word_min` | 0.735 | 0.734 | 0.736 |
 
-Same cause as in part 1: 42 of the 193 rejected zh-CN clips are one-character prompts.
+Same cause as in part 1: 42 of the 193 rejected zh-CN clips are one-character prompts. The
+maintainer accepted this dip too on 30 November 2026; `results/cv_real.md` and
+`results/tables/cv_real.json` carry the part-2 values (zh-CN Test A results only).
 
 Scripts: `bench/prosody/issue12/` (run in `~/.cache/pronunciada/issue12/`).
