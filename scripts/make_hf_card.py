@@ -30,9 +30,11 @@ def main() -> None:
     C = card.read_text(encoding="utf-8")
     front = C[:C.index("---", 4) + 3]
     banner = re.search(r'<img src="(docs/assets/[^"]+)" alt="([^"]*?)\. The waveform', R)
-    tagline = re.search(r'<p align="center">\n  (.*?)<br>\n  (.*?)\n</p>', R)
+    # the line or two of plain text under the title (the paragraphs of badges and links start with a tag)
+    tagline = re.search(r'<p align="center">\n((?:  [^<\n][^\n]*\n)+)</p>', R)
+    tagline = " ".join(line.strip().removesuffix("<br>") for line in tagline.group(1).splitlines())
     key = R.index("![Key figures:")
-    intro = R[R.rindex("</p>", 0, key) + 4:key].strip()          # the opening paragraphs, between the link row and the key figures
+    intro = R[R.rindex("</p>", 0, key) + 4:key].strip().removesuffix("<br>").strip()          # the opening paragraphs, between the link row and the key figures
     fig = re.search(r"!\[Key figures:[^\]]*\]\([^)]*\)", R).group(0)
     out = f"""{front}
 
@@ -42,7 +44,7 @@ def main() -> None:
 
 # Pronunciada
 
-{tagline.group(1)} {tagline.group(2)}
+{tagline}
 
 [Website](https://pronunciada.dev) · [GitHub](https://github.com/moglearn/pronunciada) · [PyPI](https://pypi.org/project/pronunciada/) · [Benchmarks](https://pronunciada.dev/benchmarks/)
 
