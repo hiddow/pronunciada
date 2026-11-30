@@ -1,5 +1,9 @@
 # Coaching feedback and audio-quality gate
 
+Building a practice feature in an app? Start with [PRACTICE_LOOP.md](PRACTICE_LOOP.md), a short
+recipe that uses only the scores and the timing. This page is the reference for the calls that
+go further.
+
 **New in 1.1.6:** `result.contrast()` (a strict "this sound or that one?" score; the stable part)
 and `result.sound_feedback()` (which sound was off, plus a mouth-level hint and the exact sound
 heard when the system is confident; new and subject to change). They are described first, in
