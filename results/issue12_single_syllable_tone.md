@@ -6,11 +6,21 @@ the last syllable is cut short because ZIPA's CTC alignment puts the final vowel
 (2) the per-utterance log-F0 z-score removes the pitch register when there is only one syllable;
 (3) the tone model reads a full 214 tone 3 as tone 4 (cut short) or tone 2 (whole contour).
 
-**Change:** for a one-syllable prompt the tone model runs at five assumed registers (the normalised
-log-F0 shifted by -1, -0.5, 0, +0.5, +1) and each tone keeps its largest probability
-(`pronunciada/prosody/__init__.py`, `ISOLATED_OFFSETS`). Prompts with two or more syllables are
-bit-identical. `PRONUNCIADA_TONE_ISOLATED=0` restores the single pass. Cause 1's fix was tested and
-left out; cause 3 is not fixed.
+**Changes**, both for one-syllable prompts only (prompts with two or more syllables are
+bit-identical):
+
+1. *Register offsets* (part 1 below): the sequence tone model runs at five assumed registers (the
+   normalised log-F0 shifted by -1, -0.5, 0, +0.5, +1) and each tone keeps its largest probability
+   (`ISOLATED_OFFSETS` in `pronunciada/prosody/__init__.py`).
+2. *Isolated-syllable head* (part 2 below, added the same day): a small gradient-boosted tree model
+   (`pronunciada/prosody/isolated.py`, `data/prosody/tone_zh_isolated.npz`, 0.9 MB, numpy only)
+   reads those five sets of probabilities and the pitch contour of the syllable and gives the
+   probabilities of tones 1-4. Neutral tone falls back to 1.
+
+`PRONUNCIADA_TONE_ISOLATED=register` keeps only change 1; `=0` turns both off. Cause 1's fix (a
+longer window) was tested and left out. Cause 3 (the full 214 tone 3) is what change 2 addresses.
+
+# Part 1: register offsets
 
 ## Data
 
@@ -70,16 +80,15 @@ hurts tone 1 and lowers AUC. The tone model was trained on windows cut this way,
 end of sentences: on 300 FLEURS train sentences, extending every sentence-final syllable lowered
 their mean tone_prob (0.681 to 0.669) and their AUC (0.947 to 0.939).
 
-## Cause 3 and what is left
+## What part 1 leaves
 
 Tone 3 is still flagged on 99 % of native isolated syllables. A pitch-only logistic regression
 trained on the DEV clips (12 contour points, slopes, range, dip position, duration) reached AUC 0.79
 on TEST, against 0.73 for the tone model, but still misread the issue's 你 and 肿, and with
 one tone-2 character in the data it cannot be checked on unseen characters. A proper fix is a tone
-path trained on isolated syllables (Common Voice has about 17,000 validated and 15,000 unvalidated
-single-character clips under CC0, but only 12 characters), tested on characters it never saw.
+path trained on isolated syllables, tested on characters it never saw: part 2.
 
-## Published benchmarks
+## Published benchmarks (part 1)
 
 Every Mandarin benchmark the README and the site cite was run twice on 30 November, on `main`
 (8a0544b) and on this branch, with separate caches: `bench.eval_ompal` (ours, report),
@@ -104,5 +113,86 @@ the dip on 30 November 2026; `results/cv_real.md` and `results/tables/cv_real.js
 carry the three new cells (only the zh-CN Test A results were replaced, from the branch run; the
 file's code fingerprint still names the last full run).
 
-Scripts and data for this note: `~/.cache/pronunciada/issue12/` (tools/, cv/manifest.jsonl,
-notes/prereg.md).
+# Part 2: the isolated-syllable head
+
+## Data
+
+- **Common Voice 22.0 zh-CN** one-character clips, now 9,888: the 3,000 of part 1 plus 6,888 from
+  `other.tsv` shards 9-13 (at most 800 per character, one per speaker and character), same
+  speaker-hash split. DEV speakers train, TEST speakers test.
+- **AISHELL-3** (Apache-2.0, the 6,837 sentences on this laptop): the last syllable of each sentence
+  cut out of it (from the final syllable's first aligned phone, 30 ms earlier, to the end of the
+  file, 0.3 s of silence in front), labelled with AISHELL-3's surface tone. Neutral-tone finals and
+  clips whose character the scorer would read with another tone on its own are dropped. 1,147
+  characters. Train speakers train; the 20 test speakers (625 clips) test. AISHELL-3 train also
+  trained the sequence tone model, AISHELL-3 test did not.
+- The six clips of the issue, test only.
+
+Rule written before any of these clips was scored: `results/prereg_issue12.md` (part 2).
+Settings chosen by speaker-grouped 5-fold cross-validation inside the training clips: gradient
+boosting (400 rounds, 31 leaves) over logistic regression (AUC 0.938 against 0.857 on Common Voice,
+0.902 against 0.874 on AISHELL-3); a logit shift of +0.659 makes the head accept wrong tones as
+often as the sequence model does on the training clips (WA = share of wrong-tone checks with
+tone_prob >= 0.5).
+
+## Results (looked at once, settings frozen)
+
+Speaker bootstrap, 500 resamples, 95 % intervals of head minus current.
+
+| | current (part 1) | head | Δ [95 % CI] |
+|---|---|---|---|
+| **Common Voice TEST**, 4,902 clips, 868 speakers | | | |
+| natives flagged (FA) | 0.556 | **0.195** | [−0.377, −0.346] |
+| tone 1 / 2 / 3 / 4 flagged | 0.609 / 0.258 / 0.984 / 0.266 | 0.157 / 0.211 / **0.291** / 0.156 | tone 3: [−0.721, −0.667] |
+| wrong tones accepted (WA) | 0.121 | 0.090 | [−0.038, −0.023] |
+| AUC right vs wrong tone | 0.735 | **0.937** | [+0.194, +0.210] |
+| **AISHELL-3 TEST**, 625 cut syllables, 20 speakers | | | |
+| natives flagged | 0.499 | 0.290 | [−0.237, −0.178] |
+| tone 1 / 2 / 3 / 4 flagged | 0.636 / 0.468 / 1.000 / 0.185 | 0.189 / 0.432 / 0.480 / 0.190 | tone 3: [−0.621, −0.414] |
+| wrong tones accepted | 0.098 | **0.136** | [+0.018, +0.062] |
+| AUC | 0.816 | 0.884 | [+0.052, +0.084] |
+| **Tone 3 character never seen in training** (head refit without it; Common Voice TEST) | | | |
+| 五 / 九 / 否 flagged | 0.995 / 0.972 / 0.985 | 0.655 / 0.382 / 0.408 | |
+
+The issue's clips (tone_prob; tone heard in brackets where it is wrong):
+
+| clip | current (part 1) | head |
+|---|---|---|
+| studio 中 zhong1 | 0.483 | 0.985 |
+| studio 菊 ju2 | 0.670 | 0.885 |
+| native male 菊 ju2 | 0.353 | 0.749 |
+| studio 你 ni3 | 0.213 (heard 4) | 0.993 |
+| studio 肿 zhong3 | 0.142 (heard 4) | 0.998 |
+| studio 重 zhong4 | 0.866 | 0.980 |
+
+Every condition of the rule holds. Not in the rule, and worse: on the AISHELL-3 test syllables the
+head accepts a wrong tone more often than the current code (13.6 % against 9.8 % of wrong-tone
+checks). On Common Voice it accepts fewer (9.0 % against 12.1 %). Tone 3 on a character the head
+has never seen is flagged 38-66 % of the time: much better than 97-100 %, far from solved. 五 is
+the hardest (a vowel-only syllable, often creaky).
+
+The runtime (`pronunciada/prosody/isolated.py`) reproduces the trained model on all 15,588 captured
+clips: identical features, probabilities within 1e-8. It adds about 0.4 ms to a one-syllable
+prompt.
+
+## Published benchmarks (part 2)
+
+All Mandarin benchmarks were run again on the code with the head (same scripts, a fresh cache)
+and compared with the tables on `main` after part 1:
+
+| table | numbers compared | changed by the head |
+|---|---|---|
+| `ompal.json` | 1,252 | none |
+| `languages.json`, zh | 118 | none (latency timings only) |
+| `swap_ours_vs_azure.json`, zh | 454 | none |
+| `cv_real.json`, zh-CN and zh-TW | 118 | 9, the same secondary scores of zh-CN Test A |
+
+| zh-CN Test A, secondary AUC | 1.1.7 | part 1 | part 2 |
+|---|---|---|---|
+| `ours:accuracy` | 0.714 | 0.707 | 0.695 |
+| `ours:word_mean` | 0.748 | 0.747 | 0.748 |
+| `ours:word_min` | 0.735 | 0.734 | 0.736 |
+
+Same cause as in part 1: 42 of the 193 rejected zh-CN clips are one-character prompts.
+
+Scripts: `bench/prosody/issue12/` (run in `~/.cache/pronunciada/issue12/`).
