@@ -264,6 +264,17 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 40px;margin:44px 0 0;padding:0;list-style:none;counter-reset:s}
 .steps li{margin:0;padding:0;font-size:16px;line-height:27px;counter-increment:s}
 .steps li::before{content:counter(s);display:block;font-family:var(--display);font-weight:300;font-size:30px;line-height:36px;color:var(--faint);margin-bottom:10px}
+/* a fold-out list under a section */
+.fold{margin:56px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.fold summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 0;cursor:pointer;list-style:none;font-family:var(--display);font-weight:300;font-size:30px;line-height:36px;letter-spacing:-.02em}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;transition:transform .2s}
+.fold[open] summary svg{transform:rotate(45deg)}
+.fold summary:hover{color:var(--soft)}
+.ideas{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0;padding:0 0 16px;list-style:none;counter-reset:idea}
+.ideas li{margin:0;padding:22px 0 24px;border-top:1px solid var(--rule);font-size:16px;line-height:26px;counter-increment:idea}
+.ideas b{display:block;font-family:var(--display);font-weight:400;font-size:21px;line-height:27px;letter-spacing:-.015em;margin:0 0 8px}
+.ideas b::before{content:counter(idea);display:inline-block;min-width:1.5em;color:var(--faint)}
 .limits{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0 0 24px;padding:0;list-style:none;border-top:1px solid var(--rule)}
 .limits li{margin:0;padding:18px 0;border-bottom:1px solid var(--rule);font-size:16px;line-height:26px}
 
@@ -307,6 +318,9 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
   .cost-n{grid-column:1/-1}
   .wide-img{border-radius:14px}
   .limits{grid-template-columns:1fr}
+  .ideas{grid-template-columns:1fr}
+  .fold{margin-top:40px}
+  .fold summary{font-size:24px;line-height:30px;padding:20px 0}
   .cta{padding:36px 24px;border-radius:18px;margin-bottom:64px}
 }
 

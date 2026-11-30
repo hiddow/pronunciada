@@ -264,6 +264,17 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 40px;margin:44px 0 0;padding:0;list-style:none;counter-reset:s}
 .steps li{margin:0;padding:0;font-size:16px;line-height:27px;counter-increment:s}
 .steps li::before{content:counter(s);display:block;font-family:var(--display);font-weight:300;font-size:30px;line-height:36px;color:var(--faint);margin-bottom:10px}
+/* a fold-out list under a section */
+.fold{margin:56px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.fold summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 0;cursor:pointer;list-style:none;font-family:var(--display);font-weight:300;font-size:30px;line-height:36px;letter-spacing:-.02em}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;transition:transform .2s}
+.fold[open] summary svg{transform:rotate(45deg)}
+.fold summary:hover{color:var(--soft)}
+.ideas{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0;padding:0 0 16px;list-style:none;counter-reset:idea}
+.ideas li{margin:0;padding:22px 0 24px;border-top:1px solid var(--rule);font-size:16px;line-height:26px;counter-increment:idea}
+.ideas b{display:block;font-family:var(--display);font-weight:400;font-size:21px;line-height:27px;letter-spacing:-.015em;margin:0 0 8px}
+.ideas b::before{content:counter(idea);display:inline-block;min-width:1.5em;color:var(--faint)}
 .limits{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0 0 24px;padding:0;list-style:none;border-top:1px solid var(--rule)}
 .limits li{margin:0;padding:18px 0;border-bottom:1px solid var(--rule);font-size:16px;line-height:26px}
 
@@ -307,6 +318,9 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
   .cost-n{grid-column:1/-1}
   .wide-img{border-radius:14px}
   .limits{grid-template-columns:1fr}
+  .ideas{grid-template-columns:1fr}
+  .fold{margin-top:40px}
+  .fold summary{font-size:24px;line-height:30px;padding:20px 0}
   .cta{padding:36px 24px;border-radius:18px;margin-bottom:64px}
 }
 </style>
@@ -404,6 +418,9 @@ h2{font-size:46px;line-height:50px;letter-spacing:-.03em;margin:0 0 22px}
 <li>For every expected sound, the scorer weighs three explanations of the recording: it was said, it was replaced by another sound, or it was dropped.</li>
 <li>Models fitted on expert-scored speech turn that evidence into the probability that a human rater would accept each sound, each word and the sentence.</li>
 </ol>
+<!-- gen:breakthroughs -->
+<details class="fold"><summary>Our breakthroughs<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg></summary><ol class="ideas"><li><b>The speech model is never retrained.</b>ZIPA runs exactly as its authors released it, with the same weights for all 10 languages. On the overall test of real learner speech it scores 0.621 on its own and 0.831 with Pronunciada around it.</li><li><b>The text side is rules, not a neural network.</b>A dictionary and the sound rules of each language say which sounds a sentence calls for and which alternatives a native speaker may use. Every expected sound can be traced to a dictionary entry or a rule.</li><li><b>Three explanations for every sound.</b>The standard method asks one question: how well does the expected sound fit? Pronunciada also asks whether another sound fits better and whether the sound is missing. The 0.621 above is ZIPA with the standard method.</li><li><b>Mistakes made on purpose.</b>Recordings of learners marked by experts exist for only a few languages. For the others, a native recording is scored against a text with one word changed, which gives a known mistake at a known place. That made it possible to fit and test all 10 languages.</li><li><b>Tone and stress from a model with no symbols for them.</b>ZIPA writes down sounds and nothing else. Small models read tone, stress and length from its inner layers and from the pitch of the voice.</li><li><b>A fifth of the size, the same scores.</b>The 260 MB speech model is stored in 52 MB by keeping its weights in 4 and 8 bits. The overall score is 0.831 for the small model and 0.830 for the full one.</li></ol></details>
+<!-- /gen:breakthroughs -->
 </section>
 
 <section>

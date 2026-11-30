@@ -379,8 +379,29 @@ result = scorer.score("clip.wav", "我家有四口人")</pre>
                  body=body, css=DOCS_CSS)
 
 
+def breakthroughs() -> str:
+    """The README's fold-out under "How it works", as a fold-out for the home page: the same six items, read from README.md."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    block = re.search(r"<details>\s*<summary><b>(.*?)</b></summary>(.*?)</details>", readme, re.S)
+    title, body = block.group(1), block.group(2)
+    items = re.findall(r"^\d+\. \*\*(.+?)\*\* (.+)$", body, re.M)
+    assert len(items) >= 4, "the fold-out in README.md has changed shape"
+    plus = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>'
+    return (f'<details class="fold"><summary>{esc(title)}{plus}</summary><ol class="ideas">'
+            + "".join(f"<li><b>{esc(claim)}</b>{md_inline(text)}</li>" for claim, text in items) + "</ol></details>")
+
+
+def fill(name: str, block: str) -> None:
+    """Write one generated block into the hand-written home page."""
+    page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    pattern = re.compile(rf"(<!-- gen:{name} -->).*?(<!-- /gen:{name} -->)", re.S)
+    assert pattern.search(page), f"marker gen:{name} is missing from site/index.html"
+    (ROOT / "site/index.html").write_text(pattern.sub(lambda m: f"{m.group(1)}\n{block}\n{m.group(2)}", page), encoding="utf-8")
+
+
 if __name__ == "__main__":
     fill_home()
+    fill("breakthroughs", breakthroughs())
     (SAMPLES / "index.html").write_text(samples_page(), encoding="utf-8")
     out = ROOT / "site/docs/index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
