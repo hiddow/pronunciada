@@ -1053,6 +1053,8 @@ class Scorer:
                   for k in ("accuracy", "fluency", "prosodic", "total")}
         if self.sent_recal:
             scores = _sentence_recal(self.sent_recal, scores, [sy.tone_prob for w in words for sy in w.syllables])
+        if len(words) == 1:
+            sp, scores = _one_word(words[0], c["w_reg"], scores)
         res = SentenceResult(self.lang, ref.text, sp, s, words, fluency=flu, completeness=comp,
                              warnings=list(c["warnings"]), scores=scores)
         if self.nativeness is not None:
@@ -1060,6 +1062,21 @@ class Scorer:
         res.audio = c.get("audio")
         res._pronunciada = c  # noqa: SLF001  (cached evidence for rescore / details)
         return res
+
+
+def _one_word(word, w_reg, scores: dict) -> tuple[float, dict]:
+    """A prompt of one word: the sentence is that word. The sentence heads were trained on sentences and
+    do not read the word result, so on their own they score "tie" said as "tea" as a good sentence.
+    Sentence probability = the word's probability. Accuracy is capped by the word's 0-10 accuracy (same
+    rater scale), which is lenient on a changed vowel, so it may only lower the sentence's; total moves by
+    the same amount; fluency and prosodic (delivery) are kept."""
+    out = dict(scores)
+    acc = float(np.clip(np.asarray(w_reg, np.float64)[0] / 10.0, 0.0, 1.0)) if w_reg is not None else None
+    if acc is not None and np.isfinite(acc) and out.get("accuracy") is not None and acc < out["accuracy"]:
+        if out.get("total") is not None:
+            out["total"] = float(np.clip(out["total"] + acc - out["accuracy"], 0.0, 1.0))
+        out["accuracy"] = acc
+    return float(word.prob), out
 
 
 def _pros_prob(cal: dict, probs: list[float], s: float) -> float:
