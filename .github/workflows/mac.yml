@@ -1,0 +1,26 @@
+name: Mac
+
+# The unit tests on a Mac, once a day and on demand. They are kept out of ci.yml because GitHub often
+# has no Mac machine free; a job that waits too long is cancelled, and that would mark every push as failed.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: tests (macos-latest, py3.12)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+      # The same tests as in ci.yml.
+      - name: Unit tests
+        run: pytest -q tests --ignore-glob="tests/test_bench_*" --ignore=tests/test_cv_build.py --ignore=tests/test_ompal.py --ignore=tests/test_eval_cv_half.py --ignore=tests/test_audit_contrasts.py
