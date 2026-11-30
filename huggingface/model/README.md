@@ -98,11 +98,6 @@ A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU thread
 
 ![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](https://raw.githubusercontent.com/moglearn/pronunciada/main/docs/assets/runs.jpg)
 
-<p align="center">
-  <a href="https://huggingface.co/kimitonatsu/pronunciada"><img src="https://img.shields.io/badge/Hugging%20Face-model-ff5a21?logo=huggingface&labelColor=f2f3f5" alt="Model on Hugging Face"></a>
-  <a href="https://pronunciada-demo.cada-develop.workers.dev/"><img src="https://img.shields.io/badge/demo-in%20your%20browser-6fdba1?labelColor=f2f3f5" alt="Demo in your browser"></a>
-</p>
-
 Everything Pronunciada loads fits in 90 MB and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
 ![What each open system needs to run. Pronunciada: 90 MB on disk, 0.33 GB of memory, 61 ms per sentence. OpenPronounce distilled: 396 MB, 1.43 GB, 131 ms. OpenPronounce: 2,603 MB, 3.88 GB, 707 ms.](https://raw.githubusercontent.com/moglearn/pronunciada/main/docs/assets/chart-cost.png)
