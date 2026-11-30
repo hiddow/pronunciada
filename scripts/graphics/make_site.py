@@ -171,16 +171,16 @@ def figure_word() -> str:
 CARD_CSS = """
 *{box-sizing:border-box;margin:0}
 body{margin:0;font-family:'Geist',sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
-.card{position:relative;width:920px;background:linear-gradient(rgba(4,6,10,.40),rgba(4,6,10,.40)),#06080c url(GRADIENT) center/cover}
+.card{position:relative;width:920px;background:#06080c url(GRADIENT) center/cover}
 .stats{display:grid;grid-template-columns:1.25fr .8fr 1fr 1.15fr;gap:0 36px;padding:40px 44px 38px}
 .stats b{display:block;font-weight:300;font-size:58px;line-height:1;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.stats b small{font-size:25px;letter-spacing:-.02em;color:rgba(255,255,255,.72);margin-left:5px}
-.stats span{display:block;margin-top:14px;font-size:14.5px;line-height:20px;color:rgba(255,255,255,.78)}
+.stats b small{font-size:25px;letter-spacing:-.02em;color:rgba(255,255,255,.84);margin-left:5px}
+.stats span{display:block;margin-top:14px;font-size:14.5px;line-height:20px;color:rgba(255,255,255,.92)}
 """
 # the pipeline card: one line with names, no boxes and no pictures
-PIPE_CSS = (".pl{position:absolute;left:40px;top:36px;display:flex;align-items:center;gap:14px;font:300 19px 'Geist',sans-serif;color:rgba(255,255,255,.6);letter-spacing:-.01em}"
+PIPE_CSS = (".pl{position:absolute;left:40px;top:36px;display:flex;align-items:center;gap:14px;font:300 19px 'Geist',sans-serif;color:rgba(255,255,255,.86);letter-spacing:-.01em}"
             ".pl svg{height:15px;display:block}.lb{font:300 21px 'Geist',sans-serif;letter-spacing:-.02em}"
-            ".fz{font:400 11px 'Geist Mono',monospace;fill:rgba(255,255,255,.55);letter-spacing:.08em}.lg{font:400 12.5px 'Inter',sans-serif;fill:rgba(255,255,255,.7)}")
+            ".fz{font:400 11px 'Geist Mono',monospace;fill:rgba(255,255,255,.82);letter-spacing:.08em}.lg{font:400 12.5px 'Inter',sans-serif;fill:rgba(255,255,255,.92)}")
 
 
 def figure_pipeline() -> str:
@@ -190,8 +190,8 @@ def figure_pipeline() -> str:
     W, H = 920, 400
     y, yt, yb = 214, 128, 300
     X = dict(audio=70, zipa=196, adapter=322, lattice=520, calib=694, scores=850)
-    own, given = "#fff", "rgba(255,255,255,.62)"
-    line = "stroke='rgba(255,255,255,.5)' stroke-width='1.2' fill='none'"
+    own, given = "#fff", "rgba(255,255,255,.86)"
+    line = "stroke='rgba(255,255,255,.62)' stroke-width='1.2' fill='none'"
     s = [f"<path d='M{X['audio']} {y} H{X['scores']}' {line}/>",
          f"<path d='M{X['zipa']} {y} V{yt + 14} Q{X['zipa']} {yt} {X['zipa'] + 14} {yt} H{X['calib'] - 14} Q{X['calib']} {yt} {X['calib']} {yt + 14} V{y}' {line}/>",
          f"<path d='M{X['audio']} {yb} H{X['lattice'] - 14} Q{X['lattice']} {yb} {X['lattice']} {yb - 14} V{y}' {line}/>"]
@@ -344,13 +344,13 @@ def readme_images() -> None:
     head = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{css}{dark}</style></head><body>"
     gradient = (ROOT / "site/assets/gradient.jpg").as_uri()
     card = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_css()}{CARD_CSS.replace('GRADIENT', gradient)}</style></head><body>"
-    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/key-figures-119.jpg", 920, 196)
-    render(card + figure_runs() + "</body></html>", ROOT / "docs/assets/runs.jpg", 920, 196)
+    render(card + figure_stats() + "</body></html>", ROOT / "docs/assets/key-figures-vivid.jpg", 920, 196)
+    render(card + figure_runs() + "</body></html>", ROOT / "docs/assets/runs-vivid.jpg", 920, 196)
     pipe = card.replace("</style>", PIPE_CSS + "</style>") + figure_pipeline() + "</body></html>"
-    render(pipe, ROOT / "docs/assets/pipeline-line.jpg", 920, 400)
+    render(pipe, ROOT / "docs/assets/pipeline-vivid.jpg", 920, 400)
     langs = re.search(r'<div class="langs">.*?</div>', page, re.S).group(0)
     card_html = head.replace("url(assets/gradient.jpg)", f"url('{(ROOT / 'site/assets/gradient.jpg').as_uri()}')") + langs + "</body></html>"
-    render(card_html, ROOT / "docs/assets/languages.jpg", 920, height_of(card_html, 920))
+    render(card_html, ROOT / "docs/assets/languages-vivid.jpg", 920, height_of(card_html, 920))
 
 
 BLOCKS = {"stats": stats, "hero-wave": hero_wave, "chart-systems": chart_systems, "chart-headtohead": chart_headtohead, "chart-tally": chart_tally, "runs": runs, "chart-cost": chart_cost, "chart-speed": chart_speed}
