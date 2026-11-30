@@ -18,14 +18,11 @@
 <p align="center">
   <a href="https://pronunciada.dev">Website</a> ·
   <a href="https://pronunciada.dev/benchmarks/">Benchmarks</a> ·
-  <a href="https://pronunciada-demo.cada-develop.workers.dev/">Try it in your browser</a> ·
-  <a href="#what-you-get-back">Quick start</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="https://pypi.org/project/pronunciada/">PyPI</a> ·
+  <a href="https://pronunciada-demo.cada-develop.workers.dev/">Demo</a> ·
   <a href="https://huggingface.co/kimitonatsu/pronunciada">Hugging Face</a>
 </p>
 
-Pronunciada listens to someone read a sentence and scores each sound, each word and the whole sentence. It works in 10 languages and runs on the learner's own device from a 52 MB model. It needs no GPU and no network. In 163 comparisons with Azure and four other systems on recordings of real learners, it was significantly better in 119 and significantly worse in none.
+Pronunciada listens to someone read a sentence and scores each sound, each word and the whole sentence. In 163 comparisons with Azure and four other systems on recordings of real learners, it was significantly better in 119 and significantly worse in none.
 
 <br>
 
@@ -37,7 +34,7 @@ https://github.com/user-attachments/assets/b8641ae2-621a-49da-9b09-d404ec9887eb
 
 ## 119 better, 44 level, 0 worse
 
-Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox scored the same recordings of language learners, and each system's scores were compared with the judgement of experts and teachers. That gives 163 comparisons, each of one system on one measure of one test. No system is significantly better than Pronunciada in any of them.
+The same recordings of language learners were scored by Pronunciada and by Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, TonePerfect and Chivox. Each system's scores were compared with the judgement of experts and teachers. A comparison is one system on one measure of one test.
 
 <br>
 
