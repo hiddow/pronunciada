@@ -25,7 +25,7 @@ TPS = json.loads((TABLES / "learner_benchmark_sample_toneperfect.json").read_tex
 COST_DIRS = ("quiet", "rerun")            # newest quiet pass first
 GITHUB = "https://github.com/moglearn/pronunciada"
 FULL = f"{GITHUB}/blob/main/results/learner_benchmark.md"
-RUN_DATE = "November 28, 2026"
+RUN_DATE = "November 29, 2026"
 
 # MAIN = the default model since 1.1.5 (52 MB, precision "q4"); FULL = the 260 MB model that was the default before
 MAIN, FULL = "pronunciada-q4", "pronunciada-fp32"
@@ -408,33 +408,33 @@ def tables() -> str:
                (f"by speaker, the differences to {and_join(he_s_sig)} are." if len(he_s_sig) > 1 else
                 f"by speaker, the difference to {he_s_sig[0]} is." if he_s_sig else "by speaker, none is."))
     return f"""
-<h3>English, scored by experts</h3>
+<h3 id="en">English, scored by experts</h3>
 <p>The speechocean762 test set has {so('sentence total')['n_items']:,} recordings by {so('sentence total')['n_speakers']} Mandarin-speaking learners of English, many of them children. Five experts scored every sound, word and sentence. The figure is the Pearson correlation between a system's score and the experts' score.</p>
 {t1}{legend}
 <h3>English, sounds marked as mispronounced</h3>
 <p>In L2-ARCTIC and EpaDB, annotators marked each sound a learner mispronounced. The figure is the area under the ROC curve for separating the marked sounds from the others. Neither corpus was used to train or tune Pronunciada or OpenPronounce. Both corpora allow non-commercial use only, so they were not sent to TonePerfect or Lingolix; Lingolix also gives no score for individual sounds.</p>
 {t2}
-<h3>Mandarin</h3>
+<h3 id="zh">Mandarin</h3>
 <p>The OMPAL test set has {om_w['n_speakers']} speakers, {om_s['n_speakers']} of them French-speaking learners of Mandarin. Teachers marked every character and scored every sentence. OpenPronounce and Lingolix do not support Mandarin. TonePerfect scored all {TP_ZH} recordings; it states that it used other OMPAL recordings during its development. Pronunciada's score for a character was fitted on the teachers' marks for the corpus's 28 other learners, so the two systems that know this corpus are the two at the top; no speaker in this test was used. Until 28 November 2026 Pronunciada had no score per character and its word probability stood in for one, which gives {num(val(om_old, MAIN))} on this run.</p>
 {t3}
-<h3>Spanish</h3>
+<h3 id="es">Spanish</h3>
 <p>Heroico has no expert scores. It has the same prompts read by 10 learners and 8 native speakers of Spanish, so the test is whether a system scores the native recording of a prompt above the learner's (area under the ROC curve). {spanish}</p>
 {t4}
 <p>SPLLOC2 has {sp_s['n_speakers'] - 15} English-speaking learners of Spanish, from two school years and a university, and 15 native speakers telling the same two picture stories in their own words. The test is the same: whether a system scores a native speaker's utterance above a learner's from the same story. The speech is unscripted and is scored against its transcript. TalkBank's rules for the corpus do not allow sending it to a commercial service, so only the systems that run on the device were run on it.</p>
 {t4b}
 <p>{l3_intro}</p>
 {l3_table("es")}
-<h3>German</h3>
+<h3 id="de">German</h3>
 <p>LeaP has the same stories read by {le['n_speakers'] - 7} learners and 7 native speakers of German, again without expert scores. The corpus states no license, so its recordings were scored on the laptop only and were not sent to any cloud service.</p>
 {t5}
 <p>L3HK German: the same picture story and the same kind of rating as in Spanish, for learners of German.</p>
 {l3_table("de")}
-<h3>French</h3>
+<h3 id="fr">French</h3>
 <p>L2FOC has 18 native speakers of French and 18 Italian-speaking learners reading the same dialogue aloud, turn by turn. As in Spanish and German, the test is whether a system scores a native speaker's turn above a learner's reading of the same turn. The commercial services were not run on it in this round.</p>
 {l2_table("fr")}
 <p>L3HK French: learners of French telling the same picture story as in Spanish and German, rated by native listeners in the same way.</p>
 {l3_table("fr")}
-<h3>Italian</h3>
+<h3 id="it">Italian</h3>
 <p>The Italian part of L2FOC is built the same way: 14 native speakers of Italian and 18 French-speaking learners read the same dialogue. Pronunciada's nativeness model has seen no Italian speech in training.</p>
 {l2_table("it")}
 <h3>English, learners against native speakers</h3>
@@ -662,6 +662,14 @@ def tally() -> tuple[list, int, int, int, dict]:
     return sig, more, wins, ties, per
 
 
+def verdict() -> str:
+    """The three counts of the wins-and-losses section, large, under the opening paragraphs."""
+    sig, more, wins, ties, per = tally()
+    cells = ((wins, "own", "comparisons where Pronunciada is significantly better"), (ties, "", "with no significant difference"),
+             (len(sig), "", "where another system is significantly better"))
+    return '<div class="verdict">' + "".join(f'<div><b class="{c}">{n}</b><span>{t}</span></div>' for n, c, t in cells) + "</div>"
+
+
 def ahead() -> str:
     sig, more, wins, ties, per = tally()
     order = sorted(per, key=lambda s: -per[s][0])
@@ -723,7 +731,33 @@ table.bt{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px;li
 .bt i.dn{color:var(--faint)}
 .back{font-size:15px}
 table.bt.fit{min-width:0}
+/* this page on the wide canvas: sections listed at the left, the report in its own column */
+main.bench{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 76px;align-items:start}
+.bench-nav{position:sticky;top:96px;display:flex;flex-direction:column;gap:9px;padding-top:6px;font-size:14px;line-height:20px}
+.bench-nav a{color:var(--soft);text-decoration:none}
+.bench-nav a:hover{color:#000}
+.bench-nav a.sub{padding-left:14px;font-size:13.5px}
+.bench-body{min-width:0;max-width:880px}
+.bench-body > p,.bench-body > ul,.bench-body > ol{max-width:700px}
+.bench-body h1{font-size:60px;line-height:62px;letter-spacing:-.035em;max-width:none}
+.bench-body h2{font-size:36px;line-height:42px;letter-spacing:-.025em;margin:104px 0 24px;scroll-margin-top:92px}
+.bench-body h3{scroll-margin-top:92px}
+.bench-body .chart{margin:40px 0}
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:0 32px;margin:52px 0 0;padding:0 0 8px}
+.verdict b{display:block;font-family:var(--display);font-weight:300;font-size:84px;line-height:84px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.verdict b.own{background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;justify-self:start}
+.verdict span{display:block;margin-top:12px;font-size:15.5px;line-height:23px;color:var(--soft);max-width:22ch}
+@media (max-width:980px){
+  main.bench{grid-template-columns:1fr}
+  .bench-nav{display:none}
+  .bench-body h1{font-size:46px;line-height:49px}
+  .verdict b{font-size:60px;line-height:62px}
+}
 @media (max-width:660px){
+  .bench-body h2{font-size:28px;line-height:33px;margin:72px 0 20px}
+  .verdict{gap:0 14px;margin-top:36px}
+  .verdict b{font-size:44px;line-height:46px}
+  .verdict span{font-size:13.5px;line-height:19px}
   h3{font-size:20px;line-height:26px;margin:44px 0 12px}
   .sc-grid4{grid-template-columns:1fr}
   .cost .sp-row{grid-template-columns:1fr 104px}
@@ -741,9 +775,9 @@ LIMITS = """
 <li>SPLLOC2 and L3HK are unscripted speech scored against a transcript. Pronunciada is built for read sentences, and so are the other systems here.</li>
 <li>Several sets have few speakers: 6 in L2-ARCTIC, 20 in EpaDB, 18 learners in OMPAL, 10 learners and 8 native speakers in Heroico, 7 native speakers in LeaP German, 18 and 18 speakers in L2FOC French, 14 and 18 in L2FOC Italian. One speaker can move such a figure by several points.</li>
 <li>There is no learner data here for Japanese, Korean, Russian or Portuguese. These tests say nothing about those languages.</li>
-<li>The commercial systems are incomplete. LeaP and SPLLOC2 were not sent to any cloud service, L3HK was run with the on-device systems only in this round, and L2-ARCTIC, EpaDB and the Speech Accent Archive, which allow non-commercial use only, were not sent to TonePerfect or Lingolix. That leaves Azure without German and French, Lingolix with speechocean762 and Heroico (it does not support Mandarin), TonePerfect with speechocean762, OMPAL and Heroico, and Chivox, on a free trial, with a sample of speechocean762 and OMPAL. No other commercial service was run.</li>
+<li>The commercial systems are incomplete. LeaP and SPLLOC2 were not sent to any cloud service, L3HK was run with the on-device systems only in this round, and L2-ARCTIC, EpaDB and the Speech Accent Archive, which allow non-commercial use only, were not sent to TonePerfect or Lingolix. That leaves Azure without German and French, Lingolix with speechocean762 and Heroico (it does not support Mandarin), TonePerfect with speechocean762, OMPAL and Heroico, and Chivox, on a free trial, with a sample of speechocean762 and OMPAL. No other commercial service was run: SpeechSuper, Speechace and ELSA, for example, are not on this page.</li>
 <li>Pronunciada and OpenPronounce both used speechocean762 to fit their scores. Neither used L2-ARCTIC, EpaDB, Heroico, the Speech Accent Archive, LeaP, SPLLOC2, L3HK or L2FOC. One exception: Pronunciada's German setting that adds silence around a recording with short margins was chosen after its effect on LeaP German had been seen, so LeaP German is not a blind test of that setting. L3HK German is. Pronunciada's nativeness score for German, Spanish, French and Italian was trained on Common Voice speakers who are in no test here; the third of the L3HK learners set aside for fitting was used only to check its effect and is not in the figures. TonePerfect states that it used other OMPAL recordings during its development, and Pronunciada's score for a Mandarin character is fitted on the OMPAL learners who are not in the test: for both, OMPAL shows how they do on new speakers of a corpus they know, and there is no second Mandarin corpus with teachers' marks to check them on.</li>
-<li>Disk, memory and time were measured on one laptop. Nothing was measured on a phone.</li>
+<li>Disk, memory and time were measured on one laptop. The only phone figure, on the overview page, is a single run in a phone's browser.</li>
 </ul>"""
 
 
@@ -767,7 +801,7 @@ def page() -> str:
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pronunciada.dev/benchmarks/">
-<meta property="og:image" content="https://pronunciada.dev/assets/social-sota.jpg">
+<meta property="og:image" content="https://pronunciada.dev/assets/social-52mb.jpg">
 <link rel="canonical" href="https://pronunciada.dev/benchmarks/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -788,18 +822,39 @@ def page() -> str:
   </nav>
 </div></header>
 
-<main>
+<main class="bench">
+<nav class="bench-nav" aria-label="On this page">
+  <a href="#wins">Wins and losses</a>
+  <a href="#overall">Overall score</a>
+  <a href="#device">On the device</a>
+  <a href="#languages">Results by language</a>
+  <a class="sub" href="#en">English</a>
+  <a class="sub" href="#zh">Mandarin</a>
+  <a class="sub" href="#es">Spanish</a>
+  <a class="sub" href="#de">German</a>
+  <a class="sub" href="#fr">French</a>
+  <a class="sub" href="#it">Italian</a>
+  <a href="#chivox">Chivox sample</a>
+  <a href="#limits">What the tests do not show</a>
+  <a href="#method">Method</a>
+</nav>
+<div class="bench-body">
 <p class="crumb">Benchmarks · {RUN_DATE}</p>
 <h1>Benchmarks on real learner speech</h1>
 <p class="lead">Pronunciada, OpenPronounce, Azure Pronunciation Assessment, Lingolix, TonePerfect and Chivox scored the same recordings of language learners in English, Mandarin, Spanish, German, French and Italian. No synthetic speech is used on this page.</p>
 <p>The comparison covers complete pronunciation-assessment systems: a library, app or API that takes a recording and the text that was read, and returns scores for sounds, words and the sentence. OpenPronounce is the other open-source system of that kind. Azure, Lingolix, TonePerfect and Chivox are commercial cloud services. Every system received the same audio and text.</p>
 
-<h2>Overall multilingual score</h2>
+{verdict()}
+
+<h2 id="wins">{tally()[2]} better, {tally()[3]} level, {len(tally()[0])} worse</h2>
+{ahead()}
+
+<h2 id="overall">Overall multilingual score</h2>
 <p>One number per system: how closely its scores follow human judgement, averaged over English, Mandarin, Spanish, German, French and Italian. In English and Mandarin the judges are experts who graded the pronunciation accuracy of each recording. In the other four languages they are native speakers, whose recordings a system should score above the learners' recordings of the same text or story; Spanish has two such tests and counts their mean. The number is the share of pairs of recordings that a system puts in the same order as the judges: 0.5 is chance and 1 is perfect agreement. Each system is compared with Pronunciada on the languages and tests both of them have.</p>
 {combined_table()}
 {combined_text()}
 
-<h2>On the device</h2>
+<h2 id="device">On the device</h2>
 <p>The same score for the systems that run on the learner's own device, next to what they cost to run there.</p>
 {ondevice_table()}
 {ondevice_text()}
@@ -813,20 +868,17 @@ def page() -> str:
 <p>The same four builds, on the same laptop.</p>
 {chart_cost()}
 
-<h2>Results by language</h2>
+<h2 id="languages">Results by language</h2>
 {tables()}
 
-<h2>Chivox, on a sample</h2>
+<h2 id="chivox">Chivox, on a sample</h2>
 {sample_table()}
 
-<h2 id="wins">Wins and losses</h2>
-{ahead()}
-
-<h2>What these tests do not show</h2>
+<h2 id="limits">What these tests do not show</h2>
 {LIMITS}
 
-<h2>Method</h2>
-<p>Versions: Pronunciada 1.1.5. Its default model is the 52 MB one from that version on, and "Pronunciada" on this page means that model; the column "Pronunciada full model" is the 260 MB model that was the default until 1.1.4 and that this page was built around until 29 November 2026. The switch was made after both models had been scored on every test: every comparison was computed again against the 52 MB model, and the full model\'s column shows what the page reported before (with it the tally was 119 significant wins of 163, with the 52 MB model it is {tally()[2]}). The 52 MB model was scored on 29 November at commit <a href=\"{GITHUB}/commit/f1742cb\">f1742cb</a> with its file passed to the scorer, and the L3HK tests at <a href=\"{GITHUB}/commit/300532c\">300532c</a> (1.1.4); a sample scored again through the released option gave the same scores to the last digit. The full model was scored at <a href=\"{GITHUB}/commit/62989b7\">62989b7</a>, the Mandarin characters at <a href=\"{GITHUB}/commit/aefad16\">aefad16</a>, the English recordings at <a href=\"{GITHUB}/commit/54f8a8f\">54f8a8f</a> and the French L2FOC recordings at <a href=\"{GITHUB}/commit/4611317\">4611317</a>; three short L3HK French clips were scored again at 1.1.4, which the fix for very short French clips changes. How the 52 MB model was made and checked is <a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">written up separately</a>. OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
+<h2 id="method">Method</h2>
+<p>Versions: Pronunciada 1.1.7 with its default 52 MB model; the column "Pronunciada full model" is the 260 MB model it was compressed from (<a href=\"{GITHUB}/blob/main/results/small_model_2026-11-29.md\">how the small model was made and checked</a>). Every Pronunciada figure on this page was computed on 29 November 2026 at commit <a href=\"{GITHUB}/commit/775e90c\">775e90c</a>, both models, every recording from scratch. That run followed a fix to the pitch tracker, which had let rounding noise decide tone and stress scores where a recording is digital silence. The fix was adopted before any test was scored again, and no comparison on this page changed class (<a href=\"{GITHUB}/blob/main/results/f0_silence_2026-11.md\">before and after</a>). OpenPronounce 1.1.0, the latest release on the day of the runs, in default mode and with its distilled English phone model; the <a href="{FULL}">full tables</a> also have OpenPronounce 0.4.0, the release that was current when Pronunciada 1.0 came out. Azure Pronunciation Assessment through its REST API, region westus, November 2026. Lingolix API, model 2026-11. TonePerfect API version 2 with fallback off, 24 to 26 November 2026 (UTC). Chivox speech evaluation API, sentence engines for English and Mandarin. ZIPA alone is zipa-small-crctc-500k with the standard goodness-of-pronunciation score.</p>
 <p>Changes since the page of November 25. Two Spanish tests and one test each for German and French were added (SPLLOC2 and L3HK), and later the same day a French and an Italian test in which natives and learners read the same dialogue (L2FOC). Their design, and the Pronunciada version to be scored, were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> before any system was run on them, and every test was then run once. Pronunciada has new English sound, word and sentence scores. In German, Spanish, French and Italian its sentence total now loses up to one point when a recording sounds clearly non-native; the model behind that was trained on Common Voice speakers who state a native or a non-native accent, none of whom is in a test on this page. For German it also adds silence around a recording with short margins. On L2-ARCTIC and EpaDB, Pronunciada's sounds are now ranked by its sound score, as for every other system. They used to be ranked by its acceptance probability, which gives {num(val(l2, prob))} and {num(val(ep, prob))} on this run. Late on November 28 Pronunciada gained a score for each Mandarin character, fitted on OMPAL learners outside the test. The change and the rule for the one run on the test speakers were <a href="{GITHUB}/blob/main/results/prereg_2026-11-28.md">written down</a> first, with the earlier result already known: it was the reason for the work. On November 29 the same was done for English sounds: four sounds in five are scored exactly 2 by the experts, so their rank order turns on whether a sound is below 2, and Pronunciada's reported sound score now reads a model for that question (amendment 9 of the same file; the English recordings were scored once after it). Before, the rank-order row for sounds stood at {num(RANK_BEFORE)}, significantly behind OpenPronounce's distilled model.</p>
 <p>Every interval and every difference comes from {RES['n_boot']:,} resamples of speakers, with the systems compared on the same resamples. A difference is called significant at p &lt; 0.05, without correction for the number of comparisons. Disk, memory and time were measured on an {one['machine']} with no GPU.</p>
 <p>The <a href="{FULL}">full tables</a> on GitHub have every row with its interval, the rank-correlation versions of the tests, the construction of the German set and the commands to reproduce the page.</p>
@@ -846,6 +898,7 @@ def page() -> str:
   </div>
   <p>Code under Apache-2.0. Azure is a trademark of Microsoft. OpenPronounce, Lingolix, TonePerfect and Chivox are the names of their owners' products. This project is not affiliated with or endorsed by any of them.</p>
 </footer>
+</div>
 </main>
 </body>
 </html>

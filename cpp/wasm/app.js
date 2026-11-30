@@ -462,7 +462,7 @@ el('measure').onclick = async () => {
     const med = times[2];
     const sec = wav.length / 16000;
     const facts = [
-      ['Time per sentence', `${Math.round(med)} ms (median of 5; fastest ${Math.round(times[0])}, slowest ${Math.round(times[4])})`],
+      ['Time to score it', `${Math.round(med)} ms (median of 5; fastest ${Math.round(times[0])}, slowest ${Math.round(times[4])})`],
       ['Recording', `${sec.toFixed(1)} s, ${language().name}`],
       ['Faster than real time', (sec * 1000 / med).toFixed(1) + ' ×'],
       ['Loading the model', state.loadMs ? Math.round(state.loadMs) + ' ms' : 'n/a'],

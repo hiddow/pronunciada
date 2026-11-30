@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pronunciada in your browser</title>
+<title>Try Pronunciada in your browser</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400..500&family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet">
 <style>
 :root{
   --text:#000; --soft:#59544f; --faint:#8c8782; --rule:rgba(0,0,0,.09); --page:#fdfcfc; --card:#fff; --pale:#e6e2de;
-  --good:#0f7b5f; --mid:#a15c07; --bad:#b42318;
+  --good:#000; --mid:#59544f; --bad:#1d4ed8;
   --display:"Geist", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --sans:"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -25,13 +25,15 @@ h2{font-family:var(--display);font-weight:300;font-size:28px;line-height:34px;le
 p{margin:0 0 20px}
 .lead{font-size:19px;line-height:30px;color:var(--soft);margin:0 0 36px}
 .note{font-size:13.5px;line-height:20px;color:var(--soft)}
+.crumb{font-size:14px;line-height:20px;color:var(--soft);margin:0 0 20px}
+.crumb a{color:inherit}
 .pill{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:9999px;font-size:15px;line-height:1;font-weight:500;border:0;font-family:inherit;cursor:pointer;white-space:nowrap}
 .pill.dark{background:#000;color:#fff}
 .pill.dark:hover{background:#262626}
 .pill.light{background:#fff;color:#000;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06)}
 .pill.light:hover{box-shadow:0 0 0 1px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.06)}
 .pill:disabled{opacity:.4;cursor:default}
-.pill.rec{background:#b42318;color:#fff}
+.pill.rec{background:#1d4ed8;color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px}
 .langs button{height:34px;padding:0 14px;font-size:14px}
 .langs button[aria-pressed="true"]{background:#000;color:#fff;box-shadow:none}
@@ -78,8 +80,9 @@ dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
 </head>
 <body>
 <main>
-  <h1>Pronunciada in your browser</h1>
-  <p class="lead">Read a sentence aloud and see which words and sounds were right. The recording is scored on this device by the same C++ code that runs on phones and is never uploaded.<span id="leadtyped" hidden> A sentence you type is sent to a server, which only looks up its sounds.</span></p>
+  <p class="crumb"><a href="https://pronunciada.dev">Pronunciada</a> · on this device</p>
+  <h1>Try it in your browser</h1>
+  <p class="lead">Read a sentence aloud and see how each word and each sound scored. Your recording is scored on this device and is never uploaded.<span id="leadtyped" hidden> A sentence you type is sent to a server, which only looks up its sounds.</span></p>
 
   <div class="row langs" id="langs" role="group" aria-label="Language"></div>
 
@@ -116,7 +119,7 @@ dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
   </div>
 
   <h2>Measure this device</h2>
-  <p>Scores one recording in the chosen language five times after a warm-up and reports the time per sentence.</p>
+  <p>Scores one sample recording in the chosen language five times and reports the middle result, so you can see how fast it runs here.</p>
   <div class="row"><button class="pill light" id="measure" disabled>Measure this device</button></div>
   <div class="card" id="measured" hidden><dl id="facts"></dl></div>
 
