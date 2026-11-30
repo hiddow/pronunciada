@@ -341,6 +341,17 @@ el('file').onchange = async (e) => {
 
 el('again').onclick = () => score();
 
+// one large figure with its label under it
+function figure(value, label) {
+  const d = document.createElement('div');
+  const b = document.createElement('b');
+  b.textContent = value;
+  const s = document.createElement('span');
+  s.textContent = label;
+  d.append(b, s);
+  return d;
+}
+
 function grade(p) {
   return p >= 0.8 ? 'good' : p >= 0.5 ? 'mid' : 'bad';
 }
@@ -371,16 +382,7 @@ async function score() {
   sc.textContent = '';
   if (r.scores) {
     for (const [k, name] of [['accuracy', 'Accuracy'], ['fluency', 'Fluency'], ['prosodic', 'Prosody'], ['total', 'Total']]) {
-      const d = document.createElement('div');
-      d.className = 'kpi';
-      const label = document.createElement('span');
-      label.textContent = name;
-      const b = document.createElement('b');
-      b.textContent = (r.scores[k] * 10).toFixed(1);
-      const unit = document.createElement('small');
-      unit.textContent = 'out of 10';
-      d.append(label, b, unit);
-      sc.appendChild(d);
+      sc.appendChild(figure((r.scores[k] * 10).toFixed(1), name.toLowerCase() + ', out of 10'));
     }
   }
   drawWave(r);
@@ -475,29 +477,19 @@ function showWord(r, k) {
   }
   const body = el('sounds');
   body.textContent = '';
+  // each sound of the word, large, with its probability and when it was said; the exact sound heard is
+  // not shown (only the two-sound check may be, once it is ported)
   for (const p of r.words[k].phones) {
-    const tr = document.createElement('tr');
-    // the exact sound heard is not shown (only the two-sound check may be, once it is ported)
-    const cells = [[p.ipa, 'ipa'], [pct(p.prob), 'prob'], [p.start.toFixed(2) + ' s', 'num'], [p.end.toFixed(2) + ' s', 'num']];
-    for (const [text, cls] of cells) {
-      const td = document.createElement('td');
-      td.className = cls;
-      if (cls === 'prob') {
-        // the probability as a short bar and a figure
-        const track = document.createElement('span');
-        track.className = 'pbar';
-        const fill = document.createElement('i');
-        fill.style.width = Math.round(p.prob * 100) + '%';
-        track.appendChild(fill);
-        const figure = document.createElement('span');
-        figure.textContent = text;
-        td.append(track, figure);
-      } else {
-        td.textContent = text;
-      }
-      tr.appendChild(td);
-    }
-    body.appendChild(tr);
+    const d = document.createElement('div');
+    d.className = 'snd ' + grade(p.prob);
+    const sym = document.createElement('b');
+    sym.textContent = p.ipa;
+    const prob = document.createElement('span');
+    prob.textContent = pct(p.prob);
+    const when = document.createElement('small');
+    when.textContent = p.start.toFixed(2) + ' to ' + p.end.toFixed(2) + ' s';
+    d.append(sym, prob, when);
+    body.appendChild(d);
   }
 }
 
@@ -547,16 +539,20 @@ el('measure').onclick = async () => {
     const med = times[2];
     const sec = wav.length / 16000;
     const facts = [
-      ['Time to score it', `${Math.round(med)} ms (median of 5; fastest ${Math.round(times[0])}, slowest ${Math.round(times[4])})`],
+      ['Five runs', `fastest ${Math.round(times[0])} ms, slowest ${Math.round(times[4])} ms`],
       ['Recording', `${sec.toFixed(1)} s, ${language().name}`],
-      ['Faster than real time', (sec * 1000 / med).toFixed(1) + ' ×'],
       ['Loading the model', state.loadMs ? Math.round(state.loadMs) + ' ms' : 'n/a'],
-      ['Speech model', state.threads > 1 ? `${state.threads} threads` : 'one thread'],
       ['Memory used by the page', mb(Module.HEAPU8.buffer.byteLength) + (state.session ? ' plus the speech model\'s runtime' : '')],
       ['Device memory', navigator.deviceMemory ? `${navigator.deviceMemory} GB (as the browser reports it)` : 'not reported by this browser'],
       ['Processor threads', navigator.hardwareConcurrency ? String(navigator.hardwareConcurrency) : 'not reported'],
       ['Browser', navigator.userAgent],
     ];
+    const figs = el('mfigs');
+    figs.textContent = '';
+    figs.append(figure(Math.round(med) + ' ms', `to score a ${sec.toFixed(1)}-second recording`),
+                figure((sec * 1000 / med).toFixed(1) + '×', 'faster than real time'),
+                figure(String(state.threads), state.threads > 1 ? 'threads used by the speech model' : 'thread used by the speech model'));
+    figs.hidden = false;
     const dl = el('measured');
     dl.textContent = '';
     for (const [k, v] of facts) {
