@@ -38,17 +38,22 @@ Pronunciada, Microsoft Azure Pronunciation Assessment, OpenPronounce, Lingolix, 
 
 ![Head-to-head with every system tested. Significantly ahead, no significant difference, significantly behind: OpenPronounce 37, 21, 0. Azure 22, 7, 0. OpenPronounce distilled 19, 8, 0. TonePerfect 14, 5, 0. Chivox 17, 1, 0. Lingolix 10, 2, 0.](docs/assets/chart-headtohead-119.png)
 
-Taken together, Pronunciada's overall score is significantly higher than every other system's.
+Taken together, Pronunciada's overall score is significantly higher than every other system's. Each row compares the two on the tests both of them ran.
 
-![Overall score on real learner speech, Pronunciada and each other system on the tests both ran. OpenPronounce 0.845 and 0.674, OpenPronounce distilled 0.854 and 0.828, Azure 0.788 and 0.681, Lingolix 0.801 and 0.682, TonePerfect 0.788 and 0.693, Chivox 0.808 and 0.676. Every difference is significant.](docs/assets/chart-overall-119.png)
+| Compared with | Pronunciada | Other system |
+| --- | --- | --- |
+| OpenPronounce | **0.845** | 0.674 |
+| OpenPronounce distilled | **0.854** | 0.828 |
+| Azure | **0.788** | 0.681 |
+| Lingolix | **0.801** | 0.682 |
+| TonePerfect | **0.788** | 0.693 |
+| Chivox | **0.808** | 0.676 |
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 
 ![Head-to-head comparisons with Azure by language. Significantly ahead, no significant difference, significantly behind: English 14, 5, 0. Mandarin 7, 9, 0. Japanese 4, 2, 0. Spanish 4, 2, 0. French 5, 1, 0. German 6, 1, 0. Italian 4, 2, 0. Portuguese 4, 2, 0. Russian 4, 2, 0. Korean 3, 3, 0.](docs/assets/chart-azure-q4.png)
 
-One of those tests runs the same way in all 10 languages. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch.
-
-![Changed-word detection in 10 languages, Pronunciada and Azure. English 0.984 and 0.963, Mandarin 0.980 and 0.966, Japanese 0.976 and 0.919, Spanish 0.995 and 0.942, French 0.989 and 0.937, German 0.980 and 0.887, Italian 0.983 and 0.970, Portuguese 0.970 and 0.938, Russian 0.914 and 0.909, Korean 0.973 and 0.937.](docs/assets/chart-detection-1-1-7.png)
+One of those tests runs the same way in all 10 languages. A native recording is scored against a text in which one word was replaced by a word one sound away, and the system has to notice the mismatch. Pronunciada notices it more often than Azure in every language, from 0.914 against 0.909 in Russian to 0.995 against 0.942 in Spanish.
 
 The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real learner speech with its confidence interval. It also says what the tests do not show. The [scoreboard](results/SCOREBOARD.md) has the 84 tests against Azure, which was called through its REST API (region `westus`) in November 2026 and was not tuned on any of this data.
 
@@ -56,15 +61,17 @@ The [benchmark page](https://pronunciada.dev/benchmarks/) has every test on real
 
 A 3.4-second sentence is scored in 61 ms on an Apple M3 Pro with four CPU threads and in 126 ms with one. An 11-second recording took half a second in a phone's browser. No server is involved and the recording never leaves the device.
 
-![61 ms per sentence on a laptop CPU, 22 times faster than real time on an iPhone in the browser, 0 bytes of audio leave the device.](docs/assets/runs.jpg)
+OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
 
-Everything Pronunciada loads fits in 90 MB and it uses about 0.3 GB of memory. OpenPronounce, the other open system tested, needs 4 to 29 times the disk space and 4 to 12 times the memory.
+| | Size on disk | Memory | Time per sentence |
+| --- | --- | --- | --- |
+| **Pronunciada** | **90 MB** | **0.33 GB** | **61 ms** |
+| OpenPronounce distilled | 396 MB | 1.43 GB | 131 ms |
+| OpenPronounce | 2,603 MB | 3.88 GB | 707 ms |
 
-![What each open system needs to run. Pronunciada: 90 MB on disk, 0.33 GB of memory, 61 ms per sentence. OpenPronounce distilled: 396 MB, 1.43 GB, 131 ms. OpenPronounce: 2,603 MB, 3.88 GB, 707 ms.](docs/assets/chart-cost.png)
+Size on disk is everything a system loads. The figures are for the first 200 speechocean762 test sentences on the same laptop with four CPU threads.
 
-The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same. Its overall score is 0.831 and the full model's is 0.830 ([how it was made and tested](results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took about two seconds. Pronunciada scored a sentence of that length in 0.36 s on one CPU thread.
-
-![Time to score a 9-second recording: Pronunciada 0.36 s on the laptop with one CPU thread, Azure 2.34 s for the request to the cloud and back.](docs/assets/chart-speed-1-1-7.png)
+The 52 MB model is a compressed copy of the 260 MB ZIPA model and scores the same. Its overall score is 0.831 and the full model's is 0.830 ([how it was made and tested](results/small_model_2026-11-29.md)). A request to Azure for a nine-second sentence took 2.34 seconds. Pronunciada scored a sentence of that length in 0.36 seconds on one CPU thread.
 
 ## What you get back
 
