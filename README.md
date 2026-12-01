@@ -47,9 +47,9 @@ The same recordings of language learners were scored by Pronunciada and by Micro
 Taken together, Pronunciada's overall score is significantly higher than every other system's. Each row compares the two on the tests both of them ran.
 
 | Compared with | Languages | Pronunciada | Other system |
-| --- | --- | ---: | ---: |
+| --- | ---: | ---: | ---: |
 | OpenPronounce | 5 | **0.845** | 0.674 |
-| OpenPronounce distilled | English only | **0.854** | 0.828 |
+| OpenPronounce distilled | 1 | **0.854** | 0.828 |
 | Azure | 3 | **0.788** | 0.681 |
 | Lingolix | 2 | **0.801** | 0.682 |
 | TonePerfect | 3 | **0.788** | 0.693 |
