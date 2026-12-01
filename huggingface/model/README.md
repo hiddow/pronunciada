@@ -84,14 +84,14 @@ The same recordings of language learners were scored by Pronunciada and by Micro
 
 Taken together, Pronunciada's overall score is significantly higher than every other system's. Each row compares the two on the tests both of them ran.
 
-| Compared with | Pronunciada | Other system |
-| --- | ---: | ---: |
-| OpenPronounce | **0.845** | 0.674 |
-| OpenPronounce distilled | **0.854** | 0.828 |
-| Azure | **0.788** | 0.681 |
-| Lingolix | **0.801** | 0.682 |
-| TonePerfect | **0.788** | 0.693 |
-| Chivox | **0.808** | 0.676 |
+| Compared with | Languages | Pronunciada | Other system |
+| --- | --- | ---: | ---: |
+| OpenPronounce | English, Spanish, German, French, Italian | **0.845** | 0.674 |
+| OpenPronounce distilled | English | **0.854** | 0.828 |
+| Azure | English, Mandarin, Spanish | **0.788** | 0.681 |
+| Lingolix | English, Spanish | **0.801** | 0.682 |
+| TonePerfect | English, Mandarin, Spanish | **0.788** | 0.693 |
+| Chivox | English, Mandarin | **0.808** | 0.676 |
 
 Recordings of learners graded by experts are public for only a few languages. To cover all 10, Pronunciada was also compared with Azure, the cloud service most language-learning apps use, on 84 public tests with the same recordings and text given to both. Pronunciada is significantly better on 55 of them and Azure on none.
 
